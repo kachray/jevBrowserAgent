@@ -1,12 +1,17 @@
 # CLAUDE.md — TypedBrowse
 
-Status as of 2026-11-14: a repository exists at the project root, with a scaffold,
-the snapshot spec (docs/snapshot-spec.md and docs/snapshot-spec-milestone1.md, whose test
-cases are in section 8), and three HTML fixtures in tests/fixtures/. The scaffold is
-pyproject.toml, an empty src/typed_browse package tree, tests/, and a synced .venv
-(28 packages; see uv.lock). No agent, provider, browser, or policy logic exists yet, and
-there are no tests. Paths below reflect the actual repository where noted as Verified;
-everything else is still
+Status as of 2026-11-28, main at 03301a9: application code is
+src/typed_browse/browser/fingerprint.py with compute_fingerprint and
+src/typed_browse/snapshot.py with the Page, Control and Snapshot pydantic models,
+the latter at the package top level rather than under browser/. The tests are
+tests/test_fingerprint.py and tests/test_snapshot.py, 37 passing, and there are
+four HTML fixtures in tests/fixtures/. The snapshot spec (docs/snapshot-spec.md
+and docs/snapshot-spec-milestone1.md) is complete through section 8.5; only the
+fingerprint and data-model tests exist as code. Not built: observe(), browser
+actions, stale-page detection, policy, verifier, replay, and any Jev or Groq
+code. Decisions are logged in docs/decisions.md and progress in
+docs/progress.md. Paths below reflect the actual repository where noted as
+Verified; everything else is still
 PROPOSED until implemented and inspected. Full context: `typedbrowse-development-context.md`
 (still at repo root, not yet moved to `docs/development-context.md` — pending owner
 approval). Open it when a task needs it; do not paste or import it here.
@@ -137,16 +142,21 @@ Boundaries (a violation is a bug):
 - Policy, security, and cost implications reviewed; no secrets touched.
 - Diff limited to the allowlist; documentation updated; limitations and unknowns listed; next step stated.
 
-## Commands: UNKNOWN
-No command is verified. Run none until the repository exists and you have read its configuration.
+## Commands
+Verified in this repository:
+- Install dependencies: `uv sync` (run at T01, per `docs/progress.md`).
+- Lint: `uv run ruff check . --no-cache`. Always pass `--no-cache`: a cached
+  ruff pass once hid an import-order error.
+- Tests: `uv run pytest -q` (37 pass at 03301a9).
 
-Unverified candidates (taken from the upstream project's documentation via project context; they may not apply here):
-- Install dependencies: `uv sync`
-- Lint: `uv run ruff check .`
-- Tests: `uv run pytest`
-- Syntax check for a JS snapshot file, only if we add one: `node --check <path>`
+Python: `.python-version` pins 3.14, and the venv runs 3.14.10. Ruff treats
+`typed_browse` as first-party (`pyproject.toml`).
 
-UNKNOWN: browser install, dev server, type check, format, eval suite, replay demo, smoke test, build, production start.
+Unverified candidate, only if a JS snapshot file is ever added:
+`node --check <path>`.
+
+Still UNKNOWN: the browser install command, dev server, type check, format, eval
+suite, replay demo, smoke test, build, production start.
 
 ## Maintaining this file
 Keep it at or under 200 lines. Add a rule only if it is broad, stable, and verifiable. Move procedures and long detail into docs and reference them by path.
