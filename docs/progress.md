@@ -79,3 +79,40 @@
   section, which should use the --no-cache form; the dev-context doc at the repo
   root; the license choice (D11); payment-field detection before a real-website
   run; the parent docs/snapshot-spec.md not yet matching the milestone spec.
+
+## 2026-11-28 — tooling pins and ruff correction
+- Correction to the 2026-11-27 entry on the ruff import-order error. Ruff
+  classifies by submodule: typed_browse.<mod> counts as first-party only when
+  that module's file exists. A stdin experiment that wrote no file showed that
+  while src/typed_browse/snapshot.py did not exist, ruff asked for one merged
+  import block; once the file existed, ruff asked for a blank line between the
+  third-party and first-party groups. The 2026-11-27 entry said the package,
+  not the submodule, did not exist. Still Inferred: a cached ruff result let the
+  merged block pass in the run right after snapshot.py was created.
+- pyproject.toml now has [tool.ruff.lint.isort] with
+  known-first-party = ["typed_browse"], so classification no longer depends on
+  which files exist. Trade-off: ruff no longer flags an import of a
+  not-yet-written typed_browse submodule, though pytest still fails on it.
+  Merged in PR #24 (e45525b).
+- .python-version pins 3.14, merged in PR #25 (4cd661e). After adding it, uv
+  still selected the venv interpreter, Python 3.14.10, and uv.lock was
+  unchanged. That does not show uv reads the file: the venv already satisfied
+  the request.
+- Line endings: this machine checks files out with CRLF (git autocrlf) while the
+  repository stores LF, which git ls-files --eol reports as i/lf and w/crlf.
+  Nothing broke, and no .gitattributes is planned.
+- The CLAUDE.md status paragraph and Commands section were refreshed in commit
+  9fcf344, on branch refresh-claude-md. No PR number applies yet.
+- Still stale in CLAUDE.md, unchanged: the Browser and DOM-control
+  representation section still calls the snapshot format and DOM-control schema
+  UNKNOWN, and the Git and change control section still calls docs/progress.md
+  and docs/decisions.md proposed files.
+- Still not built: observe(), browser actions, stale-page detection, policy
+  checks, the independent verifier, replay mode, and any Jev or Groq code.
+- Not yet asserted by any test, from section 8.5: page.text_summary for a page
+  with no rendered text, and the exclusion of scripts and styles from it.
+- Next: observe(), written test-first against the four fixtures.
+- Housekeeping still open: the two stale spots in CLAUDE.md named above; the
+  dev-context doc at the repo root; the license choice (D11); payment-field
+  detection before a real-website run; the parent docs/snapshot-spec.md not yet
+  matching the milestone spec.
