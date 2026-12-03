@@ -1,5 +1,7 @@
 """Tests for observe(page) on the basic_page fixture (section 8.1)."""
 
+import hashlib
+import json
 import re
 
 from typed_browse.browser.observe import observe
@@ -334,3 +336,68 @@ def test_i7_text_summary_excludes_input_values(page, fixture_url) -> None:
     assert "Plain" not in text
     assert "Mixed" not in text
     assert text != ""
+
+
+def expected_fingerprint(snapshot):
+    """Recompute the fingerprint from the snapshot, independently."""
+    facts = [
+        [control.control_type, control.accessible_label, control.disabled]
+        for control in snapshot.controls
+    ]
+    text = json.dumps(
+        [snapshot.page.url, facts], separators=(",", ":"), ensure_ascii=False
+    )
+    return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def test_b8_fingerprint_format_and_value(page, fixture_url) -> None:
+    """B8: sha256: plus 64 lowercase hex digits, equal to the recomputed hash."""
+    page.goto(fixture_url(BASIC_PAGE))
+    snapshot = observe(page)
+    assert re.fullmatch(r"sha256:[0-9a-f]{64}", snapshot.fingerprint)
+    assert snapshot.fingerprint == expected_fingerprint(snapshot)
+
+
+def test_b9_reobserving_unchanged_page_matches(page, fixture_url) -> None:
+    """B9: observing the unchanged page twice gives the same fingerprint."""
+    page.goto(fixture_url(BASIC_PAGE))
+    first = observe(page).fingerprint
+    assert observe(page).fingerprint == first
+
+
+def test_b10_changed_button_text_changes_fingerprint(page, fixture_url) -> None:
+    """B10: changing the Save button's text changes the fingerprint."""
+    page.goto(fixture_url(BASIC_PAGE))
+    before = observe(page).fingerprint
+    page.evaluate("document.querySelector('button').textContent = 'Store'")
+    assert observe(page).fingerprint != before
+
+
+def test_d5_enabling_submit_changes_fingerprint(page, fixture_url) -> None:
+    """D5: enabling Submit changes the fingerprint and clears its disabled."""
+    page.goto(fixture_url(DISABLED_SUBMIT_PAGE))
+    before = observe(page).fingerprint
+    page.evaluate("document.querySelector('button[type=submit]').disabled = false")
+    after = observe(page)
+    assert after.fingerprint != before
+    assert control_named(after, "Submit").disabled is False
+
+
+def test_d6_fingerprint_value(page, fixture_url) -> None:
+    """D6: the fingerprint equals the independently recomputed hash."""
+    page.goto(fixture_url(DISABLED_SUBMIT_PAGE))
+    snapshot = observe(page)
+    assert snapshot.fingerprint == expected_fingerprint(snapshot)
+
+
+def test_i8_fingerprint_format_and_null_label(page, fixture_url) -> None:
+    """I8: the fingerprint matches the format and hashes the null label as null.
+
+    The assertion that the last label is None is not in the spec; it shows the
+    null-label path is really exercised.
+    """
+    page.goto(fixture_url(INPUT_EDGE_CASES))
+    snapshot = observe(page)
+    assert re.fullmatch(r"sha256:[0-9a-f]{64}", snapshot.fingerprint)
+    assert snapshot.fingerprint == expected_fingerprint(snapshot)
+    assert snapshot.controls[-1].accessible_label is None
