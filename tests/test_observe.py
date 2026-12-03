@@ -7,6 +7,7 @@ from typed_browse.browser.observe import observe
 BASIC_PAGE = "basic_page.html"
 HIDDEN_INPUT_CASE = "hidden_input_case.html"
 DISABLED_SUBMIT_PAGE = "disabled_submit_page.html"
+INPUT_EDGE_CASES = "input_edge_cases.html"
 SCHEMA_VERSION = "typedbrowse.snapshot.v0.1-m1"
 DOUBLE_WHITESPACE = re.compile(r"\s{2,}")
 
@@ -28,6 +29,16 @@ SECOND_TABLE = [
     (3, None, "checkbox", True, False),
     (4, None, "checkbox", True, False),
     (5, "Save", None, True, False),
+]
+
+# index, control_type, accessible_label, visible_text, input_type,
+# current_value, actionable, text_input_allowed (section 8.5 table).
+INPUT_TABLE = [
+    (0, "text_input", "Empty", None, "text", "", True, True),
+    (1, "text_input", "No type", None, "text", "Plain", True, True),
+    (2, "text_input", "Upper case", None, "search", "Mixed", True, True),
+    (3, "button", "Send", "Send", "submit", None, True, False),
+    (4, "button", None, None, "submit", None, True, False),
 ]
 
 
@@ -250,3 +261,76 @@ def test_d7_visible_text_input_type_and_flags(page, fixture_url) -> None:
     assert locked.text_input_allowed is False
     assert cancel.text_input_allowed is False
     assert submit.text_input_allowed is False
+
+
+def test_i1_five_controls_in_order(page, fixture_url) -> None:
+    """I1: five controls with indexes 0 to 4 in document order."""
+    page.goto(fixture_url(INPUT_EDGE_CASES))
+    snapshot = observe(page)
+    assert snapshot.control_count == 5
+    assert [control.index for control in snapshot.controls] == [0, 1, 2, 3, 4]
+
+
+def test_i2_control_type_and_label(page, fixture_url) -> None:
+    """I2: control_type and accessible_label match the table."""
+    page.goto(fixture_url(INPUT_EDGE_CASES))
+    snapshot = observe(page)
+    actual = [
+        (control.control_type, control.accessible_label)
+        for control in snapshot.controls
+    ]
+    assert actual == [(row[1], row[2]) for row in INPUT_TABLE]
+
+
+def test_i3_input_type(page, fixture_url) -> None:
+    """I3: input_type matches the table, including "search" for "SEARCH"."""
+    page.goto(fixture_url(INPUT_EDGE_CASES))
+    snapshot = observe(page)
+    assert [control.input_type for control in snapshot.controls] == [
+        row[4] for row in INPUT_TABLE
+    ]
+
+
+def test_i4_current_value(page, fixture_url) -> None:
+    """I4: current_value matches, with "" first and None for both submits."""
+    page.goto(fixture_url(INPUT_EDGE_CASES))
+    snapshot = observe(page)
+    assert [control.current_value for control in snapshot.controls] == [
+        row[5] for row in INPUT_TABLE
+    ]
+    assert snapshot.controls[0].current_value == ""
+
+
+def test_i5_visible_text(page, fixture_url) -> None:
+    """I5: visible_text matches the table."""
+    page.goto(fixture_url(INPUT_EDGE_CASES))
+    snapshot = observe(page)
+    assert [control.visible_text for control in snapshot.controls] == [
+        row[3] for row in INPUT_TABLE
+    ]
+
+
+def test_i6_actionable_and_text_input_allowed(page, fixture_url) -> None:
+    """I6: actionable true for all five; text_input_allowed true first three."""
+    page.goto(fixture_url(INPUT_EDGE_CASES))
+    snapshot = observe(page)
+    assert [control.actionable for control in snapshot.controls] == [
+        row[6] for row in INPUT_TABLE
+    ]
+    assert [control.text_input_allowed for control in snapshot.controls] == [
+        row[7] for row in INPUT_TABLE
+    ]
+
+
+def test_i7_text_summary_excludes_input_values(page, fixture_url) -> None:
+    """I7: text_summary omits the input values "Send", "Plain" and "Mixed".
+
+    The non-empty assertion is not in the spec; it stops the test from passing
+    on an empty summary.
+    """
+    page.goto(fixture_url(INPUT_EDGE_CASES))
+    text = observe(page).page.text_summary
+    assert "Send" not in text
+    assert "Plain" not in text
+    assert "Mixed" not in text
+    assert text != ""
