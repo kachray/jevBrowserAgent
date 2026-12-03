@@ -261,3 +261,71 @@
   committed in dcc7390 and merged in PR #20. The test import order was fixed in
   aef64c0, merged in PR #21; that fix is not a decision.
 - Status: Proposed design, decided by the owner.
+
+## 2026-11-30
+- Text normalizer and observe design: owner decisions, recorded here because
+  docs/snapshot-spec-milestone1.md does not contain them.
+  1. A non-breaking space (U+00A0) counts as whitespace for the section 5
+     rule 7 normalization: it is collapsed and trimmed like any other
+     whitespace.
+  2. observe() is a plain synchronous function, observe(page) -> Snapshot.
+     The page-side JavaScript only selects elements and reads raw strings
+     and property values. Python applies every spec rule.
+  3. The observe work is split into slices, one branch each, test-first:
+     basic_page, hidden_input_case, disabled_submit_page, input_edge_cases,
+     then the fingerprint through observe(). Each slice implements only what
+     its fixture tests need.
+  4. A link or button whose text is empty after normalization gets a null
+     accessible_label, and so a null visible_text.
+  5. An input with several labels takes the first non-empty normalized
+     label. If none is non-empty, a text input falls back to its
+     placeholder.
+  6. A present-but-blank value attribute on a submit input gives a null
+     label and a null visible_text. Not yet implemented: submit inputs are
+     not selected until the input_edge_cases slice.
+- Related: Python's whitespace set is wider than the five characters the
+  tests cover (it also includes U+001C to U+001F, U+0085, U+2028 and U+2029;
+  zero-width characters are not whitespace). The spec decides none of those,
+  so no special handling exists and no test asserts them. Unpinned.
+- Source of record: src/typed_browse/browser/text.py and tests/test_text.py,
+  committed in cf1ad62 and 0fa90ce, merged in PR #28.
+- Status: Proposed design, decided by the owner. This entry does not change
+  docs/snapshot-spec-milestone1.md or docs/snapshot-spec.md.
+
+## 2026-12-01
+- observe() for basic_page: implementation decisions approved by the owner at
+  plan review, recorded because the milestone spec does not contain them.
+  1. The JavaScript is one module-level string constant in observe.py, an
+     immediately invoked expression passed to page.evaluate. It reads only:
+     no DOM mutation, no events, no network, no cookies or storage. It
+     returns plain JSON-compatible data.
+  2. The selector is built from the section 3 mapping, so password, hidden,
+     file and every other unmapped input type is never selected and its
+     value is never read: a[href], button, input:not([type]),
+     input[type="text" i], input[type="search" i], input[type="checkbox" i].
+     Submit inputs are not selected in this slice.
+  3. page.text_summary is the normalized innerText of document.body.
+  4. Labels come from the browser's own label association for the element,
+     in tree order, using each label's innerText, then the normalizer. No
+     ARIA computation.
+  5. current_value for a text input is the DOM value property, not the
+     attribute. For a checkbox it comes from the checked property.
+  6. role is the raw attribute, passed through. An empty role attribute gets
+     no special handling.
+  7. observe() computes the fingerprint with compute_fingerprint over
+     control_type, accessible_label and disabled, because the Snapshot model
+     requires a valid fingerprint. No test asserts it through observe() yet.
+  8. Temporary: disabled is always false and actionable is always true until
+     the disabled_submit_page slice. visible is true permanently, per
+     section 2.
+- Related: the B6 test adds a non-empty assertion that the spec does not
+  contain, so it cannot pass on an empty summary. The shared Playwright test
+  fixtures (one headless Chromium per session, a fresh page per test, and a
+  file URL helper) live in tests/conftest.py.
+- Not handled in this slice: hidden-element filtering, submit inputs,
+  disabled controls, duplicate labels, whitespace normalization of
+  current_value.
+- Source of record: src/typed_browse/browser/observe.py and
+  tests/test_observe.py, committed in 5846036 and 9194cf5, merged in PR #29.
+- Status: Proposed design, decided by the owner. This entry does not change
+  docs/snapshot-spec-milestone1.md or docs/snapshot-spec.md.
