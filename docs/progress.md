@@ -167,3 +167,51 @@
   detection before a real-website run; the parent docs/snapshot-spec.md not yet
   matching the milestone spec; and 5bcc55a, whose message reads "fix: restore
   .gitignore" while the commit changes only docs/snapshot-spec-milestone1.md.
+
+## 2026-12-03 — hidden, disabled and submit slices
+- PR #30 (docs-observe-design) merged the 2026-11-30 and 2026-12-01 entries
+  of docs/decisions.md (c6dfed2) and the 2026-11-30 and 2026-12-01 entries of
+  docs/progress.md (e7489e3), in 8ce64fb. This corrects the 2026-12-01 entry,
+  which said the decisions commit was not yet merged and had no PR number.
+- PR #31 (fix-claude-md-stale) refreshed the stale statements in CLAUDE.md in
+  e93c0f2, merged in 79b63ca: the status paragraph, the snapshot format
+  bullet, the proposed-files note, an owner-runs-git rule and the test count.
+- PR #32 (observe-hidden-input): tests H1 to H8 for hidden_input_case in
+  e119fcc, then an observe() change in f816009 that drops elements whose
+  computed display is none or whose computed visibility is hidden; merged in
+  444f960.
+- PR #33 (observe-disabled-submit): tests D1 to D4 and D7 for
+  disabled_submit_page in 202e025, then an observe() change in 652dde1 that
+  reads each element's disabled property and derives disabled, actionable and
+  text_input_allowed; merged in fc824f3.
+- PR #34 (observe-input-edge): tests I1 to I7 for input_edge_cases in 66ef5af,
+  then an observe() change in 083da18 that indexes submit inputs as buttons
+  labelled by their value; merged in 811ca84.
+- In each of the three observe slices the tests were committed first and
+  failed for the predicted reasons before the implementation was added:
+  3 failed in the hidden slice (H1, H4, H5), 2 in the disabled slice (D2, D3)
+  and 6 in the input edge slice (I1 to I6). Owner-reported terminal output.
+- Main was at 811ca84, the merge of PR #34, when this entry was written:
+  pytest shows 81 passed and ruff is clean with --no-cache.
+- docs/decisions.md gained the 2026-12-03 entry in 19d1489, on this branch and
+  not yet merged, so no PR number applies to it.
+- Still stale after this entry: CLAUDE.md still says main is at 8ce64fb with
+  61 passing, and its not-built list still names hidden-element filtering,
+  disabled controls and submit inputs. A CLAUDE.md refresh is the next step on
+  this branch.
+- Still not built: the fingerprint asserted through observe() (B8 to B10, D5,
+  D6 and I8), browser actions, stale-page detection, policy checks, the
+  independent verifier, replay mode, and any Jev or Groq code.
+- Not yet asserted by any test, from section 8.5: page.text_summary for a page
+  with no rendered text, and the exclusion of scripts and styles from it. Also
+  unpinned and not handled in observe(): elements inside a hidden ancestor,
+  zero-size elements, controls inside a disabled fieldset, aria-disabled, and
+  input types button, reset and image. See the 2026-12-03 entry in
+  docs/decisions.md.
+- Next: refresh CLAUDE.md, then the fingerprint slice, written test-first.
+- Housekeeping still open: the dev-context doc at the repo root; the license
+  choice (D11); payment-field detection before a real-website run; the parent
+  docs/snapshot-spec.md not yet matching the milestone spec; 5bcc55a, whose
+  message reads "fix: restore .gitignore" while it changes only
+  docs/snapshot-spec-milestone1.md; and 4ff9e22, whose message reads "Add
+  browser fixtures" while it adds only tests/conftest.py.
