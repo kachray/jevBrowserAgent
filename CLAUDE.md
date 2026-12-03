@@ -1,17 +1,21 @@
 # CLAUDE.md — TypedBrowse
 
-Status as of 2026-11-28, main at 03301a9: application code is
-src/typed_browse/browser/fingerprint.py with compute_fingerprint and
-src/typed_browse/snapshot.py with the Page, Control and Snapshot pydantic models,
-the latter at the package top level rather than under browser/. The tests are
-tests/test_fingerprint.py and tests/test_snapshot.py, 37 passing, and there are
-four HTML fixtures in tests/fixtures/. The snapshot spec (docs/snapshot-spec.md
-and docs/snapshot-spec-milestone1.md) is complete through section 8.5; only the
-fingerprint and data-model tests exist as code. Not built: observe(), browser
-actions, stale-page detection, policy, verifier, replay, and any Jev or Groq
-code. Decisions are logged in docs/decisions.md and progress in
-docs/progress.md. Paths below reflect the actual repository where noted as
-Verified; everything else is still
+Status as of 2026-12-03, main at 8ce64fb: application code is
+src/typed_browse/browser/fingerprint.py with compute_fingerprint,
+src/typed_browse/browser/text.py with normalize_whitespace and
+src/typed_browse/browser/observe.py with observe() for the basic_page cases
+only, plus src/typed_browse/snapshot.py with the Page, Control and Snapshot
+pydantic models at the package top level rather than under browser/. The tests
+are tests/test_fingerprint.py, tests/test_snapshot.py, tests/test_text.py,
+tests/test_observe.py and tests/test_browser_smoke.py, 61 passing, and there
+are four HTML fixtures in tests/fixtures/. The snapshot spec is
+docs/snapshot-spec-milestone1.md, complete through section 8.5. Not built:
+hidden-element filtering, disabled controls and submit inputs in observe(),
+the fingerprint asserted through observe(), browser actions, stale-page
+detection, policy, verifier, replay, and any Jev or Groq code. Decisions are
+logged in docs/decisions.md and progress in docs/progress.md. Paths below
+reflect the actual repository where noted as Verified; everything else is
+still
 PROPOSED until implemented and inspected. Full context: `typedbrowse-development-context.md`
 (still at repo root, not yet moved to `docs/development-context.md` — pending owner
 approval). Open it when a task needs it; do not paste or import it here.
@@ -80,7 +84,7 @@ Boundaries (a violation is a bug):
 - Observation is an indexed table of visible controls plus limited visible text. No screenshots in the default loop.
 - Upstream reference values (project context; not our contract): up to 250 indexed controls, 6,000 characters of visible text, a page fingerprint; password, file, and hidden inputs omitted. Action kinds: click, fill, select, scroll, wait.
 - The executor acts only on observed nodes resolved from an offered index. Never execute model-supplied selectors, coordinates, or scripts.
-- Snapshot format and DOM-control schema: UNKNOWN. Write the spec first (proposed `docs/snapshot-spec.md`), then implement from our own spec. Never paste upstream `snapshot.js`.
+- Snapshot format: decided in `docs/snapshot-spec-milestone1.md`, which is the source of record; the older parent `docs/snapshot-spec.md` differs from it. The data model is `src/typed_browse/snapshot.py`, and `observe()` lives in `src/typed_browse/browser/observe.py`. The page-side JavaScript only selects elements and reads raw values; Python applies the spec rules. Never paste upstream `snapshot.js`.
 - Stale or occluded target: re-observe, drop the decision, never double-act.
 
 ## Agent-loop rules
@@ -132,7 +136,8 @@ Boundaries (a violation is a bug):
 - Work on a branch. Never push to `main`, never force-push, and never push at all unless asked.
 - No destructive commands (`rm -rf`, hard reset, dropping the database, bulk deletion) without the exact command approved by me.
 - No new dependency without a stated justification and my approval. No unrelated refactors or formatting churn.
-- Update `docs/progress.md` after meaningful work and `docs/decisions.md` when architecture changes (both proposed files).
+- Update `docs/progress.md` after meaningful work and `docs/decisions.md` when architecture changes.
+- The owner runs every state-changing git command (branch, add, commit, push); Claude Code uses read-only git commands only.
 - This file is context, not enforcement. Hard blocks (secrets, profiles, push) belong in permission deny rules or hooks; verify the syntax against current Claude Code docs before relying on it.
 
 ## Definition of done
@@ -147,7 +152,7 @@ Verified in this repository:
 - Install dependencies: `uv sync` (run at T01, per `docs/progress.md`).
 - Lint: `uv run ruff check . --no-cache`. Always pass `--no-cache`: a cached
   ruff pass once hid an import-order error.
-- Tests: `uv run pytest -q` (37 pass at 03301a9).
+- Tests: `uv run pytest -q` (61 pass at 8ce64fb).
 
 Python: `.python-version` pins 3.14, and the venv runs 3.14.10. Ruff treats
 `typed_browse` as first-party (`pyproject.toml`).
