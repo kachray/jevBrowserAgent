@@ -15,7 +15,8 @@ SELECT_SCRIPT = """
 (() => {
   const selector =
     'a[href], button, input:not([type]), ' +
-    'input[type="text" i], input[type="search" i], input[type="checkbox" i]';
+    'input[type="text" i], input[type="search" i], input[type="checkbox" i], ' +
+    'input[type="submit" i]';
   return {
     title: document.title,
     body_text: document.body.innerText,
@@ -94,6 +95,8 @@ def _control_type(element: dict[str, Any]) -> str | None:
     if tag == "button":
         return "button"
     kind = (element["type"] or "").lower()
+    if kind == "submit":
+        return "button"
     if kind in ("", "text", "search"):
         return "text_input"
     if kind == "checkbox":
@@ -104,6 +107,8 @@ def _control_type(element: dict[str, Any]) -> str | None:
 def _label(control_type: str, element: dict[str, Any]) -> str | None:
     """Choose the accessible label from the raw label and placeholder text."""
     if control_type in ("link", "button"):
+        if element["tag"] == "input":
+            return normalize_whitespace(element["value"] or "") or None
         return normalize_whitespace(element["text"] or "") or None
     for text in element["labels"]:
         label = normalize_whitespace(text)
@@ -120,6 +125,8 @@ def _input_type(control_type: str, element: dict[str, Any]) -> str | None:
         return (element["type"] or "text").lower()
     if control_type == "checkbox":
         return "checkbox"
+    if control_type == "button" and element["tag"] == "input":
+        return "submit"
     return None
 
 
