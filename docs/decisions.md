@@ -329,3 +329,57 @@
   tests/test_observe.py, committed in 5846036 and 9194cf5, merged in PR #29.
 - Status: Proposed design, decided by the owner. This entry does not change
   docs/snapshot-spec-milestone1.md or docs/snapshot-spec.md.
+
+## 2026-12-03
+- observe() slices for hidden_input_case, disabled_submit_page and
+  input_edge_cases: implementation decisions approved by the owner at plan
+  review, recorded because the milestone spec does not contain them.
+  1. Hidden elements (PR #32, f816009). The page-side JavaScript returns each
+     element's computed display and computed visibility, read with
+     getComputedStyle. Python drops an element whose display is none or whose
+     visibility is hidden, before assigning an index, so indexes stay 0 to
+     n-1 with no gap (section 5 rules 2 and 3, section 4 rules 2 and 5).
+  2. Disabled controls (PR #33, 652dde1). The JavaScript returns the element's
+     disabled property, compared with true so that elements without the
+     property, such as links, give false and never undefined. Python sets
+     disabled from it, actionable to not disabled, and text_input_allowed to
+     true only for an enabled text input. This follows the section 2 owner
+     decision. The temporary fixed values were removed.
+  3. Submit inputs (PR #34, 083da18). The selector gains input[type="submit" i],
+     and nothing else changed in it. A submit input is a button. Its
+     accessible_label and visible_text are the normalized value property, null
+     when the normalized value is empty or the attribute is absent, and its
+     input_type is submit. A button element keeps input_type null, because the
+     label and input_type changes apply only when the tag is input. The value
+     property was checked read-only: it equals the attribute when present and
+     is the empty string when absent.
+  4. Test-first convention in these slices. Each slice added its tests in one
+     commit (e119fcc, 202e025, 66ef5af), confirmed they failed for the
+     predicted reasons, then added the implementation in a second commit
+     (f816009, 652dde1, 083da18). The tests were appended to
+     tests/test_observe.py, with the control_named helper and the INPUT_TABLE
+     constant among the additions.
+  5. D5 and D6 (disabled_submit_page) and I8 (input_edge_cases), together with
+     B8 to B10, assert the fingerprint through observe(). They are
+     deliberately not written yet and belong to a later fingerprint slice.
+- Related: two test assertions are additions that the spec does not contain,
+  each flagged in its docstring: H6 also asserts the sentinel strings are
+  present in page.content(), and I7 also asserts text_summary is not empty.
+  Both stop a test passing for the wrong reason. The earlier B6 addition is
+  recorded in the 2026-12-01 entry.
+- Not handled, unpinned, no fixture and no test asserts them:
+  - an element inside an ancestor with display none still reports its own
+    display as not none, so it is indexed;
+  - the rendered-size part of section 5 rule 1 (zero-size elements);
+  - a control inside a disabled fieldset, and aria-disabled, are not detected,
+    because the disabled property only reflects the element's own attribute;
+  - input types button, reset and image stay unindexed, per section 3;
+  - a whitespace-only submit value gives a null label;
+  - value is read as the DOM property, not the attribute;
+  - before any real-website run, a fixture for the hidden-ancestor case is
+    recommended.
+- Source of record: src/typed_browse/browser/observe.py and
+  tests/test_observe.py, committed in e119fcc and f816009 (PR #32), 202e025
+  and 652dde1 (PR #33), 66ef5af and 083da18 (PR #34).
+- Status: Proposed design, decided by the owner. This entry does not change
+  docs/snapshot-spec-milestone1.md or docs/snapshot-spec.md.
