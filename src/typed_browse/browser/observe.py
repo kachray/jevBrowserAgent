@@ -29,6 +29,7 @@ SELECT_SCRIPT = """
         : null,
       value: element.tagName === 'INPUT' ? element.value : null,
       checked: element.tagName === 'INPUT' ? element.checked : null,
+      disabled: element.disabled === true,
       display: getComputedStyle(element).display,
       visibility: getComputedStyle(element).visibility,
       labels: element.labels
@@ -52,8 +53,7 @@ def observe(page: PlaywrightPage) -> Snapshot:
         if element["display"] == "none" or element["visibility"] == "hidden":
             continue
         label = _label(control_type, element)
-        # TEMPORARY: disabled and actionable are fixed for this slice; disabled
-        # handling arrives test-first in the disabled_submit_page slice.
+        disabled = element["disabled"]
         controls.append(
             Control(
                 index=len(controls),
@@ -63,10 +63,10 @@ def observe(page: PlaywrightPage) -> Snapshot:
                 role=element["role"],
                 input_type=_input_type(control_type, element),
                 current_value=_current_value(control_type, element),
-                disabled=False,
+                disabled=disabled,
                 visible=True,
-                actionable=True,
-                text_input_allowed=control_type == "text_input",
+                actionable=not disabled,
+                text_input_allowed=control_type == "text_input" and not disabled,
             )
         )
     page_url = page.url
