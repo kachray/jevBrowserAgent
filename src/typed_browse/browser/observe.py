@@ -29,6 +29,8 @@ SELECT_SCRIPT = """
         : null,
       value: element.tagName === 'INPUT' ? element.value : null,
       checked: element.tagName === 'INPUT' ? element.checked : null,
+      display: getComputedStyle(element).display,
+      visibility: getComputedStyle(element).visibility,
       labels: element.labels
         ? Array.from(element.labels, (label) => label.innerText)
         : [],
@@ -45,6 +47,9 @@ def observe(page: PlaywrightPage) -> Snapshot:
     for element in raw["elements"]:
         control_type = _control_type(element)
         if control_type is None:
+            continue
+        # Section 5 rules 2 and 3: hidden elements are never indexed.
+        if element["display"] == "none" or element["visibility"] == "hidden":
             continue
         label = _label(control_type, element)
         # TEMPORARY: disabled and actionable are fixed for this slice; disabled
