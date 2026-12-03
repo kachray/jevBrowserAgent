@@ -6,6 +6,7 @@ from typed_browse.browser.observe import observe
 
 BASIC_PAGE = "basic_page.html"
 HIDDEN_INPUT_CASE = "hidden_input_case.html"
+DISABLED_SUBMIT_PAGE = "disabled_submit_page.html"
 SCHEMA_VERSION = "typedbrowse.snapshot.v0.1-m1"
 DOUBLE_WHITESPACE = re.compile(r"\s{2,}")
 
@@ -181,3 +182,71 @@ def test_h8_text_summary_excludes_hidden_text(page, fixture_url) -> None:
                    "sentinel-token", "Ana"):
         assert absent not in text
     assert "Continue" in text
+
+
+def control_named(snapshot, label):
+    """Return the single control with the given accessible label."""
+    matches = [item for item in snapshot.controls if item.accessible_label == label]
+    assert len(matches) == 1
+    return matches[0]
+
+
+def test_d1_four_controls_in_order(page, fixture_url) -> None:
+    """D1: four controls in document order, indexes 0 to 3."""
+    page.goto(fixture_url(DISABLED_SUBMIT_PAGE))
+    snapshot = observe(page)
+    assert snapshot.control_count == 4
+    assert [
+        (control.index, control.accessible_label) for control in snapshot.controls
+    ] == [
+        (0, "Email"),
+        (1, "Locked option"),
+        (2, "Cancel"),
+        (3, "Submit"),
+    ]
+
+
+def test_d2_disabled_flags(page, fixture_url) -> None:
+    """D2: disabled is true for Email, Locked option and Submit, false Cancel."""
+    page.goto(fixture_url(DISABLED_SUBMIT_PAGE))
+    snapshot = observe(page)
+    assert control_named(snapshot, "Email").disabled is True
+    assert control_named(snapshot, "Locked option").disabled is True
+    assert control_named(snapshot, "Submit").disabled is True
+    assert control_named(snapshot, "Cancel").disabled is False
+
+
+def test_d3_actionable_and_text_input_allowed(page, fixture_url) -> None:
+    """D3: actionable false for the three disabled controls; Email flag false."""
+    page.goto(fixture_url(DISABLED_SUBMIT_PAGE))
+    snapshot = observe(page)
+    assert control_named(snapshot, "Email").actionable is False
+    assert control_named(snapshot, "Locked option").actionable is False
+    assert control_named(snapshot, "Submit").actionable is False
+    assert control_named(snapshot, "Email").text_input_allowed is False
+
+
+def test_d4_disabled_controls_keep_current_value(page, fixture_url) -> None:
+    """D4: disabled controls keep current_value "locked" and "checked"."""
+    page.goto(fixture_url(DISABLED_SUBMIT_PAGE))
+    snapshot = observe(page)
+    assert control_named(snapshot, "Email").current_value == "locked"
+    assert control_named(snapshot, "Locked option").current_value == "checked"
+
+
+def test_d7_visible_text_input_type_and_flags(page, fixture_url) -> None:
+    """D7: visible_text, input_type and the flags for all four controls."""
+    page.goto(fixture_url(DISABLED_SUBMIT_PAGE))
+    snapshot = observe(page)
+    email = control_named(snapshot, "Email")
+    locked = control_named(snapshot, "Locked option")
+    cancel = control_named(snapshot, "Cancel")
+    submit = control_named(snapshot, "Submit")
+    assert (email.visible_text, email.input_type) == (None, "text")
+    assert (locked.visible_text, locked.input_type) == (None, "checkbox")
+    assert (cancel.visible_text, cancel.input_type) == ("Cancel", None)
+    assert (submit.visible_text, submit.input_type) == ("Submit", None)
+    assert cancel.actionable is True
+    assert locked.text_input_allowed is False
+    assert cancel.text_input_allowed is False
+    assert submit.text_input_allowed is False
