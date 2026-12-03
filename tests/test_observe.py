@@ -5,6 +5,7 @@ import re
 from typed_browse.browser.observe import observe
 
 BASIC_PAGE = "basic_page.html"
+HIDDEN_INPUT_CASE = "hidden_input_case.html"
 SCHEMA_VERSION = "typedbrowse.snapshot.v0.1-m1"
 DOUBLE_WHITESPACE = re.compile(r"\s{2,}")
 
@@ -101,3 +102,82 @@ def test_b11_field_values(page, fixture_url) -> None:
     ]
     expected = [row[1:] for row in SECOND_TABLE]
     assert actual == expected
+
+
+def test_h1_two_controls_in_order(page, fixture_url) -> None:
+    """H1: two controls, "Name" at index 0 and "Continue" at index 1."""
+    page.goto(fixture_url(HIDDEN_INPUT_CASE))
+    snapshot = observe(page)
+    assert snapshot.control_count == 2
+    assert snapshot.controls[0].accessible_label == "Name"
+    assert snapshot.controls[1].accessible_label == "Continue"
+
+
+def test_h2_no_password_control(page, fixture_url) -> None:
+    """H2: no control has input_type "password" or the label "Password"."""
+    page.goto(fixture_url(HIDDEN_INPUT_CASE))
+    snapshot = observe(page)
+    assert all(control.input_type != "password" for control in snapshot.controls)
+    assert all(control.accessible_label != "Password" for control in snapshot.controls)
+
+
+def test_h3_no_hidden_or_file_control(page, fixture_url) -> None:
+    """H3: no control has input_type "hidden" or "file"."""
+    page.goto(fixture_url(HIDDEN_INPUT_CASE))
+    snapshot = observe(page)
+    assert all(
+        control.input_type not in ("hidden", "file") for control in snapshot.controls
+    )
+
+
+def test_h4_no_hidden_labels(page, fixture_url) -> None:
+    """H4: no control has the label "Secret" or "Invisible link"."""
+    page.goto(fixture_url(HIDDEN_INPUT_CASE))
+    snapshot = observe(page)
+    labels = [control.accessible_label for control in snapshot.controls]
+    assert "Secret" not in labels
+    assert "Invisible link" not in labels
+
+
+def test_h5_indexes_are_zero_and_one(page, fixture_url) -> None:
+    """H5: the indexes are exactly 0 and 1, with no gap."""
+    page.goto(fixture_url(HIDDEN_INPUT_CASE))
+    snapshot = observe(page)
+    assert [control.index for control in snapshot.controls] == [0, 1]
+
+
+def test_h6_sentinels_absent_from_snapshot(page, fixture_url) -> None:
+    """H6: the sentinel strings appear nowhere in the snapshot JSON.
+
+    The two page.content assertions are not in the spec; they stop the test
+    from passing when the fixture itself has lost its sentinels.
+    """
+    page.goto(fixture_url(HIDDEN_INPUT_CASE))
+    dumped = observe(page).model_dump_json()
+    assert "sentinel-password" not in dumped
+    assert "sentinel-token" not in dumped
+    content = page.content()
+    assert "sentinel-password" in content
+    assert "sentinel-token" in content
+
+
+def test_h7_continue_button_is_indexed_and_visible(page, fixture_url) -> None:
+    """H7: the Continue button below the 3000 px spacer is indexed, visible."""
+    page.goto(fixture_url(HIDDEN_INPUT_CASE))
+    snapshot = observe(page)
+    found = [
+        control for control in snapshot.controls
+        if control.accessible_label == "Continue"
+    ]
+    assert len(found) == 1
+    assert found[0].visible is True
+
+
+def test_h8_text_summary_excludes_hidden_text(page, fixture_url) -> None:
+    """H8: text_summary omits hidden and sentinel text, and keeps "Continue"."""
+    page.goto(fixture_url(HIDDEN_INPUT_CASE))
+    text = observe(page).page.text_summary
+    for absent in ("Secret", "Invisible link", "sentinel-password",
+                   "sentinel-token", "Ana"):
+        assert absent not in text
+    assert "Continue" in text
