@@ -116,3 +116,54 @@
   dev-context doc at the repo root; the license choice (D11); payment-field
   detection before a real-website run; the parent docs/snapshot-spec.md not yet
   matching the milestone spec.
+
+## 2026-11-30 — CLAUDE.md refresh and browser smoke test
+- PR #26 (refresh-claude-md) refreshed the CLAUDE.md status paragraph and
+  Commands section in 9fcf344, alongside the progress log commit ee37778,
+  merged in 43aa260. This corrects the 2026-11-28 entry, which said no PR
+  number applied yet.
+- PR #27 (add-browser-smoke-test) added tests/conftest.py in 4ff9e22 and
+  tests/test_browser_smoke.py in 8fd054a, merged in 4733c30. conftest.py has
+  one session-scoped headless Chromium, a fresh page per test, and a
+  fixture_url helper that maps a fixture name to its file URL. The smoke test
+  file has 6 test cases.
+- Main was at 4733c30, the merge of PR #27, when the owner verified: pytest 43
+  passed, ruff clean with --no-cache (owner-reported terminal output).
+- Still stale in CLAUDE.md: the Browser and DOM-control representation section
+  still calls the snapshot format UNKNOWN, and the Git and change control
+  section still calls docs/progress.md and docs/decisions.md proposed files.
+- Next: text normalizer, then observe() in slices.
+
+## 2026-12-01 — text normalizer and observe for basic_page
+- PR #28 (add-text-normalizer) added normalize_whitespace in
+  src/typed_browse/browser/text.py (cf1ad62) with 11 tests in
+  tests/test_text.py (0fa90ce), written test-first, merged in e064da4. It
+  collapses whitespace runs including newlines and non-breaking spaces, trims
+  the ends, and always returns a string.
+- PR #29 (observe-basic-page) added observe(page) in
+  src/typed_browse/browser/observe.py (5846036) with 7 tests in
+  tests/test_observe.py (9194cf5: B1 to B6 and B11), written test-first
+  against basic_page, merged in 6a5e19c. The JavaScript only selects and
+  reads; Python applies the spec rules. Disabled handling, hidden elements and
+  submit inputs are not implemented yet.
+- Main was at 6a5e19c, the merge of PR #29, when this entry was written:
+  pytest shows 61 passed and ruff is clean with --no-cache.
+- docs/decisions.md gained the 2026-11-30 and 2026-12-01 entries in c6dfed2
+  ("Log observe design decisions"), on this branch and not yet merged, so no
+  PR number applies to it.
+- Working method change, owner decision: the owner now runs every
+  state-changing git command (branch, add, commit, push). Claude Code only
+  edits the one allowlisted file and runs read-only git commands.
+- Still not built: hidden-element filtering, disabled controls, submit inputs,
+  the fingerprint asserted through observe(), browser actions, stale-page
+  detection, policy checks, the independent verifier, replay mode, and any Jev
+  or Groq code.
+- Not yet asserted by any test, from section 8.5: page.text_summary for a page
+  with no rendered text, and the exclusion of scripts and styles from it.
+- Next: observe() slice (c) for hidden_input_case, tests H1 to H8, test-first,
+  on its own branch.
+- Housekeeping still open: the two stale spots in CLAUDE.md named above; the
+  dev-context doc at the repo root; the license choice (D11); payment-field
+  detection before a real-website run; the parent docs/snapshot-spec.md not yet
+  matching the milestone spec; and 5bcc55a, whose message reads "fix: restore
+  .gitignore" while the commit changes only docs/snapshot-spec-milestone1.md.
