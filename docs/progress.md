@@ -215,3 +215,52 @@
   message reads "fix: restore .gitignore" while it changes only
   docs/snapshot-spec-milestone1.md; and 4ff9e22, whose message reads "Add
   browser fixtures" while it adds only tests/conftest.py.
+
+## 2026-12-05 — fingerprint through observe and actions decisions
+- Corrections to the 2026-12-03 entry. That entry said the decisions commit
+  was not yet merged and had no PR number, and that CLAUDE.md still reported
+  main at 8ce64fb with 61 passing. PR #35 (docs-observe-slices) merged
+  19d1489, the 2026-12-03 decisions entry, 8beb086, the progress entry, and
+  da7cc36, the CLAUDE.md refresh, in b6c56fa, changing CLAUDE.md,
+  docs/decisions.md and docs/progress.md. The CLAUDE.md refresh in that PR
+  carries main at 811ca84 with 81 passing.
+- PR #36 (observe-fingerprint) added B8, B9 and B10, D5, D6 and I8 to
+  tests/test_observe.py in c0181e1, merged in 07b0812; no application code
+  changed. Counting the file gives 33 tests there: 10 B, 8 H, 7 D and 8 I;
+  B7 sits in tests/test_snapshot.py and G1 to G3 in tests/test_fingerprint.py.
+  Owner-reported terminal output: 87 passed, and ruff check . --no-cache
+  clean.
+- The fingerprint tests recompute the expected hash themselves and never call
+  compute_fingerprint, so a bug shared with the implementation cannot pass
+  silently. A mutation check was run against that design; it is recorded in
+  the 2026-12-05 entry of docs/decisions.md, where the outcome is labelled
+  Inferred, and its details are not repeated here.
+- Spec coverage: every case in the milestone spec is now asserted, B1 to B11,
+  H1 to H8, D1 to D7, G1 to G3 and I1 to I8, counted across
+  tests/test_observe.py, tests/test_snapshot.py and tests/test_fingerprint.py.
+- docs/decisions.md gained the 2026-12-05 entry in 0f0f9ea, the first commit
+  of branch docs-catch-up, local and not merged, so no PR number applies to
+  it. It records the fingerprint slice and the browser-actions design
+  decisions, which are Proposed design, decided by the owner, and not yet in
+  a spec.
+- Still stale: CLAUDE.md says main is at 811ca84 with 81 passing, and its
+  not-built list still names the fingerprint through observe(). A CLAUDE.md
+  refresh is the next step on this branch.
+- Still not built: browser actions, stale-page detection, policy checks, the
+  independent verifier, replay mode, a fake Jev, and any Jev or Groq code.
+- Not yet asserted by any test: page.text_summary for a page with no rendered
+  text, and the exclusion of scripts and styles from it. Also unpinned in
+  observe(), per the 2026-12-03 decisions entry: elements inside a hidden
+  ancestor, zero-size elements, controls inside a disabled fieldset,
+  aria-disabled, input types button, reset and image, and a whitespace-only
+  submit value. A hidden-ancestor fixture is recommended before any
+  real-website run.
+- Next: refresh CLAUDE.md, then write docs/actions-spec.md. That spec must
+  name the shared selection function decision 3 needs, because observe.py
+  inlines its selector and hidden filter today.
+- Housekeeping still open: the dev-context doc at the repo root; the license
+  choice (D11); payment-field detection before a real-website run; the parent
+  docs/snapshot-spec.md out of date; 5bcc55a, whose message reads "fix:
+  restore .gitignore" while it changes only docs/snapshot-spec-milestone1.md;
+  and 4ff9e22, whose message reads "Add browser fixtures" while it adds only
+  tests/conftest.py. Both were re-checked in git for this entry.
