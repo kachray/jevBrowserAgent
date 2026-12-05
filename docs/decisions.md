@@ -383,3 +383,62 @@
   and 652dde1 (PR #33), 66ef5af and 083da18 (PR #34).
 - Status: Proposed design, decided by the owner. This entry does not change
   docs/snapshot-spec-milestone1.md or docs/snapshot-spec.md.
+
+## 2026-12-05
+- Fingerprint slice (PR #36, merge 07b0812, tests commit c0181e1): B8, B9 and
+  B10 for basic_page, D5 and D6 for disabled_submit_page, and I8 for
+  input_edge_cases were added to tests/test_observe.py: the six tests the
+  2026-12-03 entry recorded as deliberately unwritten. B8 and I8 check the
+  sha256: prefix plus 64 lowercase hex digits and compare the fingerprint with
+  an independently recomputed hash; B9 observes the unchanged page twice; B10
+  changes the Save button text from test code and expects a different
+  fingerprint; D5 enables Submit from test code and expects a different
+  fingerprint with Submit's disabled false; D6 compares the disabled fixture's
+  fingerprint with the recomputed hash. Owner-reported test count: 87 passed.
+  That the six new tests account for the step from 81 to 87 is arithmetic, so
+  Inferred.
+- Independent-recompute design: expected_fingerprint(snapshot) in
+  tests/test_observe.py rebuilds [page.url, [[control_type, accessible_label,
+  disabled], ...]] in index order and hashes it with json.dumps,
+  separators of comma and colon, ensure_ascii false and UTF-8, using only json
+  and hashlib. It never imports or calls compute_fingerprint, so a bug shared
+  with the implementation cannot pass silently. A null label stays None, which
+  json writes as null.
+- Mutation check, Inferred, from the Claude Code report only: two throwaway
+  in-process runs patched the module attribute observe() looks up, one forcing
+  disabled false for every control and one forcing accessible_label None for
+  every control. No file was edited. The disabled mutation broke D5 and D6;
+  the label mutation broke B8, B10, D6 and I8. B9 and D5 survived the label
+  mutation. Nothing more was measured.
+- Browser actions, owner decisions confirmed at plan review on 2026-12-05.
+  Status: Proposed design, decided by the owner. Not yet in a spec.
+  1. First slices: click on link, button and checkbox; fill on text_input. No
+     select, scroll or wait yet.
+  2. The executor takes only a fingerprint, an index, an action kind and
+     optional text. Never selectors, coordinates or scripts.
+  3. An index resolves to a live node by re-running the shared selection and
+     hidden filter and taking the Nth kept element, which needs a small
+     refactor to share the selection code.
+  4. Stale check first: re-observe, compare fingerprints, return stale and do
+     nothing on a mismatch.
+  5. A typed ActionResult (done, stale, not_actionable, bad_index, blocked,
+     error) lives in src/typed_browse/actions.py. act is never retried.
+  6. set_checked(bool) is separate from click and never toggles a box that
+     already matches.
+  7. Fill replaces the text. The 2,000-character cap stays in field_text
+     (llm/).
+  8. Policy (blocklist, URL allowlist) stays outside the executor in policy/.
+     That package already exists as an empty package, so this answer is the
+     confirm-before-creating step CLAUDE.md asks for.
+  9. Ruling: the policy layer wraps act and is the only producer of the blocked
+     result; the executor never returns blocked.
+  10. Ruling: click on a checkbox returns not_actionable, so set_checked is the
+      only way to change a checkbox. Item 1's checkbox click is therefore
+      served by set_checked.
+- Ordering: docs catch-up first, then docs/actions-spec.md, then the actions
+  slices.
+- Source of record: tests/test_observe.py, committed in c0181e1 and merged in
+  PR #36 (07b0812). The action decisions above are plan-review decisions with
+  no commit yet.
+- Status: Proposed design, decided by the owner. This entry does not change
+  docs/snapshot-spec-milestone1.md or docs/snapshot-spec.md.
