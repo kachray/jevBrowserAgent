@@ -5,14 +5,19 @@ This document specifies browser actions for TypedBrowse. It is separate from
 snapshot. Sections are added one at a time, so this file is unfinished.
 
 **Labels used throughout:** every statement below is marked **Owner decision
-(2026-12-05)**, **Proposed (needs owner decision)** or **Unknown**.
+(2026-12-05)**, **Proposed (needs owner decision)**, **Read from the code
+(2026-12-05)** or **Unknown**. **Read from the code (2026-12-05)** marks a
+fact about the repository as read from its files on that date; it is not a
+decision and not a proposal.
 
 ## 1. Scope
 
-Browser actions are not built. Nothing in this document is implemented, and
-the only code under `src/typed_browse/` today is the snapshot model, the
-fingerprint, the text normalizer and `observe()`. **Owner decision
-(2026-12-05)**
+Browser actions are not built. Nothing in this document is implemented.
+**Owner decision (2026-12-05)**
+
+The only code under `src/typed_browse/` today is the snapshot model, the
+fingerprint, the text normalizer and `observe()`, and every other module under
+it is an empty package file. **Read from the code (2026-12-05)**
 
 The first slices are `click` on a link, a button and a checkbox, and `fill`
 on a text input. `select`, `scroll` and `wait` are not in the first slices.
@@ -48,8 +53,8 @@ four above plus that boolean. **Proposed (needs owner decision)**
 
 `ActionResult` is a typed result with the statuses `done`, `stale`,
 `not_actionable`, `bad_index`, `blocked` and `error`, in
-`src/typed_browse/actions.py`. That module does not exist yet. `act` is never
-retried. **Owner decision (2026-12-05)**
+`src/typed_browse/actions.py`. That module does not exist yet. **Read from the
+code (2026-12-05)** `act` is never retried. **Owner decision (2026-12-05)**
 
 Ruling: the policy layer wraps `act` and is the only producer of `blocked`.
 The executor never returns `blocked`. The status exists in the type so the
@@ -59,7 +64,8 @@ decision (2026-12-05)**
 Per status, what it means and which layer produces it. **Proposed (needs
 owner decision)**
 - `done`: the action ran and the browser reported no failure. Executor.
-- `stale`: the fresh fingerprint differs from the one passed in. Executor.
+- `stale`: the fresh fingerprint differs from the one passed in, or the live
+  node was detached after the read (section 5). Executor.
 - `bad_index`: the index is outside 0 to `control_count` minus 1 of the
   fresh read. Executor.
 - `not_actionable`: the control exists but is disabled, or the action is not
@@ -76,6 +82,11 @@ An index resolves to a live node by re-running the shared selection and
 hidden filter and taking the Nth kept element. This needs a small refactor to
 share the selection code. **Owner decision (2026-12-05)**
 
+The re-run is the fresh read taken when `act` is called, and that one read
+supplies both the fingerprint for the section 5 comparison and the live nodes,
+so there is no second read. This is an interpretation of the two owner
+decisions above, not a new decision. **Proposed (needs owner decision)**
+
 What the code does today, read from `src/typed_browse/browser/observe.py`: the
 page-side script runs one `page.evaluate` call and selects `a[href]`,
 `button`, `input:not([type])`, `input[type="text" i]`,
@@ -85,7 +96,8 @@ submit inputs only. The hidden filter and the index assignment happen in
 Python after that call, in the same loop: an element is dropped when
 `element["display"] == "none" or element["visibility"] == "hidden"`, and the
 index is `len(controls)` at the moment of the append. No function returns the
-kept elements or the element at index N today. **Owner decision (2026-12-05)**
+kept elements or the element at index N today. **Read from the code
+(2026-12-05)**
 
 The refactor introduces one shared read, named `read_controls`, in the browser
 package. It does one page-side pass and returns the Snapshot together with a
@@ -124,7 +136,7 @@ What the fingerprint covers, read from
 dumped with `separators=(",", ":")` and `ensure_ascii=False`, encoded UTF-8,
 hashed with SHA-256 and prefixed `sha256:`. It covers the page URL and each
 control's type, label and disabled flag. It does not cover current values or
-checked state. **Owner decision (2026-12-05)**
+checked state. **Read from the code (2026-12-05)**
 
 Consequence for `set_checked`: a page whose only change is a checkbox's
 checked state keeps the same fingerprint, so a stale check alone cannot detect
@@ -145,7 +157,9 @@ timeout value is proposed here. **Unknown**
 
 - Section 6: the policy wrapper and the blocklist.
 - Section 7: the URL allowlist.
-- Section 8: `set_checked` rules and when not to toggle.
+- Section 8: `set_checked` rules and when not to toggle, and whether reading
+  the live checked state at action time makes the fingerprint gap, which does
+  not cover checked state, harmless for checkboxes.
 - Section 9: `fill` and the 2,000-character cap.
 - Section 10: error mapping and trace events.
 - Section 11: fixtures and test cases for the action slices.
