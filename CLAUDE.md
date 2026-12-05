@@ -1,24 +1,29 @@
 # CLAUDE.md — TypedBrowse
 
-Status as of 2026-12-03, main at 811ca84: application code is
-src/typed_browse/browser/fingerprint.py with compute_fingerprint,
-src/typed_browse/browser/text.py with normalize_whitespace and
-src/typed_browse/browser/observe.py with observe() for the four fixtures
-(basic_page, hidden_input_case, disabled_submit_page, input_edge_cases):
-visible controls, hidden elements dropped, disabled controls reported, and
-submit inputs indexed. It also holds src/typed_browse/snapshot.py with the
-Page, Control and Snapshot pydantic models at the package top level rather
-than under browser/. The tests are tests/test_fingerprint.py,
-tests/test_snapshot.py, tests/test_text.py, tests/test_observe.py and
-tests/test_browser_smoke.py, 81 passing, and there are four HTML fixtures in
-tests/fixtures/. The snapshot spec is docs/snapshot-spec-milestone1.md,
-complete through section 8.5. Not built: the fingerprint asserted through
-observe(), browser actions, stale-page detection, policy, verifier, replay,
-and any Jev or Groq code. Decisions are logged in docs/decisions.md and
-progress in docs/progress.md. observe() still has unpinned gaps (hidden
-ancestors, zero-size elements, fieldset and aria-disabled), recorded in
-docs/decisions.md. Paths below reflect the actual repository where noted as
-Verified; everything else is still
+Status as of 2026-12-05, code as of main at 07b0812, the merge of PR #36:
+application code is src/typed_browse/browser/fingerprint.py with
+compute_fingerprint, src/typed_browse/browser/text.py with
+normalize_whitespace and src/typed_browse/browser/observe.py with observe()
+for the four fixtures (basic_page, hidden_input_case, disabled_submit_page,
+input_edge_cases): visible controls, hidden elements dropped, disabled
+controls reported, and submit inputs indexed. It also holds
+src/typed_browse/snapshot.py with the Page, Control and Snapshot pydantic
+models at the package top level rather than under browser/. The tests are
+tests/test_fingerprint.py, tests/test_snapshot.py, tests/test_text.py,
+tests/test_observe.py and tests/test_browser_smoke.py, 87 passing, and there
+are four HTML fixtures in tests/fixtures/. The snapshot spec is
+docs/snapshot-spec-milestone1.md, complete through section 8.5. The
+fingerprint is asserted through observe() for all four fixtures, and every
+case in that spec is asserted. Not built: browser actions, stale-page
+detection, policy, verifier, replay, and any Jev or Groq code. The
+browser-actions design decisions are recorded in the 2026-12-05 entry of
+docs/decisions.md as a proposed design decided by the owner, and no actions
+spec exists yet. The branch docs-catch-up changes documentation only, so the
+code state does not change when it merges. Decisions are logged in
+docs/decisions.md and progress in docs/progress.md. observe() still has
+unpinned gaps (hidden ancestors, zero-size elements, fieldset and
+aria-disabled), recorded in docs/decisions.md. Paths below reflect the actual
+repository where noted as Verified; everything else is still
 PROPOSED until implemented and inspected. Full context: `typedbrowse-development-context.md`
 (still at repo root, not yet moved to `docs/development-context.md` — pending owner
 approval). Open it when a task needs it; do not paste or import it here.
@@ -55,7 +60,7 @@ Four operations, each a plain typed function behind an interface. There is no LL
 - `field_text`: Groq text for exactly one field. Owner: `llm/`.
 - `act`: executes on an observed node after policy approval. Owner: `browser/` executor.
 
-Proposed layout under `src/typed_browse/`: `agent/ jev/ llm/ browser/ policy/ verify/ api/ store/ eval/ demo_mode/`. (`policy/` is our addition to the project-context layout; confirm before creating.)
+Proposed layout under `src/typed_browse/`: `agent/ jev/ llm/ browser/ policy/ verify/ api/ store/ eval/ demo_mode/`. (`policy/` is our addition to the project-context layout; the owner confirmed it on 2026-12-05 and the empty package exists.)
 
 Boundaries (a violation is a bug):
 - `jev/` is the only code that talks to TypeSafe. No browser imports. Returns validated typed results only.
@@ -155,7 +160,7 @@ Verified in this repository:
 - Install dependencies: `uv sync` (run at T01, per `docs/progress.md`).
 - Lint: `uv run ruff check . --no-cache`. Always pass `--no-cache`: a cached
   ruff pass once hid an import-order error.
-- Tests: `uv run pytest -q` (81 pass at 811ca84).
+- Tests: `uv run pytest -q` (87 pass at 07b0812).
 
 Python: `.python-version` pins 3.14, and the venv runs 3.14.10. Ruff treats
 `typed_browse` as first-party (`pyproject.toml`).
