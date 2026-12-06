@@ -491,3 +491,24 @@
   actions-spec-decisions, merged in PR #44 (8b941a8).
 - Status: these are owner decisions, recorded in docs/actions-spec.md, and
   none of it is implemented.
+
+## 2026-12-07
+- Implementation tool, owner decision taken on 2026-12-07. Claude Code is
+  configured in the owner's user-level settings file to use the third-party
+  proxy https://tokenharbor.ai with the model deepseek-v4.1-flash:free. The
+  implementer is therefore not a Claude model. The owner chose to keep this
+  setup.
+  1. Data path: prompts, code and pasted files pass through that proxy.
+  2. Plugins: ponytail, caveman and context7 are enabled. None has been
+     reviewed. What they change is Unknown. What the ponytail options ledger
+     and sendNames do is Unknown.
+  3. Token: a token for the proxy was exposed in a chat. The owner reports it
+     was rotated on 2026-12-06. This was not checked from the repository.
+  4. Language: closeouts came back in Chinese on several runs despite the
+     English rule. The CLAUDE.md rule "Write every reply, closeout and
+     summary in English" is untested on this model, and each Chinese
+     closeout counts as a failure of that rule.
+- Not changed: no repository file, setting or code changed because of this
+  decision.
+- Status: owner decision recorded; the setup and the plugins stay as they
+  are.
