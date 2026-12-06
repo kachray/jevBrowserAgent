@@ -2,10 +2,11 @@
 
 This document specifies browser actions for TypedBrowse. It is separate from
 `docs/snapshot-spec-milestone1.md`, which stays the source of record for the
-snapshot. Sections are added one at a time, so this file is unfinished.
+snapshot. All twelve sections are written; none of this is implemented.
 
 **Labels used throughout:** every statement below is marked **Owner decision
-(2026-12-05)**, **Proposed (needs owner decision)**, **Read from the code
+(2026-12-05)**, **Owner decision (2026-12-06)**, **Proposed (needs owner
+decision)**, **Read from the code
 (2026-12-05)**, **Measured (date given where used)** or **Unknown**. **Read
 from the code (2026-12-05)** marks a fact about the repository as read from its
 files on that date; it is not a decision and not a proposal. **Measured (date
@@ -40,17 +41,17 @@ code. **Owner decision (2026-12-05)**
 
 ## 2. Inputs
 
-The executor takes only a fingerprint, an index, an action kind and optional
-text. It never takes selectors, coordinates or scripts. **Owner decision
+The executor never takes selectors, coordinates or scripts. **Owner decision
 (2026-12-05)**
 
-The action kinds are `click`, `set_checked` and `fill`. `set_checked` carries
-one boolean, the wanted state. `fill` carries the text. This adds a boolean
-beyond the owner's wording "optional text", so it is marked Proposed.
-**Proposed (needs owner decision)**
+The executor takes only a fingerprint, an index, an action kind, optional text
+and an optional boolean. **Owner decision (2026-12-06)**
 
-`act` is a plain function, never a method that retries. Its inputs are the
-four above plus that boolean. **Proposed (needs owner decision)**
+The action kinds are `click`, `set_checked` and `fill`. `set_checked` carries
+one wanted boolean. `fill` carries the text. **Owner decision (2026-12-06)**
+
+`act` is a plain function that never retries. The exact signature shape is left
+to the implementation plan. **Owner decision (2026-12-06)**
 
 ## 3. ActionResult
 
@@ -64,8 +65,8 @@ The executor never returns `blocked`. The status exists in the type so the
 wrapper can use it, and the executor test cases never expect it. **Owner
 decision (2026-12-05)**
 
-Per status, what it means and which layer produces it. **Proposed (needs
-owner decision)**
+Per status, what it means and which layer produces it. **Owner decision
+(2026-12-06)**
 - `done`: the action ran and the browser reported no failure. Executor.
 - `stale`: the fresh fingerprint differs from the one passed in, or the live
   node was detached after the read (section 5). Executor.
@@ -74,10 +75,12 @@ owner decision)**
 - `not_actionable`: the control exists but is disabled, or the action is not
   allowed for its control type. Executor.
 - `blocked`: refused by policy before the action ran. Policy wrapper only.
-- `error`: an unexpected failure. Executor.
+- `error`: an invalid input combination, or any other failure: a timeout, a lost
+  execution context, or a checkbox that did not change. Executor.
 
-The result fields are not final. One proposal: the status plus a short reason
-string, and nothing else. **Proposed (needs owner decision)**
+The result is the status plus a short reason string, and nothing else for the
+first slices. The field set is revisited when the loop's use of results is
+designed. **Owner decision (2026-12-06)**
 
 ## 4. The shared read
 
@@ -87,8 +90,7 @@ share the selection code. **Owner decision (2026-12-05)**
 
 The re-run is the fresh read taken when `act` is called, and that one read
 supplies both the fingerprint for the section 5 comparison and the live nodes,
-so there is no second read. This is an interpretation of the two owner
-decisions above, not a new decision. **Proposed (needs owner decision)**
+so there is no second read. **Owner decision (2026-12-06)**
 
 What the code does today, read from `src/typed_browse/browser/observe.py`: the
 page-side script runs one `page.evaluate` call and selects `a[href]`,
@@ -107,7 +109,9 @@ package. It does one page-side pass and returns the Snapshot together with a
 way to reach each kept control's live node. `observe()` becomes a thin caller
 that returns only the Snapshot, with no change in behaviour. The existing 87
 tests are the safety net for that refactor, which must be its own slice, on
-its own branch, before any action code. **Proposed (needs owner decision)**
+its own branch, before any action code. Implementation order: the refactor,
+then the `observe()` read-only change on its own branch, then slices (a) to (e).
+**Owner decision (2026-12-06)**
 
 The stale check and the resolution use one read, not two. Two reads leave a
 window where the page can change between them; a single read removes that
@@ -150,14 +154,13 @@ checked state. **Read from the code (2026-12-05)**
 
 Consequence for `set_checked`: a page whose only change is a checkbox's
 checked state keeps the same fingerprint, so a stale check alone cannot detect
-that change. How `set_checked` handles it is not decided here. Section 7
-proposes how. **Proposed (needs owner decision)**
+that change. Section 7 decides how. **Owner decision (2026-12-06)**
 
 For the window after the read: if the live node is detached when the action
 runs, return `stale`; any other failure or timeout from the browser returns
 `error`; no retry in either case. After a timeout it is Unknown whether the
-action took effect, and the result must not claim it did not. **Proposed
-(needs owner decision)**
+action took effect, and the result must not claim it did not. **Owner
+decision (2026-12-06)**
 
 **Measured (2026-12-06)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
 3.14.10, local file pages: a click on a button covered by an overlay ran to
@@ -200,7 +203,7 @@ to change a checkbox. **Owner decision (2026-12-05)**
 The stale check runs before the action, and policy lives outside the executor.
 **Owner decision (2026-12-05)**
 
-Action kind against control type. **Proposed (needs owner decision)**
+Action kind against control type. **Owner decision (2026-12-06)**
 
 | Action kind | Allowed control types |
 |---|---|
@@ -209,7 +212,7 @@ Action kind against control type. **Proposed (needs owner decision)**
 | `fill` | `text_input` |
 
 Any other pairing returns `not_actionable` with a reason, and a disabled control
-returns `not_actionable` for every kind. **Proposed (needs owner decision)**
+returns `not_actionable` for every kind. **Owner decision (2026-12-06)**
 
 Which fresh-read fields decide that, from `src/typed_browse/browser/observe.py`:
 `disabled` is the element's own `disabled` property compared with `true`;
@@ -220,25 +223,28 @@ otherwise. **Read from the code (2026-12-05)**
 
 The table above is decided by `control_type` together with those fields, taken
 from the fresh read, not from a Playwright timeout and not from a failed
-interaction. **Proposed (needs owner decision)**
+interaction. **Owner decision (2026-12-06)**
 
 Input validation comes first, before the fresh read, because it needs no
 browser: an input combination that the action kind does not take returns `error`
-(section 8). Then take the fresh read; if the read itself fails, the result is
-`error`, and section 9 will map the failures. Then the stale check, then
-`bad_index`, then `not_actionable`, then the action. Taking input validation
-before the fresh read is an interpretation of the owner decision that the stale
-check comes first (section 5): validation does not touch the page, so it cannot
-act on a stale one. **Proposed (needs owner decision)**
+(section 8). Then take the fresh read, then the stale check, then `bad_index`,
+then `not_actionable`, then the action. Taking input validation before the fresh
+read is an interpretation of the owner decision that the stale check comes first
+(section 5): validation does not touch the page, so it cannot act on a stale
+one. **Owner decision (2026-12-06)**
+
+If the fresh read itself fails, the result is `error`, and section 9 maps the
+failures. **Proposed (needs owner decision)**, because how `observe()` fails is
+Unknown.
 
 Stale comes before `bad_index` because a stale index can point at a control the
 caller did not mean, so the index is not meaningful until the fingerprint
-matches. **Proposed (needs owner decision)**
+matches. **Owner decision (2026-12-06)**
 
 `done` after a click means the click was dispatched without a browser failure.
 It does not mean the page changed, and it does not mean the goal was met; the
-next read and the independent verifier judge effects. **Proposed (needs owner
-decision)**
+next read and the independent verifier judge effects. **Owner decision
+(2026-12-06)**
 
 A submit input is indexed as `button`, because `_control_type` in
 `src/typed_browse/browser/observe.py` maps a lowercased type attribute of
@@ -264,8 +270,8 @@ equals the wanted state, nothing is clicked and the result is `done` with a
 reason that says the box was already set. If it differs, exactly one change is
 made, and the end state must equal the wanted state or the result is `error`.
 If the end state still differs after a change was made, the reason must say a
-change was attempted and must not claim nothing happened (section 5). **Proposed
-(needs owner decision)**
+change was attempted and must not claim nothing happened (section 5). **Owner
+decision (2026-12-06)**
 
 **Measured (2026-12-06)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
 3.14.10, local file pages: the handles carried `check`, `uncheck`,
@@ -287,8 +293,7 @@ state. It resolves for a checkbox's end state, because `set_checked` is
 idempotent in the wanted state: the box is read, changed only if it differs, and
 confirmed to equal the wanted state. A stale check cannot see another actor's
 change to checked state, but the executor's own read and end-state check cover
-the outcome it reports. This needs the owner's decision. **Proposed (needs owner
-decision)**
+the outcome it reports. **Owner decision (2026-12-06)**
 
 What Jev can see of checked state, from `src/typed_browse/browser/observe.py`:
 `current_value` for a checkbox is the string "checked" or "unchecked", derived
@@ -327,16 +332,14 @@ The executor enforces no length cap, so no executor test case covers the cap.
 
 `fill` is allowed only when `control_type` is `text_input` and
 `text_input_allowed` is true; otherwise the result is `not_actionable`.
-**Proposed (needs owner decision)**
+**Owner decision (2026-12-06)**
 
 `fill` with the text missing returns `error` with a reason. A text supplied with
 `click` or `set_checked`, and a boolean supplied with `click` or `fill`, also
-return `error` with a reason. `error` is used here only because the owner fixed
-six statuses; a different treatment would be a new decision. **Proposed (needs
-owner decision)**
+return `error` with a reason. **Owner decision (2026-12-06)**
 
-An empty string is a valid text and clears the field. **Proposed (needs owner
-decision)**
+An empty string is a valid text and clears the field. **Owner decision
+(2026-12-06)**
 
 **Measured (2026-12-06)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
 3.14.10, local file pages: filling a text input that held `start value` with
@@ -346,14 +349,22 @@ This holds only for those versions, on local file pages.
 
 `act` does not read the value back after filling. This differs from
 `set_checked`, which confirms its end state (section 7); the difference is
-deliberate and needs the owner's decision. **Proposed (needs owner decision)**
+deliberate. **Owner decision (2026-12-06)**
 
-The result's reason string never contains the filled text. **Proposed (needs
-owner decision)**
+The result's reason string never contains the filled text. **Owner decision
+(2026-12-06)**
 
 `text_input_allowed` does not consider the `readonly` attribute:
 `src/typed_browse/browser/observe.py` reads only the `disabled` property, so a
 read-only text input is reported as allowed. **Read from the code (2026-12-05)**
+
+That describes today's behaviour. It holds until the read-only branch lands.
+**Owner decision (2026-12-06)**
+
+A read-only text input will be reported as `text_input_allowed` false, so `fill`
+on it returns `not_actionable` with no timeout. It is not built. It is its own
+branch, after the `read_controls` refactor, written test first. **Owner decision
+(2026-12-06)**
 
 **Measured (2026-12-06)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
 3.14.10, local file pages: a fill on a text input carrying `readonly` ran to the
@@ -364,43 +375,44 @@ versions, on local file pages.
 
 ## 9. Error mapping
 
-Which failures map to `stale` and which to `error`. **Proposed (needs owner
-decision)**
+Which failures map to `stale` and which to `error`. **Owner decision
+(2026-12-06)**
 
-The mapping follows the proposal in section 5: a detached node returns `stale`,
+The mapping follows the decision in section 5: a detached node returns `stale`,
 and any other failure or timeout from the browser returns `error`, with no
 retry. The fingerprint comparison is not mapped here, because section 5 already
 decides it, so this section quotes that decision instead of restating it.
-**Proposed (needs owner decision)**
+**Owner decision (2026-12-06)**
 
-Per measured failure, and the mapping each would take. **Proposed (needs owner
-decision)**
+Per measured failure, and the mapping each would take. **Owner decision
+(2026-12-06)**
 - `TimeoutError`: raised by a click on the control inside a hidden ancestor,
   by a fill on the read-only text input, and by a click on the button covered by
   the overlay. The measured paragraph in section 5 holds the raw hidden-ancestor
   and covered calls, and the measured paragraph in section 8 holds the read-only
-  one. Proposed: `error`. A disabled control returns `not_actionable` from the
+  one. It maps to `error`. A disabled control returns `not_actionable` from the
   fresh read (section 6), so a disabled timeout can be reached only if the
-  control became disabled after the read; if that happens, the Proposed mapping
-  is `error`.
-- A fresh read that fails: section 6 proposes `error` for it and says this
-  section maps the failures, and no measured paragraph records `observe()`
-  itself failing, so how it fails is Unknown. **Unknown**
+  control became disabled after the read; if that happens, the mapping is
+  `error`.
 - Plain `Error`, message `ElementHandle.click: Element is not attached to the
   DOM`: raised by a click on a handle whose element was removed, and by a click
   on a handle held from before a reload. The measured paragraph in section 5
-  holds this. Proposed: `stale`.
+  holds this. It maps to `stale`.
 - Plain `Error`, message ending `did not change its state`: raised by `check`
   and by `set_checked` with true on the box whose click handler prevents the
-  change. The measured paragraph in section 7 holds this. Proposed: `error`.
+  change. The measured paragraph in section 7 holds this. It maps to `error`.
 - Plain `Error`, message `Execution context was destroyed, most likely because
   of a navigation`: raised by the connectedness read after the submit click and
   after the reload. The measured paragraphs in sections 5 and 6 hold this.
-  Proposed: `error`, because the read raised instead of returning, so nothing is
-  known about the node.
+  It maps to `error`, because the read raised instead of returning, so nothing
+  is known about the node.
 - A fingerprint that differs from the one passed in: returns `stale` before any
   node is resolved or acted on. **Owner decision (2026-12-05)**, quoted from
   section 5.
+
+How a failing `observe()` fails stays Unknown: section 6 proposes `error` for
+it and says this section maps the failures, and no measured paragraph records
+`observe()` itself failing. **Unknown**
 
 Two of these failures share one error class. In the recorded cases the
 detached-node failure and the prevented-checkbox failure are both plain `Error`,
@@ -408,27 +420,24 @@ so no error class separates them. Their messages differ, and that difference is
 what the message-matching option below relies on. **Measured (2026-12-06)**,
 held by the measured paragraphs in sections 5 and 7.
 
-Options for telling the two apart, with their costs, none chosen. **Proposed
-(needs owner decision)**
-- A connectedness pre-check before acting. Cost: one extra read per action, it
-  does not close the window between that read and the action that section 5
-  describes, and the read itself raised in two of the recorded places.
-- Matching the message text, so that `Element is not attached to the DOM` maps
-  to `stale` and `did not change its state` maps to `error`. Cost: the mapping
-  then rests on message wording, which the measured paragraphs tie to the
-  recorded versions, and a rewording in a later version would change the mapping
-  silently.
+The mapping matches the message text: `Element is not attached to the DOM` maps
+to `stale` and `did not change its state` maps to `error`, with no connectedness
+pre-check. Cases A5, A6 and B4 pin those messages, so a Playwright rewording
+fails a test loudly. There is no retry on any mapped failure, and no live
+pre-check for the hidden ancestor or the covered control for now. **Owner
+decision (2026-12-06)**
 
-What the mapping costs today. **Proposed (needs owner decision)**
-A disabled control is already covered by the section 6 rule, which returns
-`not_actionable` from the fresh read, so it costs no timeout. The cases that
-still cost a full timeout are the hidden ancestor, the read-only input and the
-covered control. The read's fields do not describe the hidden ancestor or the
-covered control, so no pre-check over those fields reaches them, and
-`text_input_allowed` ignores `readonly`, so a read-only input is reported as
-allowed, per the read-from-the-code paragraph and the measured paragraph in
-section 8; covering it needs a change to `observe()` first. A live pre-check is
-an option only; nothing is chosen here. **Proposed (needs owner decision)**
+What the mapping costs. **Owner decision (2026-12-06)**
+A disabled control is covered by the section 6 rule, which returns
+`not_actionable` from the fresh read, so it costs no timeout. The read-only
+input stops costing one once the `observe()` change lands, because it then
+returns `not_actionable` too. The hidden ancestor and the covered control still
+cost a full timeout each, because the read's fields describe neither and no live
+pre-check is added for now.
+
+The action timeout is a configuration value. No default is named in this spec.
+Its value is chosen in the plan for the first implementation slice, and tests
+use a short value. **Owner decision (2026-12-06)**
 
 ## 10. Playwright probe plan
 
@@ -446,8 +455,8 @@ Rules for the probe. **Proposed (needs owner decision)**
   this spec as Measured only from that pasted output; anything else stays
   Unknown.
 - Every probe case is wrapped so that a failure is recorded, not fatal: it
-  records the exception class name, the message up to twelve lines in all, and
-  the elapsed milliseconds, and never retries.
+  records the exception class name and the message up to twelve lines in all.
+- Every probe case records the elapsed milliseconds, and no case is retried.
 - The probe uses short explicit timeouts. Those timeouts are probe settings,
   not proposals, and must not be copied into the spec as values.
 - The run records the date, the Python version, the installed Playwright
@@ -517,9 +526,9 @@ in the same edit. **Proposed (needs owner decision)**
 
 The offline fixtures and the numbered executor cases, grouped by slice. Each
 case names its fixture, its setup, its call, the status and reason expected, and
-the measured paragraph it rests on, or says that it rests on a proposal or a
-decision instead. Every expectation is Proposed unless it quotes an owner
-decision. **Proposed (needs owner decision)**
+the measured paragraph it rests on, or says that it rests on a Proposed or
+Unknown item instead. Expectations are owner decisions unless a case says
+otherwise. **Owner decision (2026-12-06)**
 
 Fixtures. **Proposed (needs owner decision)**
 - Committed under `tests/fixtures/`: `basic_page.html`,
@@ -534,7 +543,7 @@ Fixtures. **Proposed (needs owner decision)**
   lands in the shared code, `observe()` and `act` get it together. **Owner
   decision (2026-12-05)**, quoted from section 4.
 
-Slice (a), click effects. **Proposed (needs owner decision)**
+Slice (a), click effects. **Owner decision (2026-12-06)**
 - A1. Fixture `basic_page.html`. Setup: one link with a fragment `href`. Call:
   `click` on its index. Expected: `done`, because the click was dispatched with
   no browser failure; the URL changes and a later read judges the effect. Rests
@@ -546,7 +555,7 @@ Slice (a), click effects. **Proposed (needs owner decision)**
 - A3. Fixture: new, written in this slice, the covered control. Setup: an
   overlay over the button. Call: `click` on its index. Expected: `error`,
   because the click ran to the timeout and raised `TimeoutError`. Rests on the
-  measured paragraphs in section 5.
+  measured paragraph in section 5.
 - A4. Fixture: new, written in this slice, the hidden ancestor. Setup: a button
   inside an ancestor with `display: none`. Call: `click` on its index. Expected:
   `error`, because the click ran to the timeout and raised `TimeoutError`. This
@@ -555,13 +564,16 @@ Slice (a), click effects. **Proposed (needs owner decision)**
   rewritten. Rests on the measured paragraph in section 5.
 - A5. Fixture: new, written in this slice, the removable button. Setup: the
   element removed after the read. Call: `click` on the held handle. Expected:
-  `stale`, per section 5's proposal for a detached node. Rests on the measured
-  paragraph in section 5.
+  `stale`, per section 5's decision for a detached node. This case also pins the
+  `Element is not attached to the DOM` message that section 9 matches. Rests on
+  the measured paragraph in section 5.
 - A6. Fixture: new, written in this slice, the removable button. Setup: the page
   reloaded after the read. Call: `click` on the held handle. Expected: `stale`,
-  per the same proposal. Rests on the measured paragraph in section 5.
+  per section 5's decision for a detached node. This case also pins the
+  `Element is not attached to the DOM` message that section 9 matches. Rests on
+  the measured paragraph in section 5.
 
-Slice (b), checkbox rules. **Proposed (needs owner decision)**
+Slice (b), checkbox rules. **Owner decision (2026-12-06)**
 - B1. Fixture: new, written in this slice, a box that starts unchecked with a
   click counter. Setup: none. Call: `set_checked` with true. Expected: `done`,
   and the end state is checked. Rests on the measured paragraph in section 7.
@@ -575,14 +587,19 @@ Slice (b), checkbox rules. **Proposed (needs owner decision)**
 - B4. Fixture: new, written in this slice, a box whose click handler prevents
   the change. Setup: none. Call: `set_checked` with true. Expected: `error`,
   because the end state does not equal the wanted state and the message says the
-  box did not change. Rests on the measured paragraph in section 7, and the
-  mapping in section 9 (Proposed).
+  box did not change. This case also pins the `did not change its state`
+  message that section 9 matches. Rests on the measured paragraph in section 7
+  and the mapping in section 9.
 - B5. Fixture `basic_page.html`. Setup: none. Call: `click` on a checkbox.
   Expected: `not_actionable`, so that `set_checked` is the only way to change a
   box. No Measured paragraph; rests on section 6, Owner decision (2026-12-05),
   quoted from that section.
+- B6. Fixture: new, written in this slice, any checkbox. Setup: none. Call:
+  `set_checked` with no boolean. Expected: `error` with a reason, from input
+  validation before the fresh read. No Measured paragraph; rests on sections 2
+  and 6, Owner decision (2026-12-06).
 
-Slice (c), fill. **Proposed (needs owner decision)**
+Slice (c), fill. **Owner decision (2026-12-06)**
 - C1. Fixture `basic_page.html`. Setup: a text input that holds a value. Call:
   `fill` with new text. Expected: `done`, and the value reads the new text.
   Rests on the measured paragraph in section 8.
@@ -590,22 +607,37 @@ Slice (c), fill. **Proposed (needs owner decision)**
   empty string. Expected: `done`, and the value reads empty. Rests on the
   measured paragraph in section 8.
 - C3. Fixture: new, written in this slice, a read-only text input. Setup:
-  `readonly` on the input, and not `disabled`. Call: `fill`. Expected: `error`,
-  because the fill ran to the timeout and raised `TimeoutError`, and the value
-  is unchanged. Rests on the measured paragraph in section 8.
+  `readonly` on the input, and not `disabled`. Call: `fill`. Expected:
+  `not_actionable`, with the value unchanged and no timeout, because a read-only
+  input is to be reported as not allowed (section 8). This case can pass only
+  after the `observe()` read-only branch has landed. Rests on the measured
+  paragraph in section 8, which records today's timeout.
 - C4. Fixture `disabled_submit_page.html`, the text input labelled `Email`.
   Setup: the input is disabled. Call: `fill`. Expected: `not_actionable`,
-  because a disabled control returns `not_actionable` for every kind (section 6,
-  Proposed) and `fill` needs `text_input_allowed` true (section 8, Proposed); no
-  Measured paragraph covers that executor outcome, since the section 5
-  `TimeoutError` was measured on a raw call that bypasses the read-field check.
+  because a disabled control returns `not_actionable` for every kind (section 6)
+  and `fill` needs `text_input_allowed` true (section 8), both Owner decision
+  (2026-12-06); no Measured paragraph covers that executor outcome, since the
+  section 5 `TimeoutError` was measured on a raw call that bypasses the
+  read-field check.
 - C5. Fixture `basic_page.html`. Setup: a text input. Call: `fill` with the text
   missing. Expected: `error` with a reason, decided by input validation before
-  the fresh read, per section 6's order of checks and section 8's proposal
-  that a missing text returns `error`. No Measured paragraph; rests on
-  sections 6 and 8, Proposed.
+  the fresh read, per section 6's order of checks and section 8. No Measured
+  paragraph; rests on sections 6 and 8, Owner decision (2026-12-06).
+- C6. Fixture `basic_page.html`. Setup: a text input. Call: `click` with a text
+  supplied. Expected: `error` with a reason, from input validation before the
+  fresh read. No Measured paragraph; rests on sections 6 and 8, Owner decision
+  (2026-12-06).
+- C7. Fixture `basic_page.html`. Setup: a text input. Call: `fill` with a
+  boolean supplied. Expected: `error` with a reason, from input validation
+  before the fresh read. No Measured paragraph; rests on sections 6 and 8,
+  Owner decision (2026-12-06).
+- C8. Fixture `basic_page.html`. Setup: a text input and a link. Call: `fill`
+  with a text, then `click` on the link with that same text supplied.
+  Expected: `done` and then `error`, and in neither reason does the supplied
+  text appear. No Measured paragraph; rests on sections 6 and 8, Owner decision
+  (2026-12-06).
 
-Slice (d), stale page. **Proposed (needs owner decision)**
+Slice (d), stale page. **Owner decision (2026-12-06)**
 - D1. Fixture `basic_page.html`. Setup: a fingerprint that differs from the live
   page. Call: any action. Expected: `stale`, with nothing acted on. No Measured
   paragraph; rests on section 5, Owner decision (2026-12-05).
@@ -620,30 +652,33 @@ Slice (d), stale page. **Proposed (needs owner decision)**
   fingerprint covers no checked state, so the stale check cannot see the earlier
   check. Rests on the measured paragraph in section 7 and the code fact in
   section 5.
+- D4. Fixture `basic_page.html`. Setup: a fingerprint that differs from the live
+  page, together with an index beyond the last control of the fresh read. Call:
+  any action. Expected: `stale`, not `bad_index`, because the stale check runs
+  before the index check. No Measured paragraph; rests on section 6, Owner
+  decision (2026-12-06).
 
-Slice (e), not actionable and blocked. **Proposed (needs owner decision)**
+Slice (e), not actionable and blocked. **Owner decision (2026-12-06)**
 - E1. Fixture `disabled_submit_page.html`. Setup: a disabled button. Call:
   `click`. Expected: `not_actionable`, because a disabled control returns it for
-  every kind. No Measured paragraph; rests on section 6, Proposed.
+  every kind. No Measured paragraph; rests on section 6, Owner decision
+  (2026-12-06).
 - E2. Fixture `basic_page.html`. Setup: a link. Call: `fill`. Expected:
   `not_actionable`, because a link is not a text input. No Measured paragraph;
-  rests on section 6, Proposed.
+  rests on section 6, Owner decision (2026-12-06).
 - E3. Fixture `basic_page.html`. Setup: an index beyond the last control of the
   fresh read. Call: any action. Expected: `bad_index`. No Measured paragraph;
-  rests on section 3, Proposed.
-- E4. Fixture `basic_page.html`. Setup: a control whose label the policy wrapper
-  blocks. Call: any action on it. Expected: `blocked`, which only the policy
-  wrapper produces; the executor never returns it and no executor case expects
-  it. No Measured paragraph; rests on section 3, Owner decision (2026-12-05),
-  quoted from that section.
+  rests on section 3, Owner decision (2026-12-06).
+
+No executor case expects `blocked`: section 3 decides that the policy wrapper
+is its only producer. **Owner decision (2026-12-06)**
 
 Every case here is offline, uses a local fixture, and names no timeout value, no
 elapsed time and no fingerprint hash. **Proposed (needs owner decision)**
 
 ## 12. Deferred items
 
-What is deferred, what is already decided for it, and what is Unknown. Each
-item is Unknown. **Unknown**
+Each item records a decided part and a part that is Unknown. **Unknown**
 
 - The policy wrapper and its position outside the executor. Decided: `policy/`
   is pure deterministic code with no network and no model calls, per CLAUDE.md,
@@ -670,7 +705,6 @@ item is Unknown. **Unknown**
   CLAUDE.md. Unknown: the event names, their fields, and where redaction
   happens.
 
-How these connect to the executor cases in section 11: E4 exists only to record
-that the executor never expects `blocked`, so no case covers the wrapper's own
-behaviour, the blocklist, the allowlist, the caps, trace events or redaction.
-**Unknown**
+No executor case expects `blocked`, per section 3, so no case covers the
+wrapper's own behaviour, the blocklist, the allowlist, the caps, trace events or
+redaction. **Unknown**
