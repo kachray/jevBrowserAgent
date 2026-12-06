@@ -114,13 +114,20 @@ window where the page can change between them; a single read removes that
 window but not the window between the read and the action. **Owner decision
 (2026-12-05)**
 
-Unknown, recorded: whether the hidden filter covers a control inside a hidden
-ancestor. The filter reads only each element's own `display` and
-`visibility`, so such a control is indexed today, and whether Playwright then
-refuses to act on it is unmeasured. **Unknown**
+**Measured (2026-12-06)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
+3.14.10, local file pages: `observe()` listed a button whose ancestor has
+`display: none`, as a control with `disabled` false and `visible` true, and a
+click on a handle to that button ran to the probe's timeout and raised
+`TimeoutError`, whose call log says `- element is not visible`. This holds only
+for those versions, on local file pages.
 
-Unknown, recorded: whether `element.labels` resolves a label outside a form.
-**Unknown**
+**Measured (2026-12-06)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
+3.14.10, local file pages: a text input inside a form, with its `for` label
+placed outside that form, reported one associated label reading "Outside
+label", and `observe()` reported `accessible_label` "Outside label" for it;
+the input wrapped by its own label inside a form reported one associated label
+reading "Wrapped label " and `observe()` reported "Wrapped label". This holds
+only for those versions, on local file pages.
 
 `act` inherits the hidden-ancestor gap for the offline fixture slices. A
 hidden-ancestor fixture and its fix are a hard prerequisite before any
@@ -152,9 +159,36 @@ runs, return `stale`; any other failure or timeout from the browser returns
 action took effect, and the result must not claim it did not. **Proposed
 (needs owner decision)**
 
-Unknown: how Playwright's click checks and timeouts behave on our fixtures.
-This is unmeasured. A probe is to be scheduled before slice (a), and no
-timeout value is proposed here. **Unknown**
+**Measured (2026-12-06)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
+3.14.10, local file pages: a click on a button covered by an overlay ran to
+the probe's timeout; read straight after it, the button's click counter was
+still 0, as it was before the click, and the fingerprint was equal. This is
+one click, read once. This holds only for those versions, on local file
+pages.
+
+**Measured (2026-12-06)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
+3.14.10, local file pages: a click on a control inside a hidden ancestor, a
+click on a disabled button, a fill on a disabled text input, and a click on a
+button covered by an overlay each ran to the probe's timeout and raised
+`TimeoutError`; the call logs say `- element is not visible`, `- element is not
+enabled`, `- element is not enabled`, and
+`- <div id="p7_overlay"></div> intercepts pointer events`. Logs were captured
+only up to the first twelve lines of each message. Handles came from literal
+selectors written for the probe, because the shared read does not exist yet, and
+no aborted request was recorded in any case. That count is a zero, not proof
+that the probe's request route fires for `file:` URLs. This holds only for
+those versions, on local file pages.
+
+**Measured (2026-12-06)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
+3.14.10, local file pages: after the element was removed with a page script, the
+`isConnected` read on the held handle returned false, and a click on that handle
+raised `Error` with the message `ElementHandle.click: Element is not attached to
+the DOM`; after a reload, a click on a handle held from before the reload raised
+the same error class and the same message, and the `isConnected` read after that
+click raised `Error: ElementHandle.evaluate: Execution context was destroyed,
+most likely because of a navigation`, so that read raised and nothing is
+recorded about whether the handle was still connected. This holds only for
+those versions, on local file pages.
 
 ## 6. Click, and which action fits which control
 
@@ -211,9 +245,17 @@ A submit input is indexed as `button`, because `_control_type` in
 "submit" to `button`, so the table above permits clicking it. **Read from the
 code (2026-12-05)**
 
-Unknown, recorded: what a click on a link with a fragment `href` does to the URL
-and the nodes, and what a click on a submit input does, on our fixtures. Both
-are unmeasured and belong to the probe. **Unknown**
+**Measured (2026-12-06)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
+3.14.10, local file pages: one link matched the fragment selector, with `href`
+`#about`; clicking it took the URL to that address plus `#about`, left the link
+handle connected, and left the fingerprint not equal before and after. Clicking
+the submit input took the URL to the same address plus `?probe=Probe+submit`,
+the wait for the load state returned without raising, and the fingerprint was
+not equal before and after; the `isConnected` read on the submit handle
+afterwards raised `Error: ElementHandle.evaluate: Execution context was
+destroyed, most likely because of a navigation`, so that read raised and
+nothing is recorded about whether the handle was still connected. This holds
+only for those versions, on local file pages.
 
 ## 7. set_checked
 
@@ -225,9 +267,20 @@ If the end state still differs after a change was made, the reason must say a
 change was attempted and must not claim nothing happened (section 5). **Proposed
 (needs owner decision)**
 
-How the change is made is Unknown until the probe: Playwright's own
-checked-state methods and a read-then-click are both possible, and this spec
-does not choose. **Unknown**
+**Measured (2026-12-06)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
+3.14.10, local file pages: the handles carried `check`, `uncheck`,
+`set_checked` and `is_checked`; a check on a box that started unchecked set the
+checked state and moved its counter by one, and a check on a box that started
+checked left the state checked and the counter unmoved; `set_checked` with true
+from an unchecked state set the checked state and moved the counter by one;
+`uncheck` cleared the state and moved the counter by one; a plain click toggled
+the state. On a box whose click handler prevents the change, the counter moved
+on every click while the checked state never changed, and `check` and
+`set_checked` with true each raised `Error: ElementHandle.check: Clicking the
+checkbox did not change its state` and `Error: ElementHandle.set_checked:
+Clicking the checkbox did not change its state`, while `uncheck` and a plain
+click raised nothing. `is_checked` was not called, so its behaviour is not
+measured. This holds only for those versions, on local file pages.
 
 Section 5 left open how `set_checked` handles the fingerprint gap on checked
 state. It resolves for a checkbox's end state, because `set_checked` is
@@ -249,10 +302,18 @@ as an input. **Unknown**
 CLAUDE.md ends a run after repeated inert actions, which it describes as
 non-wait actions with no page change. **Read from the code (2026-12-05)**
 
-Unknown, recorded: how a loop would measure page change is not defined in any
-file read for this spec, so a loop that reads an unchanged fingerprint as no
-page change would count `set_checked` and `fill` as inert. This is an open item
-for the loop design; this spec does not solve it. **Unknown**
+Unknown, recorded: how a loop should measure page change is still an open item
+for the loop design. The measurement below shows the fingerprint is unchanged
+after a fill and after a check, so an unchanged fingerprint does not by itself
+show that those actions did nothing. This spec does not solve it. **Unknown**
+
+**Measured (2026-12-06)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
+3.14.10, local file pages: the fingerprint was equal before and after a fill on
+a text input, and equal before and after a check on a checkbox, while the
+snapshot taken after each action reported the new `current_value`, `probe new
+text` after the fill and `checked` after the check; the fingerprint was not
+equal before and after the fragment-link click, whose URL changed. This holds
+only for those versions, on local file pages.
 
 ## 8. fill
 
@@ -277,6 +338,12 @@ owner decision)**
 An empty string is a valid text and clears the field. **Proposed (needs owner
 decision)**
 
+**Measured (2026-12-06)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
+3.14.10, local file pages: filling a text input that held `start value` with
+`probe new text` left the value reading `probe new text`, and filling it with an
+empty string left the value reading empty, both read straight from the page.
+This holds only for those versions, on local file pages.
+
 `act` does not read the value back after filling. This differs from
 `set_checked`, which confirms its end state (section 7); the difference is
 deliberate and needs the owner's decision. **Proposed (needs owner decision)**
@@ -288,8 +355,12 @@ owner decision)**
 `src/typed_browse/browser/observe.py` reads only the `disabled` property, so a
 read-only text input is reported as allowed. **Read from the code (2026-12-05)**
 
-Unknown, recorded: what `fill` does on a read-only text input on our fixtures.
-It is unmeasured and belongs to the probe. **Unknown**
+**Measured (2026-12-06)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
+3.14.10, local file pages: a fill on a text input carrying `readonly` ran to the
+probe's timeout and raised `TimeoutError`, whose call log says `- element is not
+editable`, and the value afterwards still read `read only`. The log was captured
+only up to the first twelve lines of the message. This holds only for those
+versions, on local file pages.
 
 ## 10. Playwright probe plan
 
@@ -307,8 +378,8 @@ Rules for the probe. **Proposed (needs owner decision)**
   this spec as Measured only from that pasted output; anything else stays
   Unknown.
 - Every probe case is wrapped so that a failure is recorded, not fatal: it
-  records the exception class name, the first line of its message, and the
-  elapsed milliseconds, and never retries.
+  records the exception class name, the message up to twelve lines in all, and
+  the elapsed milliseconds, and never retries.
 - The probe uses short explicit timeouts. Those timeouts are probe settings,
   not proposals, and must not be copied into the spec as values.
 - The run records the date, the Python version, the installed Playwright
