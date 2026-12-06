@@ -6,9 +6,12 @@ snapshot. Sections are added one at a time, so this file is unfinished.
 
 **Labels used throughout:** every statement below is marked **Owner decision
 (2026-12-05)**, **Proposed (needs owner decision)**, **Read from the code
-(2026-12-05)** or **Unknown**. **Read from the code (2026-12-05)** marks a
-fact about the repository as read from its files on that date; it is not a
-decision and not a proposal.
+(2026-12-05)**, **Measured (date given where used)** or **Unknown**. **Read
+from the code (2026-12-05)** marks a fact about the repository as read from its
+files on that date; it is not a decision and not a proposal. **Measured (date
+given where used)** marks a behaviour observed by running a probe on local
+fixtures, with the owner's terminal output as the evidence; it holds only for
+the Playwright and Chromium versions recorded with it.
 
 ## 1. Scope
 
@@ -226,7 +229,7 @@ How the change is made is Unknown until the probe: Playwright's own
 checked-state methods and a read-then-click are both possible, and this spec
 does not choose. **Unknown**
 
-Section 5 left open how set_checked handles the fingerprint gap on checked
+Section 5 left open how `set_checked` handles the fingerprint gap on checked
 state. It resolves for a checkbox's end state, because `set_checked` is
 idempotent in the wanted state: the box is read, changed only if it differs, and
 confirmed to equal the wanted state. A stale check cannot see another actor's
@@ -288,12 +291,95 @@ read-only text input is reported as allowed. **Read from the code (2026-12-05)**
 Unknown, recorded: what `fill` does on a read-only text input on our fixtures.
 It is unmeasured and belongs to the probe. **Unknown**
 
+## 10. Playwright probe plan
+
+The probe measures the Unknown statements in sections 4 to 8 that a browser can
+settle, so that sections 9 and 11 are written from measured behaviour. It
+decides nothing by itself. **Proposed (needs owner decision)**
+
+Rules for the probe. **Proposed (needs owner decision)**
+- The probe script and its fixtures live in a scratch folder outside the
+  repository, are not committed, and only the results are recorded in this
+  spec.
+- Offline: local file URLs only, no real website, no network.
+- One file per prompt, so the fixture and the script are separate tasks.
+- The owner runs the script and pastes the full terminal output. Results enter
+  this spec as Measured only from that pasted output; anything else stays
+  Unknown.
+- Every probe case is wrapped so that a failure is recorded, not fatal: it
+  records the exception class name, the first line of its message, and the
+  elapsed milliseconds, and never retries.
+- The probe uses short explicit timeouts. Those timeouts are probe settings,
+  not proposals, and must not be copied into the spec as values.
+- The run records the date, the Python version, the installed Playwright
+  package version and the Chromium version reported by the browser.
+
+The cases. Each case gives its ID, the question, what is recorded, and which
+Unknown or proposal it informs. **Proposed (needs owner decision)**
+- P1. Hidden ancestor, observation. Whether a control inside an ancestor with
+  `display: none` is listed by `observe()`. Record the control count and the
+  labels. Informs the section 4 Unknown on hidden ancestors.
+- P2. Hidden ancestor, action. Click a handle to that control with a short
+  timeout. Record whether it succeeded, or the exception. Informs the same
+  Unknown and the check order in section 6.
+- P3. Label across a form boundary. A text input in a form, labelled by a
+  `for` attribute label outside that form; and one wrapped by its own label
+  inside the form. Record `accessible_label` from `observe()` and whether
+  `element.labels` is non-empty. Informs the section 4 Unknown on labels.
+- P4. Fragment link. Click the link with a fragment `href` on `basic_page`.
+  Record the URL before and after, the fingerprint before and after, and
+  whether the earlier handles are still connected. Informs the section 6
+  Unknown.
+- P5. Submit input. Click a submit input in a small form with a local target.
+  Record the URL before and after, the fingerprint before and after, and
+  whether the earlier handles are still connected. Informs the section 6
+  Unknown.
+- P6. Disabled control. Click a disabled button and fill a disabled text input,
+  each with a short timeout. Record the exception and the elapsed time.
+  Informs the section 6 proposal that disabled is decided from the read, not
+  from a timeout.
+- P7. Covered control. Click a button covered by an overlay that intercepts
+  pointer events, with a short timeout. Record the exception, the elapsed time
+  and the fingerprint after the timeout, the last so that the case also shows
+  whether a timed-out click took effect. Informs section 5 on click checks and
+  on whether a timed-out action took effect, and section 9.
+- P8. Detached node. Hold a handle, remove its element from the page, then
+  click the handle; separately, reload the page and click an old handle.
+  Record the exception class and the first message line for each. Informs the
+  section 5 proposal that a detached node returns `stale`, and section 9.
+- P9. Checked-state mechanics. For a checkbox: unchecked to checked, already
+  checked asked to be checked (record whether a click event fired, using a
+  counter in the page), and checked to unchecked; and for a checkbox whose
+  click handler prevents the change, record what happens. Try the Playwright
+  checked-state methods on a handle and record any `AttributeError` instead of
+  assuming a method exists. Informs the section 7 Unknown on how the change is
+  made and the end-state error rule.
+- P10. Fill semantics. On a text input that already has a value, fill with new
+  text, then fill with an empty string; record the value read back each time.
+  Informs the section 8 proposals that `fill` replaces the text and that an
+  empty string clears the field.
+- P11. Read-only input. Fill a read-only text input with a short timeout.
+  Record the exception, the elapsed time and the value afterwards. Informs the
+  section 8 Unknown.
+- P12. Fingerprint inertness. Record the `observe()` fingerprint before and
+  after a fill, after a check, and after the fragment-link click of P4.
+  Informs the section 7 Unknown on page change as seen by a loop.
+
+Not covered. **Proposed (needs owner decision)**
+Real websites, timing under load, other browsers, concurrent pages, and the Jev
+contract. The wanted boolean for `set_checked` cannot be probed and stays
+Unknown.
+
+After the run, each case that was run is recorded in the section it informs,
+with the Measured label and the date, and the matching Unknown statement is
+removed or narrowed in the same edit. **Proposed (needs owner decision)**
+
 ## Sections still to write
 
 - Section 9: error mapping, which Playwright failures map to `error` and which
-  to `stale`.
-- Section 10: the Playwright probe plan.
-- Section 11: fixtures and numbered test cases, grouped by slices (a) to (e).
+  to `stale`; written after the probe results (section 10).
+- Section 11: fixtures and numbered test cases, grouped by slices (a) to (e);
+  written after the probe results.
 - Section 12: deferred items, each marked Unknown: the policy wrapper and the
   blocklist, the URL allowlist, cost and rate controls, and trace events with
   redaction.
