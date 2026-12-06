@@ -442,3 +442,52 @@
   no commit yet.
 - Status: Proposed design, decided by the owner. This entry does not change
   docs/snapshot-spec-milestone1.md or docs/snapshot-spec.md.
+
+## 2026-12-06
+- Browser actions, owner decisions taken on 2026-12-06. They are recorded in
+  docs/actions-spec.md on main, every item labelled Owner decision
+  (2026-12-06), committed in 7919403 on branch actions-spec-decisions and
+  merged in PR #44 (merge commit 8b941a8). That spec is 710 lines, and none
+  of it is implemented.
+  1. Inputs: a fingerprint, an index, an action kind, optional text and an
+     optional boolean. The boolean is new and supersedes the 2026-12-05
+     wording "optional text" only. act is a plain function and never retries.
+  2. ActionResult: error now covers an invalid input combination and any
+     other failure, namely a timeout, a lost execution context, or a checkbox
+     that did not change. The result is a status plus a short reason string
+     for the first slices.
+  3. One shared read supplies the stale check and the live nodes.
+     Implementation order: the read_controls refactor first, then the
+     observe() read-only change on its own branch, then slices (a) to (e).
+  4. A detached node returns stale. Any other failure or timeout returns
+     error, with no retry. After a timeout, whether the action took effect
+     stays Unknown.
+  5. The control-type pairing table is fixed. A disabled control returns
+     not_actionable from the fresh read. Order of checks: validate the input,
+     take the fresh read, run the stale check, then bad_index, then
+     not_actionable, then act.
+  6. done after a click means dispatched without a browser failure.
+     set_checked is idempotent and confirms its end state.
+  7. fill is allowed only on text_input with text_input_allowed true. Wrong
+     argument combinations return error. An empty string is valid. fill has
+     no read-back. The reason string never contains the filled text.
+  8. observe() will report a read-only text input as not allowed, so fill
+     returns not_actionable. This changes docs/snapshot-spec-milestone1.md
+     later; that file is not edited by this entry. Not built.
+  9. Error mapping: a timeout maps to error; the message "Element is not
+     attached to the DOM" maps to stale; the message "did not change its
+     state" maps to error; a lost execution context maps to error. Message
+     matching has no pre-check, and cases A5, A6 and B4 pin the messages. The
+     action timeout is a configuration value chosen in the first
+     implementation plan.
+  10. Case E4 is removed, because the executor never expects blocked. Cases
+      B6, C6, C7, C8 and D4 are added; C3 and the pointer lines of C4, E1,
+      E2 and E3 change.
+- Still Proposed on purpose: the line that the executor enforces no length
+  cap (section 8), and the failing-fresh-read sub-case in sections 6 and 9,
+  where how observe() fails is Unknown. No value is set anywhere for the
+  action timeout, the Jev contract, the Groq model or the policy lists.
+- Source of record: docs/actions-spec.md, commit 7919403 on branch
+  actions-spec-decisions, merged in PR #44 (8b941a8).
+- Status: these are owner decisions, recorded in docs/actions-spec.md, and
+  none of it is implemented.
