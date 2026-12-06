@@ -1,25 +1,28 @@
 # CLAUDE.md — TypedBrowse
 
-Status as of 2026-12-05, code as of main at 07b0812, the merge of PR #36:
-application code is src/typed_browse/browser/fingerprint.py with
-compute_fingerprint, src/typed_browse/browser/text.py with
-normalize_whitespace and src/typed_browse/browser/observe.py with observe()
-for the four fixtures (basic_page, hidden_input_case, disabled_submit_page,
-input_edge_cases): visible controls, hidden elements dropped, disabled
-controls reported, and submit inputs indexed. It also holds
-src/typed_browse/snapshot.py with the Page, Control and Snapshot pydantic
-models at the package top level rather than under browser/. The tests are
-tests/test_fingerprint.py, tests/test_snapshot.py, tests/test_text.py,
-tests/test_observe.py and tests/test_browser_smoke.py, 87 passing, and there
-are four HTML fixtures in tests/fixtures/. The snapshot spec is
-docs/snapshot-spec-milestone1.md, complete through section 8.5. The
-fingerprint is asserted through observe() for all four fixtures, and every
-case in that spec is asserted. Not built: browser actions, stale-page
-detection, policy, verifier, replay, and any Jev or Groq code. The
-browser-actions design decisions are recorded in the 2026-12-05 entry of
-docs/decisions.md as a proposed design decided by the owner, and no actions
-spec exists yet. The branch docs-catch-up changes documentation only, so the
-code state does not change when it merges. Decisions are logged in
+Status as of 2026-12-06, code as of main at 8b941a8, the merge of PR #44.
+Application code is unchanged since 07b0812 (the merge of PR #36); PR #43 and
+PR #44 changed documentation only. That code is
+src/typed_browse/browser/fingerprint.py with compute_fingerprint,
+src/typed_browse/browser/text.py with normalize_whitespace and
+src/typed_browse/browser/observe.py with observe() for the four fixtures
+(basic_page, hidden_input_case, disabled_submit_page, input_edge_cases):
+visible controls, hidden elements dropped, disabled controls reported, and
+submit inputs indexed. It also holds src/typed_browse/snapshot.py with the
+Page, Control and Snapshot pydantic models at the package top level rather
+than under browser/. The tests are tests/test_fingerprint.py,
+tests/test_snapshot.py, tests/test_text.py, tests/test_observe.py and
+tests/test_browser_smoke.py, 87 passing, and there are four HTML fixtures in
+tests/fixtures/. The snapshot spec is docs/snapshot-spec-milestone1.md,
+complete through section 8.5. The fingerprint is asserted through observe()
+for all four fixtures, and every case in that spec is asserted. Not built:
+browser actions, the read_controls refactor and the observe() read-only change
+(both decided, neither built), stale-page detection, policy, verifier,
+replay, and any Jev or Groq code. docs/actions-spec.md exists on main with
+sections 1 to 12 and 710 lines; it carries the owner decisions of 2026-12-06,
+labelled Owner decision (2026-12-06), which are also logged in the 2026-12-06
+entry of docs/decisions.md. None of it is implemented, and
+src/typed_browse/actions.py does not exist. Decisions are logged in
 docs/decisions.md and progress in docs/progress.md. observe() still has
 unpinned gaps (hidden ancestors, zero-size elements, fieldset and
 aria-disabled), recorded in docs/decisions.md. Paths below reflect the actual
@@ -147,6 +150,22 @@ Boundaries (a violation is a bug):
 - Update `docs/progress.md` after meaningful work and `docs/decisions.md` when architecture changes.
 - The owner runs every state-changing git command (branch, add, commit, push); Claude Code uses read-only git commands only.
 - This file is context, not enforcement. Hard blocks (secrets, profiles, push) belong in permission deny rules or hooks; verify the syntax against current Claude Code docs before relying on it.
+
+## Working rules
+- `main` changes only through a PR merged with Create a merge commit, never a
+  squash. One branch per task. Names and messages are short and plain: no
+  section or step numbers, slice letters, task IDs, or signs of how the work
+  was organised or that an AI helped; a wrong message is fixed with a new
+  branch name, not an amend.
+- Claude Code edits one allowlisted file per prompt, in plan mode first for
+  design text and docs. A reviewed plan is copied aside first, because the
+  plan file name is reused. Files change through the Edit tool, never a shell
+  write.
+- Stage last, when the owner asks: after the final edit and the diff review,
+  `git diff` prints nothing and `git diff --cached --stat` matches.
+- Write every reply, closeout and summary in English.
+- For repository state, only the owner's terminal output counts as Verified; a
+  Claude Code report stays Inferred until it does.
 
 ## Definition of done
 - Behavior implemented and covered by tests that actually ran, with output shown.

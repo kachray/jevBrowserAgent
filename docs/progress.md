@@ -264,3 +264,49 @@
   restore .gitignore" while it changes only docs/snapshot-spec-milestone1.md;
   and 4ff9e22, whose message reads "Add browser fixtures" while it adds only
   tests/conftest.py. Both were re-checked in git for this entry.
+
+## 2026-12-06 — actions spec and owner decisions
+- docs/actions-spec.md is on main with sections 1 to 12 and 710 lines. PR #43
+  (merge d13f37c, "Add deferred items to actions spec") added the deferred
+  items, and PR #44 (merge 8b941a8, commit 7919403 "Record owner decisions in
+  actions spec") recorded the 2026-12-06 owner decisions. The decisions
+  themselves are not repeated here; see docs/actions-spec.md and the
+  2026-12-06 entry of docs/decisions.md.
+- docs/decisions.md gained that 2026-12-06 entry in 33c0fc7, on branch
+  log-actions-decisions. The branch was local and not yet pushed when this
+  entry was written, so no PR number applies to it.
+- Application code is unchanged since 07b0812. Before PR #44 the owner's
+  terminal showed 87 tests passing and ruff check . --no-cache clean; this
+  work changed documentation only.
+- The Measured paragraphs in sections 4 to 8 of the spec come from a
+  Playwright probe run on local file pages, with Playwright 1.63.0, Chromium
+  153.0.8010.12 and Python 3.14.10. The probe files are outside the
+  repository in E:/typedbrowse-probe/ and were never committed; run 2 is the
+  one that counts.
+- Still not built: browser actions (actions.py does not exist), the
+  read_controls refactor, the observe() read-only change, stale-page
+  detection in a loop, policy checks, the independent verifier, replay mode,
+  a fake Jev, and any Jev or Groq code.
+- Still Proposed in the spec: the line that the executor enforces no length
+  cap, and the failing-fresh-read sub-case. Unknown: how observe() itself
+  fails.
+- Loop design: fill and set_checked never change the fingerprint, which is
+  Measured; how page change is measured is defined nowhere.
+- observe() gaps: a hidden ancestor needs a fix and a fixture before any
+  real-website run. Zero-size elements, controls in a disabled fieldset,
+  aria-disabled, input types button, reset and image, a whitespace-only
+  submit value and payment-field detection stay unpinned.
+- Probe gaps, Unknown: whether a timed-out click can ever take effect, how
+  is_checked behaves, what uncheck does on a prevented box that starts
+  checked, and whether the offline route fires for file: URLs.
+- Unverified: whether tests/fixtures/basic_page.html holds a fragment link, a
+  checkbox labelled Subscribe and a text input, which cases A1, B5, C1 and D3
+  assume.
+- Next: the CLAUDE.md refresh on this branch; then, each on its own branch
+  and test first, the read_controls refactor, the observe() read-only change,
+  and slices (a) to (e). Live Jev and Groq come last.
+- Housekeeping: the parent docs/snapshot-spec.md is out of date; the
+  dev-context doc sits at the repo root; the license choice (D11) is open;
+  5bcc55a and 4ff9e22 have wrong messages; origin/actions-spec-3 holds
+  356afd9 with a wrong message and never gets a PR; merged branches can be
+  deleted only with the owner's approval.
