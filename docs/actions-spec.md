@@ -432,9 +432,9 @@ an option only; nothing is chosen here. **Proposed (needs owner decision)**
 
 ## 10. Playwright probe plan
 
-The probe measures the Unknown statements in sections 4 to 8 that a browser can
-settle, so that sections 9 and 11 are written from measured behaviour. It
-decides nothing by itself. **Proposed (needs owner decision)**
+The probe measured the Unknown statements in sections 4 to 8 that a browser
+could settle, and sections 9 and 11 are written from that measured behaviour.
+It decides nothing by itself. **Proposed (needs owner decision)**
 
 Rules for the probe. **Proposed (needs owner decision)**
 - The probe script and its fixtures live in a scratch folder outside the
@@ -457,22 +457,22 @@ The cases. Each case gives its ID, the question, what is recorded, and which
 Unknown or proposal it informs. **Proposed (needs owner decision)**
 - P1. Hidden ancestor, observation. Whether a control inside an ancestor with
   `display: none` is listed by `observe()`. Record the control count and the
-  labels. Informs the section 4 Unknown on hidden ancestors.
+  labels. Informs the measured paragraph in section 4.
 - P2. Hidden ancestor, action. Click a handle to that control with a short
-  timeout. Record whether it succeeded, or the exception. Informs the same
-  Unknown and the check order in section 6.
+  timeout. Record whether it succeeded, or the exception. Informs the measured
+  paragraph in section 4 and the check order in section 6.
 - P3. Label across a form boundary. A text input in a form, labelled by a
   `for` attribute label outside that form; and one wrapped by its own label
   inside the form. Record `accessible_label` from `observe()` and whether
-  `element.labels` is non-empty. Informs the section 4 Unknown on labels.
+  `element.labels` is non-empty. Informs the measured paragraph in section 4.
 - P4. Fragment link. Click the link with a fragment `href` on `basic_page`.
   Record the URL before and after, the fingerprint before and after, and
-  whether the earlier handles are still connected. Informs the section 6
-  Unknown.
+  whether the earlier handles are still connected. Informs the measured
+  paragraph in section 6.
 - P5. Submit input. Click a submit input in a small form with a local target.
   Record the URL before and after, the fingerprint before and after, and
-  whether the earlier handles are still connected. Informs the section 6
-  Unknown.
+  whether the earlier handles are still connected. Informs the measured
+  paragraph in section 6.
 - P6. Disabled control. Click a disabled button and fill a disabled text input,
   each with a short timeout. Record the exception and the elapsed time.
   Informs the section 6 proposal that disabled is decided from the read, not
@@ -480,8 +480,8 @@ Unknown or proposal it informs. **Proposed (needs owner decision)**
 - P7. Covered control. Click a button covered by an overlay that intercepts
   pointer events, with a short timeout. Record the exception, the elapsed time
   and the fingerprint after the timeout, the last so that the case also shows
-  whether a timed-out click took effect. Informs section 5 on click checks and
-  on whether a timed-out action took effect, and section 9.
+  whether a timed-out click took effect. Informs the measured paragraph in
+  section 5, the Unknown on a timed-out action, and section 9.
 - P8. Detached node. Hold a handle, remove its element from the page, then
   click the handle; separately, reload the page and click an old handle.
   Record the exception class and the first message line for each. Informs the
@@ -491,15 +491,15 @@ Unknown or proposal it informs. **Proposed (needs owner decision)**
   counter in the page), and checked to unchecked; and for a checkbox whose
   click handler prevents the change, record what happens. Try the Playwright
   checked-state methods on a handle and record any `AttributeError` instead of
-  assuming a method exists. Informs the section 7 Unknown on how the change is
-  made and the end-state error rule.
+  assuming a method exists. Informs the measured paragraph in section 7 and the
+  end-state error rule.
 - P10. Fill semantics. On a text input that already has a value, fill with new
   text, then fill with an empty string; record the value read back each time.
   Informs the section 8 proposals that `fill` replaces the text and that an
   empty string clears the field.
 - P11. Read-only input. Fill a read-only text input with a short timeout.
   Record the exception, the elapsed time and the value afterwards. Informs the
-  section 8 Unknown.
+  measured paragraph in section 8.
 - P12. Fingerprint inertness. Record the `observe()` fingerprint before and
   after a fill, after a check, and after the fragment-link click of P4.
   Informs the section 7 Unknown on page change as seen by a loop.
@@ -509,9 +509,9 @@ Real websites, timing under load, other browsers, concurrent pages, and the Jev
 contract. The wanted boolean for `set_checked` cannot be probed and stays
 Unknown.
 
-After the run, each case that was run is recorded in the section it informs,
-with the Measured label and the date, and the matching Unknown statement is
-removed or narrowed in the same edit. **Proposed (needs owner decision)**
+Each case that was run is recorded in the section it informs, with the Measured
+label and the date, and the matching Unknown statement was removed or narrowed
+in the same edit. **Proposed (needs owner decision)**
 
 ## 11. Fixtures and numbered test cases
 
@@ -640,8 +640,37 @@ Slice (e), not actionable and blocked. **Proposed (needs owner decision)**
 Every case here is offline, uses a local fixture, and names no timeout value, no
 elapsed time and no fingerprint hash. **Proposed (needs owner decision)**
 
-## Sections still to write
+## 12. Deferred items
 
-- Section 12: deferred items, each marked Unknown: the policy wrapper and the
-  blocklist, the URL allowlist, cost and rate controls, and trace events with
-  redaction.
+What is deferred, what is already decided for it, and what is Unknown. Each
+item is Unknown. **Unknown**
+
+- The policy wrapper and its position outside the executor. Decided: `policy/`
+  is pure deterministic code with no network and no model calls, per CLAUDE.md,
+  and policy stays outside the executor in `policy/`, per the 2026-12-05 entry
+  of `docs/decisions.md`. The executor never returns `blocked`, and the policy
+  wrapper is its only producer. **Owner decision (2026-12-05)**, quoted from
+  section 3. Unknown: how the wrapper is called, what it returns, and how its
+  refusals are recorded.
+- The hard label blocklist. Decided: it covers payment and checkout style
+  controls, is enforced in code before `act`, and CLAUDE.md records its full
+  contents as UNKNOWN. Unknown: the list itself.
+- The URL allowlist. Decided: `http(s)` only, with `file:`, localhost and
+  private or metadata addresses blocked in hosted mode, and CLAUDE.md records
+  the allowlist contents as UNKNOWN. Unknown: those contents, and how a
+  non-`http(s)` URL is refused.
+- Cost and rate controls. Decided: per-run caps on steps, Jev calls and Groq
+  calls plus a request-rate limit, with CLAUDE.md recording the cap values as
+  UNKNOWN and requiring them to be configuration. Unknown: every cap value, the
+  rate limit, and every price figure.
+- Trace events and redaction. Decided: each of the four operations emits a
+  trace event, and state transitions and each step are persisted, with no
+  secrets stored and cookies and credentials redacted. Emails and phone numbers
+  are redacted in exports, and page HTML is not logged at info level, per
+  CLAUDE.md. Unknown: the event names, their fields, and where redaction
+  happens.
+
+How these connect to the executor cases in section 11: E4 exists only to record
+that the executor never expects `blocked`, so no case covers the wrapper's own
+behaviour, the blocklist, the allowlist, the caps, trace events or redaction.
+**Unknown**
