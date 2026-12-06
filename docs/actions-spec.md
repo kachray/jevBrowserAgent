@@ -362,6 +362,74 @@ editable`, and the value afterwards still read `read only`. The log was captured
 only up to the first twelve lines of the message. This holds only for those
 versions, on local file pages.
 
+## 9. Error mapping
+
+Which failures map to `stale` and which to `error`. **Proposed (needs owner
+decision)**
+
+The mapping follows the proposal in section 5: a detached node returns `stale`,
+and any other failure or timeout from the browser returns `error`, with no
+retry. The fingerprint comparison is not mapped here, because section 5 already
+decides it, so this section quotes that decision instead of restating it.
+**Proposed (needs owner decision)**
+
+Per measured failure, and the mapping each would take. **Proposed (needs owner
+decision)**
+- `TimeoutError`: raised by a click on the control inside a hidden ancestor,
+  by a fill on the read-only text input, and by a click on the button covered by
+  the overlay. The measured paragraph in section 5 holds the raw hidden-ancestor
+  and covered calls, and the measured paragraph in section 8 holds the read-only
+  one. Proposed: `error`. A disabled control returns `not_actionable` from the
+  fresh read (section 6), so a disabled timeout can be reached only if the
+  control became disabled after the read; if that happens, the Proposed mapping
+  is `error`.
+- A fresh read that fails: section 6 proposes `error` for it and says this
+  section maps the failures, and no measured paragraph records `observe()`
+  itself failing, so how it fails is Unknown. **Unknown**
+- Plain `Error`, message `ElementHandle.click: Element is not attached to the
+  DOM`: raised by a click on a handle whose element was removed, and by a click
+  on a handle held from before a reload. The measured paragraph in section 5
+  holds this. Proposed: `stale`.
+- Plain `Error`, message ending `did not change its state`: raised by `check`
+  and by `set_checked` with true on the box whose click handler prevents the
+  change. The measured paragraph in section 7 holds this. Proposed: `error`.
+- Plain `Error`, message `Execution context was destroyed, most likely because
+  of a navigation`: raised by the connectedness read after the submit click and
+  after the reload. The measured paragraphs in sections 5 and 6 hold this.
+  Proposed: `error`, because the read raised instead of returning, so nothing is
+  known about the node.
+- A fingerprint that differs from the one passed in: returns `stale` before any
+  node is resolved or acted on. **Owner decision (2026-12-05)**, quoted from
+  section 5.
+
+Two of these failures share one error class. In the recorded cases the
+detached-node failure and the prevented-checkbox failure are both plain `Error`,
+so no error class separates them. Their messages differ, and that difference is
+what the message-matching option below relies on. **Measured (2026-12-06)**,
+held by the measured paragraphs in sections 5 and 7.
+
+Options for telling the two apart, with their costs, none chosen. **Proposed
+(needs owner decision)**
+- A connectedness pre-check before acting. Cost: one extra read per action, it
+  does not close the window between that read and the action that section 5
+  describes, and the read itself raised in two of the recorded places.
+- Matching the message text, so that `Element is not attached to the DOM` maps
+  to `stale` and `did not change its state` maps to `error`. Cost: the mapping
+  then rests on message wording, which the measured paragraphs tie to the
+  recorded versions, and a rewording in a later version would change the mapping
+  silently.
+
+What the mapping costs today. **Proposed (needs owner decision)**
+A disabled control is already covered by the section 6 rule, which returns
+`not_actionable` from the fresh read, so it costs no timeout. The cases that
+still cost a full timeout are the hidden ancestor, the read-only input and the
+covered control. The read's fields do not describe the hidden ancestor or the
+covered control, so no pre-check over those fields reaches them, and
+`text_input_allowed` ignores `readonly`, so a read-only input is reported as
+allowed, per the read-from-the-code paragraph and the measured paragraph in
+section 8; covering it needs a change to `observe()` first. A live pre-check is
+an option only; nothing is chosen here. **Proposed (needs owner decision)**
+
 ## 10. Playwright probe plan
 
 The probe measures the Unknown statements in sections 4 to 8 that a browser can
@@ -445,12 +513,135 @@ After the run, each case that was run is recorded in the section it informs,
 with the Measured label and the date, and the matching Unknown statement is
 removed or narrowed in the same edit. **Proposed (needs owner decision)**
 
+## 11. Fixtures and numbered test cases
+
+The offline fixtures and the numbered executor cases, grouped by slice. Each
+case names its fixture, its setup, its call, the status and reason expected, and
+the measured paragraph it rests on, or says that it rests on a proposal or a
+decision instead. Every expectation is Proposed unless it quotes an owner
+decision. **Proposed (needs owner decision)**
+
+Fixtures. **Proposed (needs owner decision)**
+- Committed under `tests/fixtures/`: `basic_page.html`,
+  `disabled_submit_page.html`, `hidden_input_case.html` and
+  `input_edge_cases.html`. These are the only committed fixtures.
+- New, to be written in the slice that needs it and not committed: a probe page
+  carrying the covered control, the read-only input, the removable button, the
+  checkboxes with click counters, the local submit form and the hidden ancestor.
+  Cases below that use it say so.
+- Prerequisite, already decided in section 4: a hidden-ancestor fixture and its
+  fix are a hard prerequisite before any real-website run, and when the fix
+  lands in the shared code, `observe()` and `act` get it together. **Owner
+  decision (2026-12-05)**, quoted from section 4.
+
+Slice (a), click effects. **Proposed (needs owner decision)**
+- A1. Fixture `basic_page.html`. Setup: one link with a fragment `href`. Call:
+  `click` on its index. Expected: `done`, because the click was dispatched with
+  no browser failure; the URL changes and a later read judges the effect. Rests
+  on the measured paragraph in section 6.
+- A2. Fixture: new, written in this slice, a local submit form. Setup: a submit
+  input whose form action is that same page. Call: `click` on its index.
+  Expected: `done`, for the same reason; the URL gains the form's query string.
+  Rests on the measured paragraph in section 6.
+- A3. Fixture: new, written in this slice, the covered control. Setup: an
+  overlay over the button. Call: `click` on its index. Expected: `error`,
+  because the click ran to the timeout and raised `TimeoutError`. Rests on the
+  measured paragraphs in section 5.
+- A4. Fixture: new, written in this slice, the hidden ancestor. Setup: a button
+  inside an ancestor with `display: none`. Call: `click` on its index. Expected:
+  `error`, because the click ran to the timeout and raised `TimeoutError`. This
+  expectation holds only until the hidden-ancestor fix required by section 4
+  lands; after the fix the control is no longer indexed, and this case must be
+  rewritten. Rests on the measured paragraph in section 5.
+- A5. Fixture: new, written in this slice, the removable button. Setup: the
+  element removed after the read. Call: `click` on the held handle. Expected:
+  `stale`, per section 5's proposal for a detached node. Rests on the measured
+  paragraph in section 5.
+- A6. Fixture: new, written in this slice, the removable button. Setup: the page
+  reloaded after the read. Call: `click` on the held handle. Expected: `stale`,
+  per the same proposal. Rests on the measured paragraph in section 5.
+
+Slice (b), checkbox rules. **Proposed (needs owner decision)**
+- B1. Fixture: new, written in this slice, a box that starts unchecked with a
+  click counter. Setup: none. Call: `set_checked` with true. Expected: `done`,
+  and the end state is checked. Rests on the measured paragraph in section 7.
+- B2. Fixture: new, written in this slice, a box that starts checked with a
+  click counter. Setup: none. Call: `set_checked` with true. Expected: `done`,
+  with a reason saying the box was already set and nothing was clicked. Rests on
+  the measured paragraph in section 7.
+- B3. Fixture: new, written in this slice, a box that starts unchecked. Setup:
+  none. Call: `set_checked` with false. Expected: `done`, with the same
+  already-set reason. Rests on the measured paragraph in section 7.
+- B4. Fixture: new, written in this slice, a box whose click handler prevents
+  the change. Setup: none. Call: `set_checked` with true. Expected: `error`,
+  because the end state does not equal the wanted state and the message says the
+  box did not change. Rests on the measured paragraph in section 7, and the
+  mapping in section 9 (Proposed).
+- B5. Fixture `basic_page.html`. Setup: none. Call: `click` on a checkbox.
+  Expected: `not_actionable`, so that `set_checked` is the only way to change a
+  box. No Measured paragraph; rests on section 6, Owner decision (2026-12-05),
+  quoted from that section.
+
+Slice (c), fill. **Proposed (needs owner decision)**
+- C1. Fixture `basic_page.html`. Setup: a text input that holds a value. Call:
+  `fill` with new text. Expected: `done`, and the value reads the new text.
+  Rests on the measured paragraph in section 8.
+- C2. Fixture `basic_page.html`. Setup: the same input. Call: `fill` with an
+  empty string. Expected: `done`, and the value reads empty. Rests on the
+  measured paragraph in section 8.
+- C3. Fixture: new, written in this slice, a read-only text input. Setup:
+  `readonly` on the input, and not `disabled`. Call: `fill`. Expected: `error`,
+  because the fill ran to the timeout and raised `TimeoutError`, and the value
+  is unchanged. Rests on the measured paragraph in section 8.
+- C4. Fixture `disabled_submit_page.html`, the text input labelled `Email`.
+  Setup: the input is disabled. Call: `fill`. Expected: `not_actionable`,
+  because a disabled control returns `not_actionable` for every kind (section 6,
+  Proposed) and `fill` needs `text_input_allowed` true (section 8, Proposed); no
+  Measured paragraph covers that executor outcome, since the section 5
+  `TimeoutError` was measured on a raw call that bypasses the read-field check.
+- C5. Fixture `basic_page.html`. Setup: a text input. Call: `fill` with the text
+  missing. Expected: `error` with a reason, decided by input validation before
+  the fresh read, per section 6's order of checks and section 8's proposal
+  that a missing text returns `error`. No Measured paragraph; rests on
+  sections 6 and 8, Proposed.
+
+Slice (d), stale page. **Proposed (needs owner decision)**
+- D1. Fixture `basic_page.html`. Setup: a fingerprint that differs from the live
+  page. Call: any action. Expected: `stale`, with nothing acted on. No Measured
+  paragraph; rests on section 5, Owner decision (2026-12-05).
+- D2. Fixture `basic_page.html`. Setup: the page after a fill on the text input,
+  with the fingerprint taken before it. Call: `fill` again. Expected: `done` and
+  not `stale`, because the fingerprint covers no values, so the stale check
+  cannot see the first fill. Rests on the measured paragraph in section 7 and
+  the code fact in section 5.
+- D3. Fixture `basic_page.html`. Setup: the page after a check on the box
+  labelled `Subscribe`, with the fingerprint taken before it. Call:
+  `set_checked` with true. Expected: `done` and not `stale`, because the
+  fingerprint covers no checked state, so the stale check cannot see the earlier
+  check. Rests on the measured paragraph in section 7 and the code fact in
+  section 5.
+
+Slice (e), not actionable and blocked. **Proposed (needs owner decision)**
+- E1. Fixture `disabled_submit_page.html`. Setup: a disabled button. Call:
+  `click`. Expected: `not_actionable`, because a disabled control returns it for
+  every kind. No Measured paragraph; rests on section 6, Proposed.
+- E2. Fixture `basic_page.html`. Setup: a link. Call: `fill`. Expected:
+  `not_actionable`, because a link is not a text input. No Measured paragraph;
+  rests on section 6, Proposed.
+- E3. Fixture `basic_page.html`. Setup: an index beyond the last control of the
+  fresh read. Call: any action. Expected: `bad_index`. No Measured paragraph;
+  rests on section 3, Proposed.
+- E4. Fixture `basic_page.html`. Setup: a control whose label the policy wrapper
+  blocks. Call: any action on it. Expected: `blocked`, which only the policy
+  wrapper produces; the executor never returns it and no executor case expects
+  it. No Measured paragraph; rests on section 3, Owner decision (2026-12-05),
+  quoted from that section.
+
+Every case here is offline, uses a local fixture, and names no timeout value, no
+elapsed time and no fingerprint hash. **Proposed (needs owner decision)**
+
 ## Sections still to write
 
-- Section 9: error mapping, which Playwright failures map to `error` and which
-  to `stale`; written after the probe results (section 10).
-- Section 11: fixtures and numbered test cases, grouped by slices (a) to (e);
-  written after the probe results.
 - Section 12: deferred items, each marked Unknown: the policy wrapper and the
   blocklist, the URL allowlist, cost and rate controls, and trace events with
   redaction.
