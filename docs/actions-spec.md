@@ -2,17 +2,18 @@
 
 This document specifies browser actions for TypedBrowse. It is separate from
 `docs/snapshot-spec-milestone1.md`, which stays the source of record for the
-snapshot. All twelve sections are written; none of this is implemented.
+snapshot. All twelve sections are written. Only the `read_controls` refactor
+of section 4 is built; no browser action is implemented.
 
 **Labels used throughout:** every statement below is marked **Owner decision
 (2026-12-05)**, **Owner decision (2026-12-06)**, **Proposed (needs owner
-decision)**, **Read from the code
-(2026-12-05)**, **Measured (date given where used)** or **Unknown**. **Read
-from the code (2026-12-05)** marks a fact about the repository as read from its
-files on that date; it is not a decision and not a proposal. **Measured (date
-given where used)** marks a behaviour observed by running a probe on local
-fixtures, with the owner's terminal output as the evidence; it holds only for
-the Playwright and Chromium versions recorded with it.
+decision)**, **Read from the code (date given where used)**, **Measured (date
+given where used)** or **Unknown**. **Read from the code (date given where
+used)** marks a fact about the repository as read from its files on that date;
+it is not a decision and not a proposal. **Measured (date given where used)**
+marks a behaviour observed by running a probe or a test on local fixtures, with
+the owner's terminal output as the evidence; it holds only for the Playwright
+and Chromium versions recorded with it.
 
 ## 1. Scope
 
@@ -92,17 +93,21 @@ The re-run is the fresh read taken when `act` is called, and that one read
 supplies both the fingerprint for the section 5 comparison and the live nodes,
 so there is no second read. **Owner decision (2026-12-06)**
 
-What the code does today, read from `src/typed_browse/browser/observe.py`: the
-page-side script runs one `page.evaluate` call and selects `a[href]`,
-`button`, `input:not([type])`, `input[type="text" i]`,
-`input[type="search" i]`, `input[type="checkbox" i]` and
-`input[type="submit" i]`, so links, buttons, text inputs, checkboxes and
-submit inputs only. The hidden filter and the index assignment happen in
-Python after that call, in the same loop: an element is dropped when
+What the code does today, read from `src/typed_browse/browser/observe.py` at
+`3cccd6a`: the page-side script runs once, through `page.evaluate_handle`, and
+calls `querySelectorAll` once. It selects `a[href]`, `button`,
+`input:not([type])`, `input[type="text" i]`, `input[type="search" i]`,
+`input[type="checkbox" i]` and `input[type="submit" i]`, so links, buttons,
+text inputs, checkboxes and submit inputs only. It returns the title, the body
+text, `meta` (one plain record per selected node) and `elements` (the same
+nodes, in the same order). The hidden filter and the index assignment happen in
+Python after that, in one loop over `meta`: an element is dropped when
 `element["display"] == "none" or element["visibility"] == "hidden"`, and the
-index is `len(controls)` at the moment of the append. No function returns the
-kept elements or the element at index N today. **Read from the code
-(2026-12-05)**
+index is `len(controls)` at the moment of the append. For each kept element the
+loop also takes its live node from `elements`, so the nodes line up with the
+indexes. `read_controls(page)` returns the Snapshot and that list of nodes.
+`observe(page)` calls it, disposes the nodes and returns only the Snapshot.
+**Read from the code (2026-12-07)**
 
 The refactor introduces one shared read, named `read_controls`, in the browser
 package. It does one page-side pass and returns the Snapshot together with a
@@ -112,6 +117,23 @@ tests are the safety net for that refactor, which must be its own slice, on
 its own branch, before any action code. Implementation order: the refactor,
 then the `observe()` read-only change on its own branch, then slices (a) to (e).
 **Owner decision (2026-12-06)**
+
+Status (2026-12-07): the `read_controls` refactor is built and merged in PR #47
+(`3cccd6a`), with its alignment test in `tests/test_read_controls.py`.
+`observe()` returns the same Snapshot as before. **Read from the code
+(2026-12-07)**
+
+**Measured (2026-12-07)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
+3.14.10, local file pages: on `hidden_input_case.html`, `read_controls` returned
+two handles for two controls. Handle 0 had id `name` and handle 1 was a
+`BUTTON` reading `Continue`, so the hidden button and the invisible link before
+it did not shift the alignment. Both handles still answered `evaluate` calls
+after the root handle and the `elements` handle were disposed. On the four
+fixtures in `tests/fixtures`, the output of `observe()` and of
+`read_controls(page)[0]` was byte-identical to the output of the code before the
+refactor. Not measured: a control with a hidden ancestor, a covered control,
+handle behaviour after a navigation, and the cost of the extra round trips each
+read now makes. This holds only for those versions, on local file pages.
 
 The stale check and the resolution use one read, not two. Two reads leave a
 window where the page can change between them; a single read removes that

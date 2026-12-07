@@ -1,30 +1,32 @@
 # CLAUDE.md — TypedBrowse
 
-Status as of 2026-12-06, code as of main at 8b941a8, the merge of PR #44.
-Application code is unchanged since 07b0812 (the merge of PR #36); PR #43 and
-PR #44 changed documentation only. That code is
+Status as of 2026-12-07, code as of main at 3cccd6a, the merge of PR #47.
+Application code last changed in PR #47, which added read_controls to
+src/typed_browse/browser/observe.py. Before that it was unchanged since
+07b0812 (the merge of PR #36). The code is
 src/typed_browse/browser/fingerprint.py with compute_fingerprint,
 src/typed_browse/browser/text.py with normalize_whitespace and
-src/typed_browse/browser/observe.py with observe() for the four fixtures
-(basic_page, hidden_input_case, disabled_submit_page, input_edge_cases):
-visible controls, hidden elements dropped, disabled controls reported, and
-submit inputs indexed. It also holds src/typed_browse/snapshot.py with the
-Page, Control and Snapshot pydantic models at the package top level rather
-than under browser/. The tests are tests/test_fingerprint.py,
-tests/test_snapshot.py, tests/test_text.py, tests/test_observe.py and
-tests/test_browser_smoke.py, 87 passing, and there are four HTML fixtures in
+src/typed_browse/browser/observe.py with read_controls(), which returns the
+Snapshot and a live handle for each kept control, and observe(), a thin caller
+that returns only the Snapshot, for the four fixtures (basic_page,
+hidden_input_case, disabled_submit_page, input_edge_cases): visible controls,
+hidden elements dropped, disabled controls reported, and submit inputs indexed.
+It also holds src/typed_browse/snapshot.py with the Page, Control and Snapshot
+pydantic models at the package top level rather than under browser/. The tests
+are tests/test_fingerprint.py, tests/test_snapshot.py, tests/test_text.py,
+tests/test_observe.py, tests/test_browser_smoke.py and
+tests/test_read_controls.py, 88 passing, and there are four HTML fixtures in
 tests/fixtures/. The snapshot spec is docs/snapshot-spec-milestone1.md,
 complete through section 8.5. The fingerprint is asserted through observe()
 for all four fixtures, and every case in that spec is asserted. Not built:
-browser actions, the read_controls refactor and the observe() read-only change
-(both decided, neither built), stale-page detection, policy, verifier,
-replay, and any Jev or Groq code. docs/actions-spec.md exists on main with
-sections 1 to 12 and 710 lines; it carries the owner decisions of 2026-12-06,
-labelled Owner decision (2026-12-06), which are also logged in the 2026-12-06
-entry of docs/decisions.md. None of it is implemented, and
-src/typed_browse/actions.py does not exist. Decisions are logged in
-docs/decisions.md and progress in docs/progress.md. observe() still has
-unpinned gaps (hidden ancestors, zero-size elements, fieldset and
+browser actions, the observe() read-only change (decided, not built),
+stale-page detection, policy, verifier, replay, and any Jev or Groq code.
+docs/actions-spec.md exists on main with sections 1 to 12; it carries the owner
+decisions of 2026-12-06, labelled Owner decision (2026-12-06), which are also
+logged in the 2026-12-06 entry of docs/decisions.md. No browser action is
+implemented, and src/typed_browse/actions.py does not exist. Decisions are
+logged in docs/decisions.md and progress in docs/progress.md. observe() still
+has unpinned gaps (hidden ancestors, zero-size elements, fieldset and
 aria-disabled), recorded in docs/decisions.md. Paths below reflect the actual
 repository where noted as Verified; everything else is still
 PROPOSED until implemented and inspected. Full context: `typedbrowse-development-context.md`
@@ -179,7 +181,7 @@ Verified in this repository:
 - Install dependencies: `uv sync` (run at T01, per `docs/progress.md`).
 - Lint: `uv run ruff check . --no-cache`. Always pass `--no-cache`: a cached
   ruff pass once hid an import-order error.
-- Tests: `uv run pytest -q` (87 pass at 07b0812).
+- Tests: `uv run pytest -q` (88 pass at 3cccd6a).
 
 Python: `.python-version` pins 3.14, and the venv runs 3.14.10. Ruff treats
 `typed_browse` as first-party (`pyproject.toml`).
