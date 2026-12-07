@@ -1,30 +1,33 @@
 # CLAUDE.md — TypedBrowse
 
-Status as of 2026-12-07, code as of main at 3cccd6a, the merge of PR #47.
-Application code last changed in PR #47, which added read_controls to
-src/typed_browse/browser/observe.py. Before that it was unchanged since
-07b0812 (the merge of PR #36). The code is
+Status as of 2026-12-08, code as of commit 8269090 on branch readonly-input,
+which reaches main with the PR that carries this file; before it, main was at
+24cc9b5 (PR #48). Application code last changed in 8269090, the observe()
+read-only change; before that, PR #47 added read_controls. The code is
 src/typed_browse/browser/fingerprint.py with compute_fingerprint,
 src/typed_browse/browser/text.py with normalize_whitespace and
 src/typed_browse/browser/observe.py with read_controls(), which returns the
 Snapshot and a live handle for each kept control, and observe(), a thin caller
-that returns only the Snapshot, for the four fixtures (basic_page,
-hidden_input_case, disabled_submit_page, input_edge_cases): visible controls,
-hidden elements dropped, disabled controls reported, and submit inputs indexed.
+that returns only the Snapshot, for the fixtures (basic_page, hidden_input_case,
+disabled_submit_page, input_edge_cases, readonly_input_page): visible controls,
+hidden elements dropped, disabled controls reported, read-only text inputs
+reported as not allowed, and submit inputs indexed.
 It also holds src/typed_browse/snapshot.py with the Page, Control and Snapshot
 pydantic models at the package top level rather than under browser/. The tests
 are tests/test_fingerprint.py, tests/test_snapshot.py, tests/test_text.py,
 tests/test_observe.py, tests/test_browser_smoke.py and
-tests/test_read_controls.py, 88 passing, and there are four HTML fixtures in
+tests/test_read_controls.py, 89 passing, and there are five HTML fixtures in
 tests/fixtures/. The snapshot spec is docs/snapshot-spec-milestone1.md,
 complete through section 8.5. The fingerprint is asserted through observe()
 for all four fixtures, and every case in that spec is asserted. Not built:
-browser actions, the observe() read-only change (decided, not built),
-stale-page detection, policy, verifier, replay, and any Jev or Groq code.
+browser actions, stale-page detection, policy, verifier, replay, and any Jev
+or Groq code.
 docs/actions-spec.md exists on main with sections 1 to 12; it carries the owner
 decisions of 2026-12-06, labelled Owner decision (2026-12-06), which are also
 logged in the 2026-12-06 entry of docs/decisions.md. No browser action is
-implemented, and src/typed_browse/actions.py does not exist. Decisions are
+implemented, and src/typed_browse/actions.py does not exist. Lines 379 to 389 of
+docs/actions-spec.md still call a read-only input allowed and the change not
+built; a later docs pass owns them. Decisions are
 logged in docs/decisions.md and progress in docs/progress.md. observe() still
 has unpinned gaps (hidden ancestors, zero-size elements, fieldset and
 aria-disabled), recorded in docs/decisions.md. Paths below reflect the actual
@@ -181,7 +184,7 @@ Verified in this repository:
 - Install dependencies: `uv sync` (run at T01, per `docs/progress.md`).
 - Lint: `uv run ruff check . --no-cache`. Always pass `--no-cache`: a cached
   ruff pass once hid an import-order error.
-- Tests: `uv run pytest -q` (88 pass at 3cccd6a).
+- Tests: `uv run pytest -q` (89 pass, measured before 8269090 was committed).
 
 Python: `.python-version` pins 3.14, and the venv runs 3.14.10. Ruff treats
 `typed_browse` as first-party (`pyproject.toml`).
