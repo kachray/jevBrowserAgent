@@ -512,3 +512,17 @@
   decision.
 - Status: owner decision recorded; the setup and the plugins stay as they
   are.
+
+## 2026-12-07 (continued)
+- read_controls design, built in PR #47 (merge 3cccd6a). This carries out the
+  2026-12-06 decision that the read_controls refactor comes first.
+  1. read_controls(page) returns the Snapshot and the live handles together,
+     with one querySelectorAll and one evaluate_handle and no second query.
+  2. observe() stays as a thin caller that disposes the handles and returns
+     only the Snapshot, so existing callers do not change.
+  3. A test pins that handle N is the live node of control N.
+- Not measured: the cost of the extra round trips per kept control, and
+  handle behaviour after navigation, for a hidden ancestor and for a covered
+  control. Known small leak: if as_element() returns None, the handle is not
+  disposed before the RuntimeError; the spec says this should never happen.
+- Status: built and merged. Behaviour is unchanged on the four fixtures.
