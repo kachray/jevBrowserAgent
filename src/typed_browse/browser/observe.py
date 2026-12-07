@@ -9,6 +9,7 @@ from typed_browse.browser.text import normalize_whitespace
 from typed_browse.snapshot import Control, Page, Snapshot
 
 if TYPE_CHECKING:
+    from playwright.sync_api import ElementHandle
     from playwright.sync_api import Page as PlaywrightPage
 
 SELECT_SCRIPT = """
@@ -17,10 +18,12 @@ SELECT_SCRIPT = """
     'a[href], button, input:not([type]), ' +
     'input[type="text" i], input[type="search" i], input[type="checkbox" i], ' +
     'input[type="submit" i]';
+  const nodes = Array.from(document.querySelectorAll(selector));
   return {
     title: document.title,
     body_text: document.body.innerText,
-    elements: Array.from(document.querySelectorAll(selector), (element) => ({
+    elements: nodes,
+    meta: nodes.map((element) => ({
       tag: element.tagName.toLowerCase(),
       type: element.getAttribute('type'),
       role: element.getAttribute('role'),
@@ -42,49 +45,86 @@ SELECT_SCRIPT = """
 """
 
 
+def read_controls(
+    page: PlaywrightPage,
+) -> tuple[Snapshot, list[ElementHandle]]:
+    """Return the Snapshot and the live node of every kept control."""
+    root = page.evaluate_handle(SELECT_SCRIPT)
+    handles: list[ElementHandle] = []
+    elements_handle = None
+    try:
+        raw: dict[str, Any] = root.evaluate(
+            "o => ({title: o.title, body_text: o.body_text, meta: o.meta})"
+        )
+        elements_handle = root.get_property("elements")
+        controls: list[Control] = []
+        for position, element in enumerate(raw["meta"]):
+            control_type = _control_type(element)
+            if control_type is None:
+                continue
+            # Section 5 rules 2 and 3: hidden elements are never indexed.
+            if element["display"] == "none" or element["visibility"] == "hidden":
+                continue
+            label = _label(control_type, element)
+            disabled = element["disabled"]
+            node = elements_handle.get_property(str(position)).as_element()
+            if node is None:
+                raise RuntimeError("a kept element gave no element handle")
+            controls.append(
+                Control(
+                    index=len(controls),
+                    control_type=control_type,
+                    accessible_label=label,
+                    visible_text=(
+                        label if control_type in ("link", "button") else None
+                    ),
+                    role=element["role"],
+                    input_type=_input_type(control_type, element),
+                    current_value=_current_value(control_type, element),
+                    disabled=disabled,
+                    visible=True,
+                    actionable=not disabled,
+                    text_input_allowed=(
+                        control_type == "text_input" and not disabled
+                    ),
+                )
+            )
+            handles.append(node)
+        page_url = page.url
+        snapshot = Snapshot(
+            page=Page(
+                url=page_url,
+                title=raw["title"],
+                text_summary=normalize_whitespace(raw["body_text"]),
+            ),
+            controls=controls,
+            control_count=len(controls),
+            fingerprint=compute_fingerprint(
+                page_url,
+                [
+                    (control.control_type, control.accessible_label,
+                     control.disabled)
+                    for control in controls
+                ],
+            ),
+        )
+    except BaseException:
+        for created in reversed(handles):
+            created.dispose()
+        raise
+    finally:
+        if elements_handle is not None:
+            elements_handle.dispose()
+        root.dispose()
+    return snapshot, handles
+
+
 def observe(page: PlaywrightPage) -> Snapshot:
     """Return the Snapshot for the page as it now stands."""
-    raw: dict[str, Any] = page.evaluate(SELECT_SCRIPT)
-    controls: list[Control] = []
-    for element in raw["elements"]:
-        control_type = _control_type(element)
-        if control_type is None:
-            continue
-        # Section 5 rules 2 and 3: hidden elements are never indexed.
-        if element["display"] == "none" or element["visibility"] == "hidden":
-            continue
-        label = _label(control_type, element)
-        disabled = element["disabled"]
-        controls.append(
-            Control(
-                index=len(controls),
-                control_type=control_type,
-                accessible_label=label,
-                visible_text=label if control_type in ("link", "button") else None,
-                role=element["role"],
-                input_type=_input_type(control_type, element),
-                current_value=_current_value(control_type, element),
-                disabled=disabled,
-                visible=True,
-                actionable=not disabled,
-                text_input_allowed=control_type == "text_input" and not disabled,
-            )
-        )
-    page_url = page.url
-    return Snapshot(
-        page=Page(
-            url=page_url,
-            title=raw["title"],
-            text_summary=normalize_whitespace(raw["body_text"]),
-        ),
-        controls=controls,
-        control_count=len(controls),
-        fingerprint=compute_fingerprint(
-            page_url,
-            [(control.control_type, control.accessible_label, control.disabled)
-             for control in controls],
-        ),
-    )
+    snapshot, handles = read_controls(page)
+    for handle in reversed(handles):
+        handle.dispose()
+    return snapshot
 
 
 def _control_type(element: dict[str, Any]) -> str | None:
