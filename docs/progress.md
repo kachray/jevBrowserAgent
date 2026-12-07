@@ -333,3 +333,43 @@
   the independent verifier, replay mode, a fake Jev, and any Jev or Groq code.
 - Next: merge the documentation branch, then the observe() read-only change
   on its own branch, test first.
+
+## 2026-12-08 — read-only text input
+- Branch readonly-input, from main at 24cc9b5. Not pushed and not merged when
+  this entry was written, so no PR number and no merge hash applies. Four
+  commits: 35ab608 adds tests/fixtures/readonly_input_page.html, four text
+  inputs with Notes editable and Account ID, Reference and Find read-only;
+  20c9492 adds the test in tests/test_observe.py, 40 insertions and 1
+  deletion, its staged diff reviewed hunk by hunk; 8269090 changes
+  src/typed_browse/browser/observe.py, 3 insertions and 1 deletion, adding a
+  read_only field to the page script, a read_only local and "and not
+  read_only" in the text_input_allowed expression, with Control and the
+  fingerprint code unchanged; 7759137 changes
+  docs/snapshot-spec-milestone1.md, 2 insertions and 1 deletion, in section 2.
+- Spec change, section 2 of the milestone spec: a new bullet after the
+  disabled bullet says a read-only text_input has text_input_allowed false
+  while actionable stays true, and the text_input row of the per-type table
+  now reads "true for an editable input, false for a read-only one". The
+  disabled bullet, and the bullet saying actionable depends only on disabled,
+  are unchanged.
+- Test strategy: the test came first, 20c9492 before 8269090.
+- Measured before 8269090, owner-reported terminal output: 89 tests pass, 88
+  before the change, ruff check . --no-cache clean, and the file's line
+  endings intact. The dumps of observe() and of read_controls on the four old
+  fixtures are identical to the baseline dump taken before the change.
+- Open: the fingerprint rule covers disabled only, so a field that becomes
+  read-only does not change the fingerprint; that belongs to the loop design.
+  Section 8 of the milestone spec has no read-only case, so R1 is pinned in
+  the test file only. The plan for the fix predicted "3 insertions, 0
+  deletions" and the measured stat was 3 and 1, so plan stats are not trusted.
+  docs/actions-spec.md lines 379 to 389 become false when this branch merges,
+  which a later docs pass owns.
+- README.md line 8 still says no agent, provider or browser logic exists,
+  which the observe() work makes stale. Inferred, from reading the file.
+- Still not built: browser actions (actions.py does not exist), stale-page
+  detection in a loop, policy checks, the independent verifier, replay mode,
+  a fake Jev, and any Jev or Groq code. The observe() read-only change is now
+  built.
+- Next: the decisions.md entry, then the CLAUDE.md refresh for 88 to 89 and
+  the stale 3cccd6a status line, each as its own commit; then push, a PR and a
+  merge commit; then slices (a) to (e).

@@ -34,6 +34,7 @@ SELECT_SCRIPT = """
       value: element.tagName === 'INPUT' ? element.value : null,
       checked: element.tagName === 'INPUT' ? element.checked : null,
       disabled: element.disabled === true,
+      read_only: element.readOnly === true,
       display: getComputedStyle(element).display,
       visibility: getComputedStyle(element).visibility,
       labels: element.labels
@@ -67,6 +68,7 @@ def read_controls(
                 continue
             label = _label(control_type, element)
             disabled = element["disabled"]
+            read_only = element["read_only"]
             node = elements_handle.get_property(str(position)).as_element()
             if node is None:
                 raise RuntimeError("a kept element gave no element handle")
@@ -85,7 +87,7 @@ def read_controls(
                     visible=True,
                     actionable=not disabled,
                     text_input_allowed=(
-                        control_type == "text_input" and not disabled
+                        control_type == "text_input" and not disabled and not read_only
                     ),
                 )
             )
