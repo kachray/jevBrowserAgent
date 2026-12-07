@@ -310,3 +310,26 @@
   5bcc55a and 4ff9e22 have wrong messages; origin/actions-spec-3 holds
   356afd9 with a wrong message and never gets a PR; merged branches can be
   deleted only with the owner's approval.
+
+## 2026-12-07 — read_controls refactor
+- PR #47 (merge 3cccd6a, feature commit cb4ca1d, test commit 1a4d137) added
+  read_controls(page) to src/typed_browse/browser/observe.py. It returns the
+  Snapshot and a list of live ElementHandle objects, one per kept control.
+  observe() is now a thin caller that disposes the handles and returns only
+  the Snapshot.
+- tests/test_read_controls.py was committed first. It pins that handle N is
+  the live node of control N.
+- Behaviour is unchanged: the dumps of observe() and of
+  read_controls(page)[0] on all four fixtures hashed identical to the dump
+  taken before the change.
+- At 3cccd6a the owner's terminal showed 88 tests passing (87 before) and
+  ruff check . --no-cache clean.
+- Not measured: the cost of the extra round trips per kept control, and how
+  handles behave after navigation, for a hidden ancestor and for a covered
+  control. Known small leak: if as_element() returns None, the intermediate
+  handle is not disposed before the RuntimeError.
+- Still not built: browser actions (actions.py does not exist), the
+  observe() read-only change, stale-page detection in a loop, policy checks,
+  the independent verifier, replay mode, a fake Jev, and any Jev or Groq code.
+- Next: merge the documentation branch, then the observe() read-only change
+  on its own branch, test first.
