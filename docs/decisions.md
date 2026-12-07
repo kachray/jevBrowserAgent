@@ -526,3 +526,32 @@
   control. Known small leak: if as_element() returns None, the handle is not
   disposed before the RuntimeError; the spec says this should never happen.
 - Status: built and merged. Behaviour is unchanged on the four fixtures.
+
+## 2026-12-08
+- Read-only text input, built on branch readonly-input. This carries out item
+  8 of the 2026-12-06 entry: observe() reports a read-only text input as
+  text_input_allowed false, so fill on it is meant to return not_actionable.
+  That consequence is not built, because actions.py does not exist; it follows
+  from the decisions in the actions spec.
+  1. text_input_allowed is false for a read-only text_input, and actionable
+     stays true. The owner confirmed this; the date of that confirmation is
+     Unknown, so no date is given here.
+  2. The fix is "and not read_only" in the text_input_allowed expression in
+     src/typed_browse/browser/observe.py. Control and the fingerprint code are
+     unchanged.
+  3. docs/snapshot-spec-milestone1.md section 2 now records the rule, as a new
+     bullet after the disabled bullet and in the text_input row of the
+     per-type table. This is the spec change item 8 said would come later.
+  4. Tests came first: a fixture and a test, then the fix.
+- Not decided and not built: the fingerprint rule covers disabled only, so a
+  field that becomes read-only does not change the fingerprint. That belongs
+  to the loop design and is Unknown. Section 8 of the milestone spec has no
+  read-only case; R1 is pinned in tests/test_observe.py only.
+- Still stale until merge: docs/actions-spec.md lines 379 to 389 still say a
+  read-only input is reported as allowed and that the observe change is not
+  built. This entry does not edit them.
+- Measured before 8269090: 89 tests pass, ruff check . --no-cache clean, and
+  the four old fixtures dump identically to the baseline.
+- Source of record: commits 35ab608, 20c9492, 8269090 and 7759137 on branch
+  readonly-input, plus 96b28e9 for the progress entry. No PR yet.
+- Status: built on the branch and not merged; owner decision recorded.
