@@ -55,6 +55,7 @@ Milestone 1 enforces no cap on page text or control count; the truncation flags 
 - `role`: the element's explicit `role` attribute if present, otherwise null. **Owner decision (not in v0.1)**
 - `current_value` for a checkbox: the string "checked" or "unchecked". **Owner decision (not in v0.1)**
 - A disabled control has `actionable: false`. A disabled `text_input` also has `text_input_allowed: false`. **Owner decision (not in v0.1)**
+- A read-only `text_input` is one whose `readonly` attribute is set. It has `text_input_allowed: false`, and its `actionable` stays true, because `actionable` depends only on `disabled`. This changes `text_input` only; a `checkbox`, a `button` and a `link` are unaffected. **Owner decision (not in v0.1)**
 
 For each supported control type, the value of five fields is decided as follows. This applies to enabled controls; the disabled rule above stays, and the other fields of a disabled control follow this table. **Owner decision (not in v0.1)**
 
@@ -62,7 +63,7 @@ For each supported control type, the value of five fields is decided as follows.
 |---|---|---|---|---|---|
 | `link` (an `a` element with an `href`) | true | false | the rendered text | null | null |
 | `button` (the `button` element) | true | false | the rendered text | null | null |
-| `text_input` | true | true | null | the type attribute, lowercased; `text` if the attribute is absent | the value; the empty string if the value is empty |
+| `text_input` | true | true for an editable input, false for a read-only one | null | the type attribute, lowercased; `text` if the attribute is absent | the value; the empty string if the value is empty |
 | `checkbox` | true | false | null | `checkbox` | `checked` or `unchecked` as a string |
 
 - `visible` is always true in Milestone 1, so `actionable` for a supported control depends only on `disabled`. **Owner decision (not in v0.1)**
