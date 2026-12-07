@@ -10,6 +10,7 @@ BASIC_PAGE = "basic_page.html"
 HIDDEN_INPUT_CASE = "hidden_input_case.html"
 DISABLED_SUBMIT_PAGE = "disabled_submit_page.html"
 INPUT_EDGE_CASES = "input_edge_cases.html"
+READONLY_INPUT_PAGE = "readonly_input_page.html"
 SCHEMA_VERSION = "typedbrowse.snapshot.v0.1-m1"
 DOUBLE_WHITESPACE = re.compile(r"\s{2,}")
 
@@ -41,6 +42,15 @@ INPUT_TABLE = [
     (2, "text_input", "Upper case", None, "search", "Mixed", True, True),
     (3, "button", "Send", "Send", "submit", None, True, False),
     (4, "button", None, None, "submit", None, True, False),
+]
+
+# index, control_type, accessible_label, input_type, current_value,
+# actionable, text_input_allowed
+READONLY_TABLE = [
+    (0, "text_input", "Notes", "text", "Hello", True, True),
+    (1, "text_input", "Account ID", "text", "A-1042", True, False),
+    (2, "text_input", "Reference", "text", "R-77", True, False),
+    (3, "text_input", "Find", "search", "gloves", True, False),
 ]
 
 
@@ -401,3 +411,32 @@ def test_i8_fingerprint_format_and_null_label(page, fixture_url) -> None:
     assert re.fullmatch(r"sha256:[0-9a-f]{64}", snapshot.fingerprint)
     assert snapshot.fingerprint == expected_fingerprint(snapshot)
     assert snapshot.controls[-1].accessible_label is None
+
+
+def test_r1_readonly_text_input_flags(page, fixture_url) -> None:
+    """R1: a read-only text input is not allowed for a fill.
+
+    Not a case in the milestone spec. It pins the decision in section 8 of
+    docs/actions-spec.md, which is not implemented yet.
+    """
+    page.goto(fixture_url(READONLY_INPUT_PAGE))
+    snapshot = observe(page)
+    assert [control.control_type for control in snapshot.controls] == [
+        row[1] for row in READONLY_TABLE
+    ]
+    assert [control.accessible_label for control in snapshot.controls] == [
+        row[2] for row in READONLY_TABLE
+    ]
+    assert [control.input_type for control in snapshot.controls] == [
+        row[3] for row in READONLY_TABLE
+    ]
+    assert [control.current_value for control in snapshot.controls] == [
+        row[4] for row in READONLY_TABLE
+    ]
+    assert [control.actionable for control in snapshot.controls] == [
+        row[5] for row in READONLY_TABLE
+    ]
+    assert snapshot.controls[0].text_input_allowed is True
+    assert snapshot.controls[1].text_input_allowed is False
+    assert snapshot.controls[2].text_input_allowed is False
+    assert snapshot.controls[3].text_input_allowed is False
