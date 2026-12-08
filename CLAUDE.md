@@ -1,8 +1,7 @@
 # CLAUDE.md — TypedBrowse
 
-Status as of 2026-12-08, code as of commit 8269090 on branch readonly-input,
-which reaches main with the PR that carries this file; before it, main was at
-24cc9b5 (PR #48). Application code last changed in 8269090, the observe()
+Status as of 2026-12-08, code as of main at 3658c17, the merge of PR #49.
+Application code last changed in 8269090, the observe()
 read-only change; before that, PR #47 added read_controls. The code is
 src/typed_browse/browser/fingerprint.py with compute_fingerprint,
 src/typed_browse/browser/text.py with normalize_whitespace and
@@ -25,9 +24,7 @@ or Groq code.
 docs/actions-spec.md exists on main with sections 1 to 12; it carries the owner
 decisions of 2026-12-06, labelled Owner decision (2026-12-06), which are also
 logged in the 2026-12-06 entry of docs/decisions.md. No browser action is
-implemented, and src/typed_browse/actions.py does not exist. Lines 379 to 389 of
-docs/actions-spec.md still call a read-only input allowed and the change not
-built; a later docs pass owns them. Decisions are
+implemented, and src/typed_browse/actions.py does not exist. Decisions are
 logged in docs/decisions.md and progress in docs/progress.md. observe() still
 has unpinned gaps (hidden ancestors, zero-size elements, fieldset and
 aria-disabled), recorded in docs/decisions.md. Paths below reflect the actual
@@ -184,7 +181,7 @@ Verified in this repository:
 - Install dependencies: `uv sync` (run at T01, per `docs/progress.md`).
 - Lint: `uv run ruff check . --no-cache`. Always pass `--no-cache`: a cached
   ruff pass once hid an import-order error.
-- Tests: `uv run pytest -q` (89 pass, measured before 8269090 was committed).
+- Tests: `uv run pytest -q` (89 pass, verified at 3f45b5b).
 
 Python: `.python-version` pins 3.14, and the venv runs 3.14.10. Ruff treats
 `typed_browse` as first-party (`pyproject.toml`).

@@ -5,7 +5,9 @@ typed-decision model (Jev, via TypeSafe) picks the next operation and target; pl
 executes it on the observed DOM node; an independent verifier decides whether the goal
 was met. Jev's DONE is a suggestion, never evidence.
 
-**Status:** draft scaffold. No agent, provider, or browser logic exists yet.
+**Status:** early. Built: the snapshot model, the fingerprint, the text
+normalizer, and observe() with read_controls(), including the read-only rule.
+No browser action, policy, verifier, replay, Jev or Groq code exists yet.
 
 ## Attribution
 

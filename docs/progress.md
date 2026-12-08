@@ -373,3 +373,29 @@
 - Next: the decisions.md entry, then the CLAUDE.md refresh for 88 to 89 and
   the stale 3cccd6a status line, each as its own commit; then push, a PR and a
   merge commit; then slices (a) to (e).
+
+## 2026-12-08 (continued)
+- PR #49 is merged at 3658c17, and local main equals origin/main. Branch
+  readonly-docs-fix carries four documentation commits on top of it: 7cc6e1c
+  "Update actions spec for read-only input change" (29 insertions, 19 deletions;
+  742 lines, CRLF, no bare LF, no non-ASCII, no line over 80 columns); aaa163d
+  "Update README status" (3 insertions, 1 deletion; README stays LF); 7053842
+  "Update CLAUDE.md status" (4 insertions, 7 deletions; 196 lines, CRLF); and
+  9106abc "Fix label dates in actions spec" (23 insertions, 22 deletions; 743
+  lines, CRLF, no bare LF, no non-ASCII, no line over 80 columns).
+- Corrections to the 2026-12-08 entry. Its Next line was carried out in 28ce9ff
+  and 3f45b5b, and PR #49 is merged. Lines 379 to 389 of docs/actions-spec.md,
+  which that entry said a later docs pass owns, are fixed on this branch by
+  7cc6e1c and 9106abc and are not yet on main. 9106abc moved the 2026-12-08
+  facts out from under older Owner decision labels and put them under Read from
+  the code (2026-12-08).
+- Plan numbers are not trusted. The plan for 7cc6e1c predicted 31 insertions and
+  21 deletions, and the measured stat was 29 and 19. The labels plan gave line
+  deltas that were wrong in three places and a total that did not match the
+  final text. The tests and ruff are verified at 3f45b5b, not at 3658c17.
+- Still open: origin/readonly-input is merged, and deleting it needs owner
+  approval (Unknown); origin/actions-spec-3 never gets a PR; README line 3
+  describes the verifier in the present tense although no verifier exists.
+- Next: the decisions.md (continued) entry, which also corrects "No PR yet" in
+  the 2026-12-08 entry; then push this branch, one PR with a merge commit, then
+  slices (a) to (e).
