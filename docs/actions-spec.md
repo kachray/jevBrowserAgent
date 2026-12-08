@@ -4,7 +4,7 @@ This document specifies browser actions for TypedBrowse. It is separate from
 `docs/snapshot-spec-milestone1.md`, which stays the source of record for the
 snapshot. All twelve sections are written. The `read_controls` refactor of
 section 4 and the `observe()` read-only change are built; no browser action is
-implemented.
+implemented. **Read from the code (2026-12-08)**
 
 **Labels used throughout:** every statement below is marked **Owner decision
 (2026-12-05)**, **Owner decision (2026-12-06)**, **Proposed (needs owner
@@ -18,9 +18,10 @@ and Chromium versions recorded with it.
 
 ## 1. Scope
 
-Browser actions are not built. Of this document, only the `read_controls`
-refactor and the `observe()` read-only change are implemented. **Owner decision
-(2026-12-05)**
+Browser actions are not built. **Owner decision (2026-12-05)**
+
+Of this document, only the `read_controls` refactor and the `observe()`
+read-only change are implemented. **Read from the code (2026-12-08)**
 
 The only code under `src/typed_browse/` today is the snapshot model, the
 fingerprint, the text normalizer and `observe()`, and every other module under
@@ -385,16 +386,13 @@ code (2026-12-05)**
 
 As of 2026-12-08, `observe()` also reads the read-only state of an input in its
 page script, so a read-only text input is reported as `text_input_allowed`
-false with `actionable` still true. **Read from the code (2026-12-08)**
+false with `actionable` still true. The report is built; `fill` is not, because
+`src/typed_browse/actions.py` does not exist. **Read from the code
+(2026-12-08)**
 
-That described the behaviour until the read-only branch landed. **Owner
-decision (2026-12-06)**
-
-A read-only text input is reported as `text_input_allowed` false, so `fill` on
-it returns `not_actionable` with no timeout. The report is built; `fill` is not,
-because `src/typed_browse/actions.py` does not exist. It was its own branch,
-after the `read_controls` refactor, written test first. **Owner decision
-(2026-12-06)**
+A read-only text input will be reported as `text_input_allowed` false, so `fill`
+on it returns `not_actionable` with no timeout. It is its own branch, after the
+`read_controls` refactor, written test first. **Owner decision (2026-12-06)**
 
 **Measured (2026-12-06)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
 3.14.10, local file pages: a fill on a text input carrying `readonly` ran to the
@@ -460,11 +458,13 @@ decision (2026-12-06)**
 What the mapping costs. **Owner decision (2026-12-06)**
 A disabled control is covered by the section 6 rule, which returns
 `not_actionable` from the fresh read, so it costs no timeout. The read-only
-input will not cost one either: the `observe()` change has landed, so the fresh
-read reports it as not allowed and `fill` will return `not_actionable` once it
-is built. The hidden ancestor and the covered control still cost a full timeout
-each, because the read's fields describe neither and no live pre-check is added
-for now.
+input stops costing one once the `observe()` change lands, because it then
+returns `not_actionable` too. The hidden ancestor and the covered control still
+cost a full timeout each, because the read's fields describe neither and no live
+pre-check is added for now.
+
+The `observe()` change has landed, so the read reports a read-only text input as
+not allowed. **Read from the code (2026-12-08)**
 
 The action timeout is a configuration value. No default is named in this spec.
 Its value is chosen in the plan for the first implementation slice, and tests
@@ -640,10 +640,11 @@ Slice (c), fill. **Owner decision (2026-12-06)**
 - C3. Fixture: new, written in this slice, a read-only text input. Setup:
   `readonly` on the input, and not `disabled`. Call: `fill`. Expected:
   `not_actionable`, with the value unchanged and no timeout, because a read-only
-  input is now reported as not allowed (section 8). This case still cannot pass,
-  because `fill` is not built; the `observe()` read-only branch it waited on has
-  landed. Rests on the measured paragraph in section 8, which records the
-  timeout of a raw call rather than of the executor.
+  input is to be reported as not allowed (section 8). Rests on the measured
+  paragraph in section 8, which records the timeout of a raw call rather than of
+  the executor. The read-only branch this case waited on has landed, and the
+  case cannot pass yet because `fill` is not built. **Read from the code
+  (2026-12-08)**
 - C4. Fixture `disabled_submit_page.html`, the text input labelled `Email`.
   Setup: the input is disabled. Call: `fill`. Expected: `not_actionable`,
   because a disabled control returns `not_actionable` for every kind (section 6)
