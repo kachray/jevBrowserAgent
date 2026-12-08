@@ -555,3 +555,33 @@
 - Source of record: commits 35ab608, 20c9492, 8269090 and 7759137 on branch
   readonly-input, plus 96b28e9 for the progress entry. No PR yet.
 - Status: built on the branch and not merged; owner decision recorded.
+
+## 2026-12-08 (continued)
+- Documentation corrections after PR #49, on branch readonly-docs-fix. PR #49 is
+  merged at 3658c17. The 2026-12-08 entry above still says "No PR yet", "built
+  on the branch and not merged", and that lines 379 to 389 of
+  docs/actions-spec.md are stale; it stands as written, and this entry corrects
+  it. Only documentation changed; no application code or test did.
+  1. docs/actions-spec.md: 7cc6e1c removed the pre-merge read-only text at seven
+     sites. 9106abc then moved each 2026-12-08 code fact out from under an
+     older Owner decision label and gave it a sentence of its own, labelled
+     Read from the code (2026-12-08). The owner chose that fix, in reply to the
+     recommendation, on 2026-12-08.
+  2. The decisions of 2026-12-06 keep their wording, with two exceptions. "It is
+     not built." was dropped from the read-only decision, because it described
+     the change as it stood on 2026-12-06. The sentence "That describes today's
+     behaviour. It holds until the read-only branch lands." was deleted, as the
+     recommendation said. The owner did not ask to keep it (Inferred).
+  3. README.md and CLAUDE.md now describe main at 3658c17: aaa163d changed the
+     README status line, and 7053842 changed the CLAUDE.md status paragraph,
+     dropped its note about the stale actions-spec lines and restated the test
+     count as verified at 3f45b5b.
+- The 2026-12-08 entry says "Measured before 8269090: 89 tests pass". That
+  phrase does not name the commit where 89 passing and a clean ruff run were
+  verified, which is 3f45b5b, the tip of the merged branch. They are not
+  verified at 3658c17, so that stays Inferred until the suite runs on main.
+- Not decided: whether to delete origin/readonly-input (owner approval is
+  Unknown). The open items of the 2026-12-08 entry are unchanged.
+- Source of record: commits 7cc6e1c, aaa163d, 7053842 and 9106abc on branch
+  readonly-docs-fix, on top of 3658c17.
+- Status: documentation changed on the branch, not yet merged.
