@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Click effects</title>
+</head>
+<body>
+<h1>Click effects</h1>
+<!-- submit form -->
+<form action="" method="get">
+<input type="submit" name="probe" value="Probe submit">
+</form>
+<!-- covered button -->
+<div style="position: relative; width: 240px; height: 60px; margin: 24px 0">
+<button type="button">Covered button</button>
+<div style="position: absolute; inset: 0; z-index: 1; background: #cccccc"></div>
+</div>
+<!-- hidden ancestor -->
+<div style="display: none">
+<button type="button">Hidden ancestor button</button>
+</div>
+<!-- removable button -->
+<button type="button" id="removable">Removable button</button>
+</body>
+</html>
