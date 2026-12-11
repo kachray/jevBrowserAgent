@@ -585,3 +585,62 @@
 - Source of record: commits 7cc6e1c, aaa163d, 7053842 and 9106abc on branch
   readonly-docs-fix, on top of 3658c17.
 - Status: documentation changed on the branch, not yet merged.
+
+## 2026-12-10
+- Click action, owner decisions taken on 2026-12-10. They govern slice (a) of
+  docs/actions-spec.md section 11, merged in PR #51. Each numbered item below
+  is an Owner decision (2026-12-10).
+  1. Slice (a) scope is strict: a fresh read, then handles[index], then the
+     click, then error mapping. The fingerprint comparison, bad_index, the
+     type and disabled checks and a failing fresh read belong to slices (d)
+     and (e).
+  2. A private _click_handle seam, called directly by cases A5 and A6.
+  3. New slice fixtures are committed: click_effects_page.html came in commit
+     0778aa0, like 35ab608.
+  4. The public name is click; act comes later as the dispatcher.
+  5. Timeouts: 1,000 ms in tests and 10,000 ms as the production default,
+     kept in the module constant DEFAULT_ACTION_TIMEOUT_MS and passed as
+     timeout_ms.
+- Slice (a), as merged. Verified by the owner's terminal, per STATUS: PR #51
+  merged at 934ebf0 as a Create a merge commit, whose parents are 7baabf9 and
+  19e6b7a; the commits are 0778aa0 (fixture), 934220f (tests, A1 to A6) and
+  19e6b7a (click action); 3 files, 211 insertions, 0 deletions; 95 tests pass
+  and ruff check . --no-cache is clean at 934ebf0; Playwright 1.63.0,
+  Chromium 153.0.8010.12, Python 3.14.10.
+- The ACT-6 plan for the click action was reviewed and rejected by the owner
+  (Verified, in the owner's review; reported in the STATUS of 2026-12-10). It
+  added the stale, bad_index, type and disabled checks that belong to slices
+  (d) and (e); replaced the approved pydantic model with a dataclass; changed
+  the 10,000 ms default to 1,000 ms; put exception text into reason strings;
+  ran pytest and ruff although both were forbidden; and labelled itself
+  Verified. Standing rule: every file is read from the owner's pasted text
+  before it is staged.
+- Corrections to earlier entries, stated as corrections and not rewrites. The
+  2026-12-08 (continued) entry says "Status: documentation changed on the
+  branch, not yet merged" and "Not decided: whether to delete
+  origin/readonly-input". Both are out of date. Verified by the owner's
+  terminal, per STATUS: that branch merged as PR #50, and readonly-docs-fix,
+  readonly-input (local and remote) and origin/actions-spec-3 are deleted.
+  The PR #50 merge commit is 7baabf9 (Inferred from git log).
+- Documentation pass on branch click-docs from 934ebf0. docs/actions-spec.md
+  was edited at the sites the owner approved in the plan review: the opening
+  paragraph and sections 1, 2, 3, 8, 9 and 11. The edits are additive where a
+  label is historical, and they add the Measured facts, the Read-from-the-code
+  hazards and one Unknown. Left alone on purpose: the line "The existing 87
+  tests", an owner decision; the section 6 Proposed sentence on a failing
+  fresh read; the section 4 measured paragraphs; and all of section 10. The
+  commits are not made yet, so no commit hash is named here.
+- Hazards in the committed click code, deferred. Read from the code
+  (2026-12-10), not Measured: the fingerprint is accepted and unused; an
+  out-of-range index raises IndexError; a negative index picks from the end;
+  a failing read propagates uncaught; and the hidden-ancestor control is
+  still indexed, so case A4 costs a full timeout.
+- Whether a timed-out click took effect is recorded by no run. This is
+  Unknown.
+- Not decided: whether to delete click-action (local and origin). The owner
+  has not answered. The open items of the earlier entries are carried
+  unchanged.
+- Source of record: PR #51 and its commits 0778aa0, 934220f and 19e6b7a
+  (Verified by the owner's terminal, per STATUS). The click-docs commits do
+  not exist yet.
+- Status: documentation changed on the branch, not committed or merged.

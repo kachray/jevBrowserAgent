@@ -1,9 +1,8 @@
 # CLAUDE.md — TypedBrowse
 
-Status as of 2026-12-08, code as of main at 3658c17, the merge of PR #49.
-Application code last changed in 8269090, the observe()
-read-only change; before that, PR #47 added read_controls. The code is
-src/typed_browse/browser/fingerprint.py with compute_fingerprint,
+Status as of 2026-12-10, code as of main at 934ebf0, the merge of PR #51.
+Application code last changed in 19e6b7a, the click action (slice (a)). The
+code is src/typed_browse/browser/fingerprint.py with compute_fingerprint,
 src/typed_browse/browser/text.py with normalize_whitespace and
 src/typed_browse/browser/observe.py with read_controls(), which returns the
 Snapshot and a live handle for each kept control, and observe(), a thin caller
@@ -12,19 +11,21 @@ disabled_submit_page, input_edge_cases, readonly_input_page): visible controls,
 hidden elements dropped, disabled controls reported, read-only text inputs
 reported as not allowed, and submit inputs indexed.
 It also holds src/typed_browse/snapshot.py with the Page, Control and Snapshot
-pydantic models at the package top level rather than under browser/. The tests
-are tests/test_fingerprint.py, tests/test_snapshot.py, tests/test_text.py,
-tests/test_observe.py, tests/test_browser_smoke.py and
-tests/test_read_controls.py, 89 passing, and there are five HTML fixtures in
-tests/fixtures/. The snapshot spec is docs/snapshot-spec-milestone1.md,
-complete through section 8.5. The fingerprint is asserted through observe()
-for all four fixtures, and every case in that spec is asserted. Not built:
-browser actions, stale-page detection, policy, verifier, replay, and any Jev
-or Groq code.
-docs/actions-spec.md exists on main with sections 1 to 12; it carries the owner
-decisions of 2026-12-06, labelled Owner decision (2026-12-06), which are also
-logged in the 2026-12-06 entry of docs/decisions.md. No browser action is
-implemented, and src/typed_browse/actions.py does not exist. Decisions are
+pydantic models at the package top level rather than under browser/.
+src/typed_browse/actions.py holds the strict pydantic ActionResult, click
+(public) and the private _click_handle. The tests are tests/test_fingerprint.py,
+tests/test_snapshot.py, tests/test_text.py, tests/test_observe.py,
+tests/test_browser_smoke.py, tests/test_read_controls.py and
+tests/test_actions.py, cases A1 to A6, 95 passing, and six HTML fixtures are in
+tests/fixtures/, click_effects_page.html new. The snapshot spec is
+docs/snapshot-spec-milestone1.md, complete through section 8.5. The fingerprint
+is asserted through observe() for all four fixtures, and every case in that spec
+is asserted. Not built: act, set_checked, fill, stale-page detection, the
+stale, bad_index, type and disabled checks, policy, verifier, replay, and any
+Jev or Groq code. click accepts a fingerprint and does not use it yet; its
+deferred hazards are in docs/actions-spec.md section 9. docs/actions-spec.md
+exists on main with sections 1 to 12; it carries the owner decisions of
+2026-12-06 and 2026-12-10, each labelled with its date. Decisions are
 logged in docs/decisions.md and progress in docs/progress.md. observe() still
 has unpinned gaps (hidden ancestors, zero-size elements, fieldset and
 aria-disabled), recorded in docs/decisions.md. Paths below reflect the actual
@@ -181,7 +182,7 @@ Verified in this repository:
 - Install dependencies: `uv sync` (run at T01, per `docs/progress.md`).
 - Lint: `uv run ruff check . --no-cache`. Always pass `--no-cache`: a cached
   ruff pass once hid an import-order error.
-- Tests: `uv run pytest -q` (89 pass, verified at 3f45b5b).
+- Tests: `uv run pytest -q` (95 pass, verified at 934ebf0).
 
 Python: `.python-version` pins 3.14, and the venv runs 3.14.10. Ruff treats
 `typed_browse` as first-party (`pyproject.toml`).
