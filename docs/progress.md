@@ -399,3 +399,49 @@
 - Next: the decisions.md (continued) entry, which also corrects "No PR yet" in
   the 2026-12-08 entry; then push this branch, one PR with a merge commit, then
   slices (a) to (e).
+
+## 2026-12-10 - slice (a), click action
+- Slice (a), click effects, is built and merged. Verified by the owner's
+  terminal, per STATUS: PR #51 merged at 934ebf0 as a Create a merge commit,
+  parents 7baabf9 and 19e6b7a; commits 0778aa0 "Add click fixture"
+  (tests/fixtures/click_effects_page.html, four controls: Probe submit,
+  Covered button, Hidden ancestor button, Removable button), 934220f "Add
+  click tests" (tests/test_actions.py, cases A1 to A6; A5 and A6 call the
+  private _click_handle on a held handle; TEST_TIMEOUT_MS = 1_000) and
+  19e6b7a "Add click action" (src/typed_browse/actions.py: strict pydantic
+  ActionResult, DEFAULT_ACTION_TIMEOUT_MS = 10_000, click, _click_handle);
+  3 files, 211 insertions, 0 deletions; 95 tests pass and ruff check .
+  --no-cache is clean at 934ebf0; Playwright 1.63.0, Chromium 153.0.8010.12,
+  Python 3.14.10. Inferred: 95 is the 89 tests of the read-only work plus the
+  six new cases.
+- Order of work: tests first, then the implementation, one commit per file.
+  The ACT-6 plan was rejected by the owner; the reasons are in
+  docs/decisions.md 2026-12-10 and this entry does not repeat them.
+- Corrections to the 2026-12-08 (continued) entry, stated as corrections.
+  That entry says the fixes of commits 7cc6e1c and 9106abc are "not yet on
+  main", that origin/readonly-input still needs an approval to delete, and
+  that its Next line is to push the branch and open a PR. Verified by the
+  owner's terminal, per STATUS: PR #50 is merged, and readonly-docs-fix,
+  readonly-input (local and remote) and origin/actions-spec-3 are deleted.
+  Verified by the owner's terminal: the PR #50 merge commit is 7baabf9, with
+  the subject "Merge pull request #50 from kachray/readonly-docs-fix".
+- Documentation pass in progress on branch click-docs from 934ebf0:
+  docs/actions-spec.md and docs/decisions.md are edited and not committed;
+  docs/progress.md (this entry), CLAUDE.md and README.md are still to do. No
+  commit hash is named here, because git log shows none for this branch.
+- Measured facts and hazards are recorded in docs/actions-spec.md section 9
+  (Playwright 1.63.0, Chromium 153.0.8010.12, Python 3.14.10, local file
+  pages). This entry points to them and does not copy them.
+- Still not built (Verified per STATUS): act, set_checked, fill, the stale
+  check, bad_index, the type and disabled checks, policy, the verifier,
+  replay, a fake Jev, any Jev or Groq code.
+- Open: click-action (local and origin) is merged and deleting it needs owner
+  approval (Unknown, not answered); README line 3 still describes the verifier
+  in the present tense although no verifier exists (Inferred); the open items
+  of the earlier entries that this entry does not mention carry unchanged.
+- Next: CLAUDE.md status (keep it at or under 200 lines), then README.md
+  status, then stage one commit per file, one PR, merge with Create a merge
+  commit; then slices (b) checkbox rules, (c) fill, (d) stale page, (e) not
+  actionable, each on its own branch and fixture, tests first. The
+  hidden-ancestor fix and fixture are a hard prerequisite before any
+  real-website run.
