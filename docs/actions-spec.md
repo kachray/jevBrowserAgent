@@ -3,8 +3,8 @@
 This document specifies browser actions for TypedBrowse. It is separate from
 `docs/snapshot-spec-milestone1.md`, which stays the source of record for the
 snapshot. All twelve sections are written. The `read_controls` refactor of
-section 4 and the `observe()` read-only change are built; no browser action is
-implemented. **Read from the code (2026-12-08)**
+section 4, the `observe()` read-only change and the click action (slice a) are
+built. **Read from the code (2026-12-10)**
 
 **Labels used throughout:** every statement below is marked **Owner decision
 (2026-12-05)**, **Owner decision (2026-12-06)**, **Proposed (needs owner
@@ -26,6 +26,12 @@ read-only change are implemented. **Read from the code (2026-12-08)**
 The only code under `src/typed_browse/` today is the snapshot model, the
 fingerprint, the text normalizer and `observe()`, and every other module under
 it is an empty package file. **Read from the code (2026-12-05)**
+
+As of 2026-12-10, `src/typed_browse/actions.py` exists and holds the click
+action of slice (a), built in PR #51. The three statements above were true on
+their dates and are now partly out of date: the module is no longer empty, and
+`click` is implemented. `act`, `set_checked` and `fill` are not built.
+**Read from the code (2026-12-10)**
 
 The first slices are `click` on a link, a button and a checkbox, and `fill`
 on a text input. `select`, `scroll` and `wait` are not in the first slices.
@@ -57,12 +63,24 @@ one wanted boolean. `fill` carries the text. **Owner decision (2026-12-06)**
 `act` is a plain function that never retries. The exact signature shape is left
 to the implementation plan. **Owner decision (2026-12-06)**
 
+Status (2026-12-10): slice (a) exposes
+`click(page, fingerprint, index, timeout_ms=DEFAULT_ACTION_TIMEOUT_MS)` and a
+private `_click_handle(handle, timeout_ms)`. `click` accepts `fingerprint` and
+does not use it yet; the comparison belongs to slice (d). `act` is not built.
+**Read from the code (2026-12-10)**
+
+The public name is `click`, and `act` comes later as the dispatcher. Slice (a)
+is strict: a fresh read, then `handles[index]`, then the click, then error
+mapping. The fingerprint comparison, `bad_index`, the type and disabled checks
+and a failing fresh read belong to slices (d) and (e). **Owner decision
+(2026-12-10)**
+
 ## 3. ActionResult
 
 `ActionResult` is a typed result with the statuses `done`, `stale`,
 `not_actionable`, `bad_index`, `blocked` and `error`, in
-`src/typed_browse/actions.py`. That module does not exist yet. **Read from the
-code (2026-12-05)** `act` is never retried. **Owner decision (2026-12-05)**
+`src/typed_browse/actions.py`. That module now exists. **Read from the code
+(2026-12-10)** `act` is never retried. **Owner decision (2026-12-05)**
 
 Ruling: the policy layer wraps `act` and is the only producer of `blocked`.
 The executor never returns `blocked`. The status exists in the type so the
@@ -85,6 +103,13 @@ Per status, what it means and which layer produces it. **Owner decision
 The result is the status plus a short reason string, and nothing else for the
 first slices. The field set is revisited when the loop's use of results is
 designed. **Owner decision (2026-12-06)**
+
+Status (2026-12-10): `ActionResult` is a strict pydantic model. `status` is a
+`Literal` of exactly the six values above, `reason` is a `str`, and the model
+sets `extra="forbid"` and `strict=True`. The type holds all six values, but per
+the ruling above `click` never returns `blocked`. Slice (a) does not return
+`not_actionable` or `bad_index` either; those wait for slices (d) and (e).
+**Read from the code (2026-12-10)**
 
 ## 4. The shared read
 
@@ -386,9 +411,9 @@ code (2026-12-05)**
 
 As of 2026-12-08, `observe()` also reads the read-only state of an input in its
 page script, so a read-only text input is reported as `text_input_allowed`
-false with `actionable` still true. The report is built; `fill` is not, because
-`src/typed_browse/actions.py` does not exist. **Read from the code
-(2026-12-08)**
+false with `actionable` still true. The report is built; `fill` is not built
+(slice (c)), and `src/typed_browse/actions.py` now exists with `click` only.
+**Read from the code (2026-12-10)**
 
 A read-only text input will be reported as `text_input_allowed` false, so `fill`
 on it returns `not_actionable` with no timeout. It is its own branch, after the
@@ -469,6 +494,30 @@ not allowed. **Read from the code (2026-12-08)**
 The action timeout is a configuration value. No default is named in this spec.
 Its value is chosen in the plan for the first implementation slice, and tests
 use a short value. **Owner decision (2026-12-06)**
+
+The default is now named, and this paragraph supersedes the sentence above that
+says none is named; that sentence was true on 2026-12-06 and stays as history.
+The production default is `DEFAULT_ACTION_TIMEOUT_MS = 10_000` milliseconds, a
+module constant in `src/typed_browse/actions.py`, passed as the parameter
+`timeout_ms`. Tests pass their own value: 1,000 ms in `tests/test_actions.py`.
+**Owner decision (2026-12-10)**
+
+**Measured (2026-12-10)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
+3.14.10, local file pages: Playwright's `TimeoutError` is a subclass of its
+`Error` (the MRO was printed and `issubclass` returned True). A1 to A6 pass. A5
+and A6 returned `stale` through the match on the text `Element is not attached
+to the DOM`. Disposing the handles after the submit click (A2) and after the
+reload (A6) raised nothing in those runs. A3 and A4 each returned `error` with
+a 1,000 ms timeout and took 1.16 s and 1.18 s in one run.
+
+As of 2026-12-10, `click` does not guard its input: it accepts `fingerprint`
+and does not use it; an out-of-range index raises `IndexError`; a negative
+index picks from the end; a failing fresh read propagates uncaught; and the
+hidden-ancestor control is still indexed, so A4 costs a full timeout. The
+`click` docstring states the first four of these and defers the
+fingerprint comparison to slice (d). **Read from the code (2026-12-10)**
+
+Whether a timed-out click took effect is recorded by no run. **Unknown**
 
 ## 10. Playwright probe plan
 
@@ -563,12 +612,20 @@ otherwise. **Owner decision (2026-12-06)**
 
 Fixtures. **Proposed (needs owner decision)**
 - Committed under `tests/fixtures/`: `basic_page.html`,
-  `disabled_submit_page.html`, `hidden_input_case.html` and
-  `input_edge_cases.html`. These are the only committed fixtures.
+  `disabled_submit_page.html`, `hidden_input_case.html`,
+  `input_edge_cases.html` and `readonly_input_page.html`. **Read from the code
+  (2026-12-10)**
+- `click_effects_page.html` is committed under `tests/fixtures/`, in the slice
+  that needs it. New fixtures are committed in the slice that needs them.
+  **Owner decision (2026-12-10)**
 - New, to be written in the slice that needs it and not committed: a probe page
   carrying the covered control, the read-only input, the removable button, the
   checkboxes with click counters, the local submit form and the hidden ancestor.
   Cases below that use it say so.
+  As of 2026-12-10, its "not committed" is superseded by the decision above, and
+  the covered control, the removable button, the local submit form and the
+  hidden ancestor are in the committed `click_effects_page.html`. **Read from
+  the code (2026-12-10)**
 - Prerequisite, already decided in section 4: a hidden-ancestor fixture and its
   fix are a hard prerequisite before any real-website run, and when the fix
   lands in the shared code, `observe()` and `act` get it together. **Owner
@@ -603,6 +660,14 @@ Slice (a), click effects. **Owner decision (2026-12-06)**
   per section 5's decision for a detached node. This case also pins the
   `Element is not attached to the DOM` message that section 9 matches. Rests on
   the measured paragraph in section 5.
+
+Status (2026-12-10): slice (a) is built in PR #51, with its tests in
+`tests/test_actions.py`. The fixtures that cases A2 to A6 call new are all in
+one committed file, `tests/fixtures/click_effects_page.html`. A1 to A4 call
+`click`. A5 and A6 call the private `_click_handle(handle, timeout_ms)` on a
+held handle, not `click`, although the cases above say `click`. They do not
+cover the public path, and a refactor of that seam breaks them.
+**Read from the code (2026-12-10)**
 
 Slice (b), checkbox rules. **Owner decision (2026-12-06)**
 - B1. Fixture: new, written in this slice, a box that starts unchecked with a
