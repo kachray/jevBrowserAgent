@@ -1,4 +1,4 @@
-"""Browser actions: the typed ActionResult and the click effect (slice a)."""
+"""Browser actions: ActionResult, click (slice a) and set_checked (slice b)."""
 
 from __future__ import annotations
 
@@ -60,3 +60,54 @@ def _click_handle(handle: ElementHandle, timeout_ms: float) -> ActionResult:
             return ActionResult(status="stale", reason="the element is not attached")
         return ActionResult(status="error", reason="the click failed")
     return ActionResult(status="done", reason="the click was dispatched")
+
+
+_NOT_TAKEN_REASON = "the change was attempted and did not take"
+
+
+def set_checked(
+    page: PlaywrightPage,
+    fingerprint: str,
+    index: int,
+    wanted: bool | None = None,
+    timeout_ms: float = DEFAULT_ACTION_TIMEOUT_MS,
+) -> ActionResult:
+    """Set the observed checkbox at index to wanted, on a fresh read of page.
+
+    `fingerprint` is accepted per section 2 and is not compared until slice
+    (d), and the control type is not checked until slice (e). A missing or
+    non-boolean wanted returns error before the page is read, an int included;
+    an out-of-range index raises IndexError, a negative index picks from the
+    end, and a failing fresh read propagates uncaught, as in click. Unlike
+    click, a failure of the is_checked reads inside the handle step is mapped
+    to an error result and does not propagate.
+    """
+    if not isinstance(wanted, bool):
+        return ActionResult(status="error", reason="a wanted state is required")
+    _, handles = read_controls(page)
+    try:
+        return _set_checked_handle(handles[index], wanted, timeout_ms)
+    finally:
+        for handle in reversed(handles):
+            handle.dispose()
+
+
+def _set_checked_handle(
+    handle: ElementHandle, wanted: bool, timeout_ms: float
+) -> ActionResult:
+    """Set one live checkbox handle and map a failure to a typed status."""
+    try:
+        if handle.is_checked() == wanted:
+            return ActionResult(status="done", reason="the box was already set")
+        handle.set_checked(wanted, timeout=timeout_ms)
+        if handle.is_checked() != wanted:
+            return ActionResult(status="error", reason=_NOT_TAKEN_REASON)
+    except PlaywrightTimeoutError:
+        return ActionResult(status="error", reason="the change timed out")
+    except PlaywrightError as exc:
+        if "Element is not attached to the DOM" in str(exc):
+            return ActionResult(status="stale", reason="the element is not attached")
+        if "did not change its state" in str(exc):
+            return ActionResult(status="error", reason=_NOT_TAKEN_REASON)
+        return ActionResult(status="error", reason="the change failed")
+    return ActionResult(status="done", reason="the box was set")
