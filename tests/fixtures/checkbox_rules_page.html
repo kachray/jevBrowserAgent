@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Checkbox rules</title>
+</head>
+<body>
+<h1>Checkbox rules</h1>
+<!-- unchecked box with a click counter -->
+<label for="newsletter">Newsletter</label>
+<input id="newsletter" type="checkbox">
+<p>Newsletter clicks: <span id="newsletter-count">0</span></p>
+<!-- checked box with a click counter -->
+<label for="terms">Terms</label>
+<input id="terms" type="checkbox" checked>
+<p>Terms clicks: <span id="terms-count">0</span></p>
+<!-- box whose click handler prevents the change -->
+<label for="locked">Locked</label>
+<input id="locked" type="checkbox">
+<p>Locked clicks: <span id="locked-count">0</span></p>
+<script>
+for (const name of ['newsletter', 'terms', 'locked']) {
+  const count = document.getElementById(name + '-count');
+  document.getElementById(name).addEventListener('click', () => {
+    count.textContent = String(Number(count.textContent) + 1);
+  });
+}
+document.getElementById('locked').addEventListener('click', (event) => {
+  event.preventDefault();
+});
+</script>
+</body>
+</html>
