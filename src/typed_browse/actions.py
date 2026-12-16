@@ -79,8 +79,9 @@ def set_checked(
     non-boolean wanted returns error before the page is read, an int included;
     an out-of-range index raises IndexError, a negative index picks from the
     end, and a failing fresh read propagates uncaught, as in click. Unlike
-    click, a failure of the is_checked reads inside the handle step is mapped
-    to an error result and does not propagate.
+    click, a failure of an is_checked read inside the handle step is mapped to
+    a typed result by the same handlers as the change itself and does not
+    propagate.
     """
     if not isinstance(wanted, bool):
         return ActionResult(status="error", reason="a wanted state is required")
