@@ -16,6 +16,11 @@ marks a behaviour observed by running a probe or a test on local fixtures, with
 the owner's terminal output as the evidence; it holds only for the Playwright
 and Chromium versions recorded with it.
 
+As of 2026-12-18, the `fill` action (slice c) is also built, in
+`src/typed_browse/actions.py`. The sentence above that names only slices (a)
+and (b) was true on 2026-12-16 and stays as history. **Read from the code
+(2026-12-18)**
+
 ## 1. Scope
 
 Browser actions are not built. **Owner decision (2026-12-05)**
@@ -445,6 +450,25 @@ editable`, and the value afterwards still read `read only`. The log was captured
 only up to the first twelve lines of the message. This holds only for those
 versions, on local file pages.
 
+As of 2026-12-18, `fill` and its private helper `_fill_handle` are built in
+slice (c) in `src/typed_browse/actions.py`. The action covers only what
+`set_checked` does today: input validation, a fresh `read_controls`, and
+string-keyed error mapping. A missing or non-string text returns `error`
+before the page is read; an empty string is a valid text and clears the
+field. The reason for non-string text is the inline literal "a text value
+is required"; it is current behaviour, not an owner decision. Every reason
+is a fixed string literal, so the reason never contains the text. `fill`
+does not read the value back, per the decision above. The earlier
+statements above that `fill` is not built were true on their dates and are
+now out of date. **Read from the code (2026-12-18)**
+
+As of 2026-12-18, three fill behaviours are **Unknown**: `fill` on a
+detached node, where the `stale` branch copies the `click` message check on
+the assumption that the same Playwright message applies; `fill` on a
+non-text control; and the executor's outcome on a read-only input, where the
+measured paragraph above recorded a raw call that bypasses the read-field
+check. **Unknown**
+
 ## 9. Error mapping
 
 Which failures map to `stale` and which to `error`. **Owner decision
@@ -788,6 +812,66 @@ Slice (c), fill. **Owner decision (2026-12-06)**
   text appear. No Measured paragraph; rests on sections 6 and 8, Owner decision
   (2026-12-06).
 
+Status (2026-12-18): slice (c) is built. `fill` and its private helper
+`_fill_handle` are in `src/typed_browse/actions.py` (`caa7698`), and the
+tests are in `tests/test_fill.py` (`09ae545`). **Read from the code
+(2026-12-18)**
+
+What the tests assert. C1 fills the `City` field of `basic_page.html` with
+"Porto" and asserts status `done`, that the field reads "Porto", and that
+"Porto" is not in the reason. C2 fills the same field with an empty string
+and asserts status `done` and that the field reads empty. C5 calls `fill`
+with the text omitted, so the default `None`, and asserts status `error` and
+that the field still reads "Lisbon". C5 asserts neither the reason text nor
+a call count. The value assertions read the page from the test side; `fill`
+does not read the value back, per section 8. C1 is the only test that
+asserts the reason lacks the text, and it does so on the `done` path. For
+C8, the fill half is asserted only as far as C1 goes; no test asserts an
+`error` reason lacks the text, no test runs C8's two calls in sequence, and
+no test covers the click half, C3, C4, C6 or C7. **Read from the code
+(2026-12-18)**
+
+Pointer (2026-12-18): the statement above that no test covers C7 is
+superseded by the correction beneath the C7 paragraph below. That is the
+only change to what this paragraph says.
+
+C3 and C4 are moved to slice (e) by **Owner decision (2026-12-18)**, like
+B5, because both need the `not_actionable` checks that slice (e) adds and
+slice (c) does not carry. C6 and the click half of C8 are moved to the
+slice that builds `act` by **Owner decision (2026-12-18)**, because `click`
+takes no text parameter.
+
+C7 is not moved and not built; its slice is pending an owner decision.
+**Unknown (2026-12-18)** As of 2026-12-18, a direct `fill` call with a
+boolean returns `error`, because `isinstance(True, str)` is false, but no
+test covers it. **Read from the code (2026-12-18)**
+
+Correction (2026-12-18): C7 is built as the test
+`test_c7_bool_text_is_an_error` in `tests/test_fill.py`, in slice (c); the
+**Owner decision (2026-12-18)** in `docs/decisions.md`, 2026-12-18 entry,
+item 2, settled it. The test is commit `d5e2148` "Add fill boolean test" on
+local branch `fill-code`, over `caa7698`; nothing is pushed, and it is not on
+`fill-action` or `main`. It passes on arrival: 104 passed and
+`ruff check . --no-cache` clean, with `actions.py` unchanged, so passing on
+arrival is now **Verified (2026-12-18)**. It asserts status `error` and that
+the `City` field still reads "Lisbon", mirroring C5. It asserts no reason
+text and no call count, so the "error with a reason" wording for C7 above is
+asserted only as far as the status. **Verified (2026-12-18)**
+
+Pointer (2026-12-18): PR #55 is merged to `main` as `2c53eb2`. The three
+statements in the Correction above about the branch location of C7 (that it was
+commit `d5e2148` on local branch `fill-code` over `caa7698`, that nothing was
+pushed, and that it was not on `main`) are superseded. C7 is now on `main`.
+
+As of 2026-12-18, the C3 fixture wording is corrected:
+`readonly_input_page.html` is already committed under `tests/fixtures/`, so
+C3 needs no new fixture. The fixtures list above holds the count and the
+directory is the list; this paragraph does not enumerate it. **Read from the
+code (2026-12-18)**
+
+No probe or test measured `fill` on a detached node, `fill` on a non-text
+control, or the executor's outcome on a read-only input. **Unknown**
+
 Slice (d), stale page. **Owner decision (2026-12-06)**
 - D1. Fixture `basic_page.html`. Setup: a fingerprint that differs from the live
   page. Call: any action. Expected: `stale`, with nothing acted on. No Measured
@@ -827,6 +911,12 @@ Slice (e), not actionable and blocked. **Owner decision (2026-12-06)**
   quoted from that section. Moved here from slice (b) by **Owner decision
   (2026-12-14)**, because the case needs the type check that slice (e) adds and
   slice (b) does not carry.
+
+- C3 and C4, from slice (c). Moved here from slice (c) by **Owner decision
+  (2026-12-18)**, like B5, because both need the `not_actionable` checks
+  that slice (e) adds and slice (c) does not carry. C3 uses the committed
+  `readonly_input_page.html`; C4 uses `disabled_submit_page.html`. **Read
+  from the code (2026-12-18)**
 
 No executor case expects `blocked`: section 3 decides that the policy wrapper
 is its only producer. **Owner decision (2026-12-06)**

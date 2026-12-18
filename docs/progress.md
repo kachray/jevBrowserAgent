@@ -470,3 +470,63 @@
   merged at 2b7160a on 2026-12-11, parents 934ebf0 and 45a3848, with commits
   5f31137, a710478, c59379c, 942d628 and 45a3848.
   Verified by the owner's terminal (git log).
+
+## 2026-12-18 - slice (c), fill
+- Slice (c), fill, is built and not merged. Verified by the owner's terminal:
+  on branch fill-action over 9695ef5, the commits are 09ae545 "Add fill
+  tests", caa7698 "Add fill action", dae66c6 "Record fill in actions spec",
+  da1cfc2 "Update CLAUDE.md for fill" and f229702 "Update README for fill";
+  103 tests pass and ruff check . --no-cache is clean on the code of caa7698;
+  nothing is pushed.
+- fill and its private helper _fill_handle are in
+  src/typed_browse/actions.py, scoped to what set_checked does today:
+  input validation, a fresh read_controls, and string-keyed error
+  mapping. A missing or non-string text returns error before the page is
+  read. Every reason is a fixed string literal, so the reason never
+  contains the text. fill does not read the value back, a deliberate
+  choice recorded in docs/actions-spec.md section 8. The reason for
+  non-string text, "a text value is required", is current behaviour, not
+  an owner decision. Read from the code (2026-12-18)
+- tests/test_fill.py holds C1, C2 and C5 only. C1 fills the City field of
+  basic_page.html with "Porto" and asserts status done, that the field
+  reads "Porto", and that "Porto" is not in the reason. C2 fills the same
+  field with an empty string and asserts status done and that the field
+  reads empty. C5 omits the text, so the default None, and asserts status
+  error and that the field still reads "Lisbon". C5 asserts neither the
+  reason text nor a call count. Read from the code (2026-12-18)
+- Moved by Owner decision (2026-12-18): C3 and C4 to slice (e), because
+  both need the not_actionable checks that slice (e) adds; C6 and the
+  click half of C8 to the slice that builds act, because click takes no
+  text parameter. C7 is not moved and not built; its slice is pending an
+  owner decision. Unknown (2026-12-18)
+- Documentation updated so far for this slice: docs/actions-spec.md (dae66c6),
+  CLAUDE.md (da1cfc2) and README.md (f229702). Verified by the owner's
+  terminal
+- Not covered, and stated as unmeasured: fill on a detached node, where
+  the stale branch copies the click message check on the assumption
+  that the same Playwright message applies; fill on a non-text control;
+  and the executor's outcome on a read-only input. C1 is the only test that
+  asserts a reason lacks the text, and it does so on the done path.
+  Unknown (2026-12-18)
+- Still not built: act, stale-page detection, the stale, bad_index, type
+  and disabled checks, policy, the verifier, replay, a fake Jev, any Jev or
+  Groq code.
+- Next: slices (d) stale page and (e) not actionable, as in STATUS. The
+  hidden-ancestor fix and fixture are a hard prerequisite before any
+  real-website run.
+- The open items of the earlier entries that this entry does not mention
+  carry unchanged.
+- Correction (2026-12-18) to the slice (c) entry above, stated as a
+  correction. Five statements in it are out of date. Line 475, "built and
+  not merged": the code is merged as PR #55 at 2c53eb2, a merge commit with
+  parents 9695ef5 and d5e2148. Lines 476-478, which list the code commits
+  under fill-action: the code commits 09ae545, caa7698 and d5e2148 are on
+  fill-code, merged and pushed, not deleted (deleting it needs owner
+  approval), and fill-action holds docs commits only. Lines 479-480, "103
+  tests pass" and "nothing is pushed": 103 was true of the code of caa7698
+  alone; 104 tests pass and ruff check . --no-cache is clean on main at
+  2c53eb2. Line 490, "C1, C2 and C5 only": tests/test_fill.py also holds
+  C7. Line 500, "C7 is not moved and not built": C7 is built as a tests-only
+  step, test_c7_bool_text_is_an_error, which asserts status error and that
+  the field still reads "Lisbon", and asserts no reason text. Verified by
+  the owner's terminal, per STATUS.

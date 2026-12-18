@@ -1,7 +1,7 @@
 # CLAUDE.md — TypedBrowse
 
-Status as of 2026-12-18, code as of main at 1729a1f, the merge of PR #53.
-Application code last changed in 8fdc548, Fix set_checked docstring. The
+Status as of 2026-12-18, code as of commit d5e2148.
+Application code last changed in caa7698, Add fill action. The
 code is src/typed_browse/browser/fingerprint.py with compute_fingerprint,
 src/typed_browse/browser/text.py with normalize_whitespace and
 src/typed_browse/browser/observe.py with read_controls(), which returns the
@@ -12,26 +12,26 @@ hidden elements dropped, disabled controls reported, read-only text inputs
 reported as not allowed, and submit inputs indexed.
 It also holds src/typed_browse/snapshot.py with the Page, Control and Snapshot
 pydantic models at the package top level rather than under browser/.
-src/typed_browse/actions.py holds strict pydantic ActionResult, public
-click and set_checked, private _click_handle and _set_checked_handle, constant
-DEFAULT_ACTION_TIMEOUT_MS, private _NOT_TAKEN_REASON. a3f78b9 added set_checked
+src/typed_browse/actions.py holds strict pydantic ActionResult, public click,
+set_checked, fill, private _click_handle, _set_checked_handle, _fill_handle and
+_NOT_TAKEN_REASON, constant DEFAULT_ACTION_TIMEOUT_MS. a3f78b9 added set_checked
 Tests in tests/: test_fingerprint.py, test_snapshot.py, test_text.py,
 test_observe.py, test_browser_smoke.py, test_read_controls.py, test_actions.py
-(A1 to A6), test_set_checked.py (B1 to B4, B6), 100 passing. Seven HTML fixtures
-in tests/fixtures/, click_effects_page.html and checkbox_rules_page.html
-new. Snapshot spec docs/snapshot-spec-milestone1.md complete
-through section 8.5. Fingerprint asserted in tests/test_observe.py through
-observe() on basic_page.html (B8, B9, B10), disabled_submit_page.html (D5,
-D6), input_edge_cases.html (I8); every case in that spec asserted. Not built:
-act, fill, stale-page detection, the stale, bad_index, type and disabled checks,
-policy, verifier, replay, any Jev or Groq code. click and set_checked accept
-a fingerprint, unused yet; deferred hazards in docs/actions-spec.md section 9.
+(A1 to A6), test_set_checked.py (B1 to B4, B6), test_fill.py (C1, C2, C5, C7),
+104 passing. Seven HTML fixtures in tests/fixtures/, click_effects_page.html and
+checkbox_rules_page.html new. Snapshot spec docs/snapshot-spec-milestone1.md
+complete through section 8.5. Fingerprint asserted in tests/test_observe.py
+through observe() on basic_page.html (B8, B9, B10), disabled_submit_page.html
+(D5, D6), input_edge_cases.html (I8); every case in that spec asserted. Not
+built: act, stale-page detection, the stale, bad_index, type and disabled
+checks, policy, verifier, replay, any Jev or Groq code. click, set_checked and
+fill take a fingerprint, unused yet; hazards in docs/actions-spec.md section 9.
 docs/actions-spec.md on main has sections 1 to 12, owner decisions 2026-12-05,
-2026-12-06, 2026-12-10, 2026-12-14, each labelled with its date. Decisions are
-logged in docs/decisions.md and progress in docs/progress.md. observe() still
-has unpinned gaps (hidden ancestors, zero-size elements, fieldset and
-aria-disabled), recorded in docs/decisions.md. Paths below reflect the actual
-repository where noted as Verified; everything else is still
+2026-12-06, 2026-12-10, 2026-12-14, 2026-12-18, each labelled with its date.
+Decisions are logged in docs/decisions.md and progress in docs/progress.md.
+observe() still has unpinned gaps (hidden ancestors, zero-size elements,
+fieldset and aria-disabled), recorded in docs/decisions.md. Paths below reflect
+the actual repository where noted as Verified; everything else is still
 PROPOSED until implemented and inspected. Full context: `typedbrowse-development-context.md`
 (still at repo root, not yet moved to `docs/development-context.md` — pending owner
 approval). Open it when a task needs it; do not paste or import it here.
