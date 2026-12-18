@@ -590,3 +590,56 @@
   stale-code; src/typed_browse/actions.py and tests/test_stale.py for the
   code and test reads.
 - Status: written on branch stale-docs, not pushed, not merged.
+
+## 2026-12-19 - docs PRs #58 to #61, state lines removed
+- Four docs PRs are merged to main, each a merge commit. Verified by the
+  owner's terminal, from git log after each pull. PR #58, e682100: the
+  stale-docs commits a65e6a9 and 92ddf8b, changing docs/decisions.md and
+  docs/progress.md. PR #59, 176508c: spec-cleanup, commits 062da05 and
+  c3507aa, changing docs/actions-spec.md only. PR #60, 016d6b3:
+  claude-md-state, commits c21c163 and 161860c, changing CLAUDE.md only.
+  PR #61, 41e82a4: readme-status, commit 019a9b9, changing README.md only.
+- main is 41e82a4, equal to origin/main. 108 tests pass and ruff check .
+  --no-cache is clean on main, both run after the PR #61 pull. Verified by
+  the owner's terminal.
+- docs/actions-spec.md went from 958 to 908 lines. PR #59 removed the state
+  lines named in the 2026-12-19 decisions entry, the two paragraphs that
+  stated the module was empty or that only the snapshot code existed, and
+  the superseded Pointer paragraphs, and added a paragraph to section 9
+  naming both stale reasons. The reason "the page changed since it was
+  observed" is _STALE_REASON at src/typed_browse/actions.py line 31,
+  returned at line 40, for a fingerprint that differs. The reason "the
+  element is not attached" is returned at lines 75, 128 and 175, one per
+  action, behind the match on "Element is not attached to the DOM", for a
+  detached node. Verified by the owner's terminal (Select-String).
+- CLAUDE.md went from 199 to 174 lines. PR #60 removed the state block
+  (status date, code layout, test list, "104 passing", "Not built") and the
+  "(100 pass, verified at 1729a1f)" parenthetical, and added a pointer: state
+  lives in docs/progress.md and STATUS. README.md went from 30 to 27 lines.
+  PR #61 replaced its Status text, including "104 tests pass" and "Not
+  built: ... stale-page detection ...", with a pointer to docs/progress.md.
+- Corrections (2026-12-19) to the slice (d) entry above, stated as
+  corrections. Four statements in it are out of date. "was not re-run on
+  main": ruff check . --no-cache is clean on main, Verified. "Status:
+  written on branch stale-docs, not pushed, not merged": it is merged as PR
+  #58. "Next: the spec-cleanup PR": done, PR #59. "README.md is not edited
+  here": README.md is edited by PR #61. The Unknown list in that entry
+  stands.
+- Process: six more applies landed before their plans were reviewed, thirteen
+  in all counting the seven above, each after a prompt marked plan only: two
+  on docs/actions-spec.md, two on CLAUDE.md, one on README.md, and one
+  on docs/progress.md. The cause is Unknown. Separately, commit 062da05
+  was made on local main instead of a branch, because the branch had not been
+  created. Nothing was pushed; it was moved with git switch -c spec-cleanup
+  and git branch -f main origin/main. Verified by the owner's terminal.
+- Carried: fill-code, fill-action, stale-code, stale-docs, spec-cleanup,
+  claude-md-state and readme-status are merged and pushed, none deleted;
+  deleting needs owner approval, not given. docs/actions-spec.md lines 3-7
+  and 19-22 name only slices (a) to (c) and omit slice (d). Whether
+  `uv run pytest -q` in CLAUDE.md works is Unknown; STATUS says tests run
+  from .venv. The README omits the browser install; the command is Unknown.
+- Next: slice (e), plan first, once the owner lifts the coding stop; the
+  hidden-ancestor fix before any real-website run.
+- Source of record: git log from the owner's terminal after each pull; the
+  owner's terminal for the 108 tests and the ruff run on main;
+  src/typed_browse/actions.py for the reason strings.
