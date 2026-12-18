@@ -752,3 +752,38 @@
 - Source of record: git log for the commit hashes; the 2026-12-18 STATUS for
   PR #55 and the 104 count; the owner's terminal for the 958 lines.
 - Status: written on branch fill-action, not pushed, not merged.
+
+## 2026-12-19
+- Documentation shape: one owner decision, one scope note, one open question,
+  one record and one code read. No earlier entry is edited; the correction to
+  item 6 of the 2026-12-18 entry is stated in item 1 here.
+  1. Owner decision (2026-12-19): docs/actions-spec.md keeps contract claims
+     only. State, meaning what is built, the test counts and the merge
+     status, lives in docs/progress.md and STATUS. This closes item 6 of the
+     2026-12-18 entry, the open question about the append-only shape. Stated
+     as a correction naming item 6, not as an edit to item 6.
+  2. Scope note, Owner decision (2026-12-19): this decision is not yet
+     applied to existing spec text. Existing state lines stay as dated
+     history until a separate spec-cleanup PR. The known ones are Read from
+     the code (2026-12-19): lines 26, 38, 42, 80, 125, 438, 462, 788, 844
+     and 854 of docs/actions-spec.md. Line 125, "the stale check of slice
+     (d) is not built", is now false.
+  3. Open question, not a decision: should CLAUDE.md shed its state lines,
+     or keep them and accept the churn? Read from the code (2026-12-19):
+     CLAUDE.md is 199 of its 200 lines and line 21 says 104 tests; README.md
+     line 13 also says 104 tests, while main has 108, per item 4. The owner
+     has not decided. Neither file is edited by this work.
+  4. Record, Verified by the owner's terminal: PR #57 merged to main as
+     975c3a5, a merge commit; a6f5f06 "Add stale check to click, fill and
+     set_checked" and 1cff575 sit beneath it in git log. 108 tests pass on
+     main. Branch stale-code is merged and pushed and is not deleted;
+     deleting it, fill-code and fill-action needs the owner's approval, not
+     given.
+  5. Read from the code (2026-12-19): the stale reason is the literal "the
+     page changed since it was observed", held in _STALE_REASON in
+     src/typed_browse/actions.py. It is current behaviour, not an owner
+     decision.
+- Source of record: git log for the PR #57 merge commit and its parents; the
+  STATUS for PR #57 and the 108 count; docs/actions-spec.md for the listed
+  lines; src/typed_browse/actions.py for _STALE_REASON.
+- Status: documentation changed on the branch, not pushed, not merged.
