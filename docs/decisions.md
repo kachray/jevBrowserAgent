@@ -644,3 +644,39 @@
   (Verified by the owner's terminal, per STATUS). The click-docs commits do
   not exist yet.
 - Status: documentation changed on the branch, not committed or merged.
+
+## 2026-12-17
+- Checkbox rules, slice (b): owner decisions, the merged code, and one
+  correction to the 2026-12-10 entry.
+  1. Owner decision (2026-12-14): case B5 moves from slice (b) to slice (e),
+     because it needs the type check that slice (e) adds. Recorded in
+     docs/actions-spec.md section 11, under slice (e).
+  2. Owner decision (2026-12-16): the code PR goes first, and docs go on a
+     separate branch cut from main. This entry is on branch checkbox-docs,
+     cut from main at 1729a1f.
+  3. Slice (b) is built and merged in PR #53, merge commit 1729a1f, parents
+     2b7160a and 8fdc548. Its commits are 1b5f702 (checkbox fixture),
+     0ad3668 (checkbox tests), a3f78b9 (set_checked action) and 8fdc548
+     (docstring fix). Verified by the owner's terminal (git log).
+  4. _NOT_TAKEN_REASON, the string "the change was attempted and did not
+     take", is returned by set_checked on two paths: the message-match path,
+     where a Playwright error contains the text "did not change its state",
+     and the end-state guard path, where the end-state re-read still differs
+     from the wanted state after handle.set_checked returned without
+     raising. Read from the code (2026-12-16). Which path B4 takes in a
+     test run, and whether any test reaches the end-state guard, is Unknown
+     (2026-12-16).
+- Correction to the 2026-12-10 entry, stated as a correction and not a
+  rewrite. Three statements there say the click-docs work was not committed
+  or merged: lines 631 to 632, "The commits are not made yet, so no commit
+  hash is named here."; lines 644 to 645, "The click-docs commits do not
+  exist yet."; and line 646, "Status: documentation changed on the branch,
+  not committed or merged." All three are out of date. git log shows branch
+  click-docs merged as PR #52 at 2b7160a, parents 934ebf0 and 45a3848, with
+  commits 5f31137 (actions spec), a710478 (decisions entry), c59379c
+  (progress entry), 942d628 (CLAUDE.md status) and 45a3848 (README status),
+  all dated 2026-12-11. Verified by the owner's terminal (git log).
+- Source of record: docs/actions-spec.md section 11 for the B5 move; git log
+  for PR #52 and PR #53.
+- Status: slice (b) built and merged; this entry was written on branch
+  checkbox-docs.
