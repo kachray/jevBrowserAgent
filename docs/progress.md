@@ -445,3 +445,28 @@
   actionable, each on its own branch and fixture, tests first. The
   hidden-ancestor fix and fixture are a hard prerequisite before any
   real-website run.
+
+## 2026-12-18 - slice (b), checkbox rules
+- Slice (b), checkbox rules, is built and merged. Verified by the owner's
+  terminal, per STATUS: PR #53 merged at 1729a1f as a Create a merge commit,
+  parents 2b7160a and 8fdc548; commits 1b5f702 "Add checkbox fixture",
+  0ad3668 "Add checkbox tests", a3f78b9 "Add set_checked action" and 8fdc548
+  "Fix set_checked docstring"; 100 tests pass and ruff check . --no-cache is
+  clean on main at 1729a1f.
+- B5, click on a checkbox, moved from slice (b) to slice (e), Owner decision
+  (2026-12-14), because the case needs the type check that slice (e) adds.
+  Recorded in docs/actions-spec.md section 11, under slice (e), and in
+  docs/decisions.md 2026-12-17.
+- B4, the prevented checkbox, gets _NOT_TAKEN_REASON, the string "the change
+  was attempted and did not take", from two paths: the message-match path,
+  where a Playwright error contains the text "did not change its state", and
+  the end-state guard path, where the end-state re-read still differs after
+  handle.set_checked returned without raising. Read from the code
+  (2026-12-16). Which path B4 takes in a test run, and whether any test
+  reaches the end-state guard, is Unknown (2026-12-16).
+- Correction to the 2026-12-10 entry, stated as a correction. Lines 428 to
+  431 say the click-docs pass is not committed and "No commit hash is named
+  here, because git log shows none for this branch." Out of date: PR #52
+  merged at 2b7160a on 2026-12-11, parents 934ebf0 and 45a3848, with commits
+  5f31137, a710478, c59379c, 942d628 and 45a3848.
+  Verified by the owner's terminal (git log).
