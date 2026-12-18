@@ -159,7 +159,7 @@ Verified in this repository:
 - Install dependencies: `uv sync` (run at T01, per `docs/progress.md`).
 - Lint: `uv run ruff check . --no-cache`. Always pass `--no-cache`: a cached
   ruff pass once hid an import-order error.
-- Tests: `uv run pytest -q` (100 pass, verified at 1729a1f).
+- Tests: `uv run pytest -q`.
 
 Python: `.python-version` pins 3.14, and the venv runs 3.14.10. Ruff treats
 `typed_browse` as first-party (`pyproject.toml`).
