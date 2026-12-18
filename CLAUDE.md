@@ -1,6 +1,6 @@
 # CLAUDE.md — TypedBrowse
 
-Status as of 2026-12-18, code as of commit caa7698.
+Status as of 2026-12-18, code as of commit d5e2148.
 Application code last changed in caa7698, Add fill action. The
 code is src/typed_browse/browser/fingerprint.py with compute_fingerprint,
 src/typed_browse/browser/text.py with normalize_whitespace and
@@ -17,8 +17,8 @@ set_checked, fill, private _click_handle, _set_checked_handle, _fill_handle and
 _NOT_TAKEN_REASON, constant DEFAULT_ACTION_TIMEOUT_MS. a3f78b9 added set_checked
 Tests in tests/: test_fingerprint.py, test_snapshot.py, test_text.py,
 test_observe.py, test_browser_smoke.py, test_read_controls.py, test_actions.py
-(A1 to A6), test_set_checked.py (B1 to B4, B6), test_fill.py (C1, C2, C5), 103
-passing. Seven HTML fixtures in tests/fixtures/, click_effects_page.html and
+(A1 to A6), test_set_checked.py (B1 to B4, B6), test_fill.py (C1, C2, C5, C7),
+104 passing. Seven HTML fixtures in tests/fixtures/, click_effects_page.html and
 checkbox_rules_page.html new. Snapshot spec docs/snapshot-spec-milestone1.md
 complete through section 8.5. Fingerprint asserted in tests/test_observe.py
 through observe() on basic_page.html (B8, B9, B10), disabled_submit_page.html
