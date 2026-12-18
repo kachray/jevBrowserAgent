@@ -74,3 +74,17 @@ def test_c5_missing_text_is_an_error(
     )
     assert result.status == "error"
     assert page.input_value("#city") == "Lisbon"
+
+
+def test_c7_bool_text_is_an_error(
+    page: Page, fixture_url: Callable[[str], str]
+) -> None:
+    """C7: fill with a boolean returns error and leaves the field unchanged."""
+    page.goto(fixture_url(BASIC_PAGE))
+    snapshot = observe(page)
+    index = _index_of(snapshot, "City")
+    result = actions.fill(
+        page, snapshot.fingerprint, index, True, timeout_ms=TEST_TIMEOUT_MS
+    )
+    assert result.status == "error"
+    assert page.input_value("#city") == "Lisbon"
