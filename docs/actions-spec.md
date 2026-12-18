@@ -23,25 +23,6 @@ and (b) was true on 2026-12-16 and stays as history. **Read from the code
 
 ## 1. Scope
 
-Browser actions are not built. **Owner decision (2026-12-05)**
-
-Of this document, only the `read_controls` refactor and the `observe()`
-read-only change are implemented. **Read from the code (2026-12-08)**
-
-The only code under `src/typed_browse/` today is the snapshot model, the
-fingerprint, the text normalizer and `observe()`, and every other module under
-it is an empty package file. **Read from the code (2026-12-05)**
-
-As of 2026-12-10, `src/typed_browse/actions.py` exists and holds the click
-action of slice (a), built in PR #51. The three statements above were true on
-their dates and are now partly out of date: the module is no longer empty, and
-`click` is implemented. `act`, `set_checked` and `fill` are not built.
-**Read from the code (2026-12-10)**
-
-As of 2026-12-16, `set_checked` of slice (b) is also built, in PR #53
-(`1729a1f`). `act` and `fill` are not built. The sentence above that lists
-`set_checked` as not built is out of date. **Read from the code (2026-12-16)**
-
 The first slices are `click` on a link, a button and a checkbox, and `fill`
 on a text input. `select`, `scroll` and `wait` are not in the first slices.
 **Owner decision (2026-12-05)**
@@ -77,8 +58,7 @@ Status (2026-12-16): slice (a) exposes
 private `_click_handle(handle, timeout_ms)`; slice (b) adds
 `set_checked(page, fingerprint, index, wanted=None,
 timeout_ms=DEFAULT_ACTION_TIMEOUT_MS)` and a private `_set_checked_handle`.
-Neither uses `fingerprint` yet; the comparison belongs to slice (d). `act` is
-not built. **Read from the code (2026-12-16)**
+**Read from the code (2026-12-16)**
 
 The public name is `click`, and `act` comes later as the dispatcher. Slice (a)
 is strict: a fresh read, then `handles[index]`, then the click, then error
@@ -119,11 +99,7 @@ Status (2026-12-16): `ActionResult` is a strict pydantic model. `status` is a
 `Literal` of exactly the six values above, `reason` is a `str`, and the model
 sets `extra="forbid"` and `strict=True`. The type holds all six values; the
 policy wrapper is the only producer of `blocked`, and neither `click` nor
-`set_checked` returns it. Slice (a) returns no `not_actionable` or `bad_index`,
-and slice (b) neither; those wait for slices (d) and (e). Slice (b) can return
-`stale`, but only by matching the detached message in the error mapping
-(section 9); the stale check of slice (d) is not built. **Read from the code
-(2026-12-16)**
+`set_checked` returns it. **Read from the code (2026-12-16)**
 
 ## 4. The shared read
 
@@ -435,9 +411,7 @@ code (2026-12-05)**
 
 As of 2026-12-08, `observe()` also reads the read-only state of an input in its
 page script, so a read-only text input is reported as `text_input_allowed`
-false with `actionable` still true. The report is built; `fill` is not built
-(slice (c)), and `src/typed_browse/actions.py` now exists with `click` only.
-**Read from the code (2026-12-10)**
+false with `actionable` still true. **Read from the code (2026-12-10)**
 
 A read-only text input will be reported as `text_input_allowed` false, so `fill`
 on it returns `not_actionable` with no timeout. It is its own branch, after the
@@ -458,9 +432,8 @@ before the page is read; an empty string is a valid text and clears the
 field. The reason for non-string text is the inline literal "a text value
 is required"; it is current behaviour, not an owner decision. Every reason
 is a fixed string literal, so the reason never contains the text. `fill`
-does not read the value back, per the decision above. The earlier
-statements above that `fill` is not built were true on their dates and are
-now out of date. **Read from the code (2026-12-18)**
+does not read the value back, per the decision above. **Read from the code
+(2026-12-18)**
 
 As of 2026-12-18, three fill behaviours are **Unknown**: `fill` on a
 detached node, where the `stale` branch copies the `click` message check on
@@ -505,6 +478,12 @@ Per measured failure, and the mapping each would take. **Owner decision
 - A fingerprint that differs from the one passed in: returns `stale` before any
   node is resolved or acted on. **Owner decision (2026-12-05)**, quoted from
   section 5.
+
+A `stale` status carries one of two fixed reasons, one per cause: the
+fingerprint differs from the one passed in, which returns the literal "the
+page changed since it was observed", and a live node detached after the
+read, which returns the literal "the element is not attached". Both are
+current behaviour, not owner decisions. **Read from the code (2026-12-19)**
 
 How a failing `observe()` fails stays Unknown: section 6 proposes `error` for
 it and says this section maps the failures, and no measured paragraph records
@@ -784,9 +763,7 @@ Slice (c), fill. **Owner decision (2026-12-06)**
   `not_actionable`, with the value unchanged and no timeout, because a read-only
   input is to be reported as not allowed (section 8). Rests on the measured
   paragraph in section 8, which records the timeout of a raw call rather than of
-  the executor. The read-only branch this case waited on has landed, and the
-  case cannot pass yet because `fill` is not built. **Read from the code
-  (2026-12-08)**
+  the executor.
 - C4. Fixture `disabled_submit_page.html`, the text input labelled `Email`.
   Setup: the input is disabled. Call: `fill`. Expected: `not_actionable`,
   because a disabled control returns `not_actionable` for every kind (section 6)
@@ -827,41 +804,14 @@ a call count. The value assertions read the page from the test side; `fill`
 does not read the value back, per section 8. C1 is the only test that
 asserts the reason lacks the text, and it does so on the `done` path. For
 C8, the fill half is asserted only as far as C1 goes; no test asserts an
-`error` reason lacks the text, no test runs C8's two calls in sequence, and
-no test covers the click half, C3, C4, C6 or C7. **Read from the code
-(2026-12-18)**
-
-Pointer (2026-12-18): the statement above that no test covers C7 is
-superseded by the correction beneath the C7 paragraph below. That is the
-only change to what this paragraph says.
+`error` reason lacks the text, and no test runs C8's two calls in sequence.
+**Read from the code (2026-12-18)**
 
 C3 and C4 are moved to slice (e) by **Owner decision (2026-12-18)**, like
 B5, because both need the `not_actionable` checks that slice (e) adds and
 slice (c) does not carry. C6 and the click half of C8 are moved to the
 slice that builds `act` by **Owner decision (2026-12-18)**, because `click`
 takes no text parameter.
-
-C7 is not moved and not built; its slice is pending an owner decision.
-**Unknown (2026-12-18)** As of 2026-12-18, a direct `fill` call with a
-boolean returns `error`, because `isinstance(True, str)` is false, but no
-test covers it. **Read from the code (2026-12-18)**
-
-Correction (2026-12-18): C7 is built as the test
-`test_c7_bool_text_is_an_error` in `tests/test_fill.py`, in slice (c); the
-**Owner decision (2026-12-18)** in `docs/decisions.md`, 2026-12-18 entry,
-item 2, settled it. The test is commit `d5e2148` "Add fill boolean test" on
-local branch `fill-code`, over `caa7698`; nothing is pushed, and it is not on
-`fill-action` or `main`. It passes on arrival: 104 passed and
-`ruff check . --no-cache` clean, with `actions.py` unchanged, so passing on
-arrival is now **Verified (2026-12-18)**. It asserts status `error` and that
-the `City` field still reads "Lisbon", mirroring C5. It asserts no reason
-text and no call count, so the "error with a reason" wording for C7 above is
-asserted only as far as the status. **Verified (2026-12-18)**
-
-Pointer (2026-12-18): PR #55 is merged to `main` as `2c53eb2`. The three
-statements in the Correction above about the branch location of C7 (that it was
-commit `d5e2148` on local branch `fill-code` over `caa7698`, that nothing was
-pushed, and that it was not on `main`) are superseded. C7 is now on `main`.
 
 As of 2026-12-18, the C3 fixture wording is corrected:
 `readonly_input_page.html` is already committed under `tests/fixtures/`, so
