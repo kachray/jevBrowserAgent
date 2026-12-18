@@ -8,10 +8,7 @@ model is Jev, from TypeSafe.
 
 ## Status
 
-Early. Built so far: the page snapshot (controls, fingerprint, text
-normalization, `observe()`) and the `click`, `set_checked` and `fill` actions.
-104 tests pass. Not built: `act`, stale-page detection, policy checks, the
-verifier, replay, and any Jev or Groq code.
+Early. What is built and what is not is recorded in `docs/progress.md`.
 
 ## Development
 
