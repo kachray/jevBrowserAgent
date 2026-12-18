@@ -23,13 +23,6 @@ and (b) was true on 2026-12-16 and stays as history. **Read from the code
 
 ## 1. Scope
 
-Of this document, only the `read_controls` refactor and the `observe()`
-read-only change are implemented. **Read from the code (2026-12-08)**
-
-The only code under `src/typed_browse/` today is the snapshot model, the
-fingerprint, the text normalizer and `observe()`, and every other module under
-it is an empty package file. **Read from the code (2026-12-05)**
-
 The first slices are `click` on a link, a button and a checkbox, and `fill`
 on a text input. `select`, `scroll` and `wait` are not in the first slices.
 **Owner decision (2026-12-05)**
@@ -811,13 +804,8 @@ a call count. The value assertions read the page from the test side; `fill`
 does not read the value back, per section 8. C1 is the only test that
 asserts the reason lacks the text, and it does so on the `done` path. For
 C8, the fill half is asserted only as far as C1 goes; no test asserts an
-`error` reason lacks the text, no test runs C8's two calls in sequence, and
-no test covers the click half, C3, C4, C6 or C7. **Read from the code
-(2026-12-18)**
-
-Pointer (2026-12-18): the statement above that no test covers C7 is
-superseded by the correction beneath the C7 paragraph below. That is the
-only change to what this paragraph says.
+`error` reason lacks the text, and no test runs C8's two calls in sequence.
+**Read from the code (2026-12-18)**
 
 C3 and C4 are moved to slice (e) by **Owner decision (2026-12-18)**, like
 B5, because both need the `not_actionable` checks that slice (e) adds and
