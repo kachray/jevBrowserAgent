@@ -28,6 +28,17 @@ class ActionResult(BaseModel):
 
 DEFAULT_ACTION_TIMEOUT_MS = 10_000
 
+_STALE_REASON = "the page changed since it was observed"
+
+
+def _stale_result(
+    fresh_fingerprint: str, fingerprint: str
+) -> ActionResult | None:
+    """Return a stale result when the fresh read differs, or None."""
+    if fresh_fingerprint == fingerprint:
+        return None
+    return ActionResult(status="stale", reason=_STALE_REASON)
+
 
 def click(
     page: PlaywrightPage,
@@ -37,12 +48,16 @@ def click(
 ) -> ActionResult:
     """Click the observed control at index, on a fresh read of page.
 
-    `fingerprint` is accepted per section 2 and is not compared until slice
-    (d); an out-of-range index raises IndexError, a negative index picks from
-    the end, and a failing read propagates uncaught.
+    `fingerprint` is compared with the fingerprint of the fresh read, and a
+    mismatch returns stale before the index is used. An out-of-range index
+    raises IndexError, a negative index picks from the end, and a failing read
+    propagates uncaught.
     """
-    _, handles = read_controls(page)
+    fresh, handles = read_controls(page)
     try:
+        stale = _stale_result(fresh.fingerprint, fingerprint)
+        if stale is not None:
+            return stale
         return _click_handle(handles[index], timeout_ms)
     finally:
         for handle in reversed(handles):
@@ -74,19 +89,22 @@ def set_checked(
 ) -> ActionResult:
     """Set the observed checkbox at index to wanted, on a fresh read of page.
 
-    `fingerprint` is accepted per section 2 and is not compared until slice
-    (d), and the control type is not checked until slice (e). A missing or
-    non-boolean wanted returns error before the page is read, an int included;
-    an out-of-range index raises IndexError, a negative index picks from the
-    end, and a failing fresh read propagates uncaught, as in click. Unlike
-    click, a failure of an is_checked read inside the handle step is mapped to
-    a typed result by the same handlers as the change itself and does not
-    propagate.
+    `fingerprint` is compared with the fingerprint of the fresh read, and a
+    mismatch returns stale before the index is used, and the control type is
+    not checked until slice (e). A missing or non-boolean wanted returns error
+    before the page is read, an int included; an out-of-range index raises
+    IndexError, a negative index picks from the end, and a failing fresh read
+    propagates uncaught, as in click. Unlike click, a failure of an is_checked
+    read inside the handle step is mapped to a typed result by the same
+    handlers as the change itself and does not propagate.
     """
     if not isinstance(wanted, bool):
         return ActionResult(status="error", reason="a wanted state is required")
-    _, handles = read_controls(page)
+    fresh, handles = read_controls(page)
     try:
+        stale = _stale_result(fresh.fingerprint, fingerprint)
+        if stale is not None:
+            return stale
         return _set_checked_handle(handles[index], wanted, timeout_ms)
     finally:
         for handle in reversed(handles):
@@ -123,17 +141,21 @@ def fill(
 ) -> ActionResult:
     """Fill the observed text input at index with text, on a fresh read.
 
-    `fingerprint` is accepted per section 2 and is not compared until slice
-    (d), and the control type is not checked until slice (e). A missing or
-    non-string text returns error before the page is read; an empty string is
-    a valid text and clears the field. An out-of-range index raises IndexError,
-    a negative index picks from the end, and a failing fresh read propagates
-    uncaught, as in click and set_checked.
+    `fingerprint` is compared with the fingerprint of the fresh read, and a
+    mismatch returns stale before the index is used, and the control type is
+    not checked until slice (e). A missing or non-string text returns error
+    before the page is read; an empty string is a valid text and clears the
+    field. An out-of-range index raises IndexError, a negative index picks
+    from the end, and a failing fresh read propagates uncaught, as in click
+    and set_checked.
     """
     if not isinstance(text, str):
         return ActionResult(status="error", reason="a text value is required")
-    _, handles = read_controls(page)
+    fresh, handles = read_controls(page)
     try:
+        stale = _stale_result(fresh.fingerprint, fingerprint)
+        if stale is not None:
+            return stale
         return _fill_handle(handles[index], text, timeout_ms)
     finally:
         for handle in reversed(handles):
