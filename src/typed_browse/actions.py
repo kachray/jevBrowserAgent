@@ -1,4 +1,4 @@
-"""Browser actions: ActionResult, click (slice a) and set_checked (slice b)."""
+"""Browser actions: ActionResult, click, set_checked and fill."""
 
 from __future__ import annotations
 
@@ -112,3 +112,44 @@ def _set_checked_handle(
             return ActionResult(status="error", reason=_NOT_TAKEN_REASON)
         return ActionResult(status="error", reason="the change failed")
     return ActionResult(status="done", reason="the box was set")
+
+
+def fill(
+    page: PlaywrightPage,
+    fingerprint: str,
+    index: int,
+    text: str | None = None,
+    timeout_ms: float = DEFAULT_ACTION_TIMEOUT_MS,
+) -> ActionResult:
+    """Fill the observed text input at index with text, on a fresh read.
+
+    `fingerprint` is accepted per section 2 and is not compared until slice
+    (d), and the control type is not checked until slice (e). A missing or
+    non-string text returns error before the page is read; an empty string is
+    a valid text and clears the field. An out-of-range index raises IndexError,
+    a negative index picks from the end, and a failing fresh read propagates
+    uncaught, as in click and set_checked.
+    """
+    if not isinstance(text, str):
+        return ActionResult(status="error", reason="a text value is required")
+    _, handles = read_controls(page)
+    try:
+        return _fill_handle(handles[index], text, timeout_ms)
+    finally:
+        for handle in reversed(handles):
+            handle.dispose()
+
+
+def _fill_handle(
+    handle: ElementHandle, text: str, timeout_ms: float
+) -> ActionResult:
+    """Fill one live handle and map a failure to a typed status."""
+    try:
+        handle.fill(text, timeout=timeout_ms)
+    except PlaywrightTimeoutError:
+        return ActionResult(status="error", reason="the fill timed out")
+    except PlaywrightError as exc:
+        if "Element is not attached to the DOM" in str(exc):
+            return ActionResult(status="stale", reason="the element is not attached")
+        return ActionResult(status="error", reason="the fill failed")
+    return ActionResult(status="done", reason="the text was filled")
