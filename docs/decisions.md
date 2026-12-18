@@ -680,3 +680,43 @@
   for PR #52 and PR #53.
 - Status: slice (b) built and merged; this entry was written on branch
   checkbox-docs.
+
+## 2026-12-18
+- Slice (c), fill: owner decisions accepted 2026-12-18 on the slice (c) test
+  plan, the branch state, and one open question.
+  1. Owner decision (2026-12-18), accepted on the slice (c) test plan. A:
+     cases C3 and C4 move to slice (e), because both need the not_actionable
+     checks that slice (e) adds. B: case C6 and the click half of C8 move to
+     the slice that builds act, because click takes no text parameter. C:
+     both moves are recorded after the code, which is what this entry and
+     the progress entry do. The reasoning for B does not cover C7.
+  2. Owner decision (2026-12-18), C7 (fill with a boolean supplied): add it
+     as a small tests-only step before any PR is opened. It is expected to
+     pass on arrival, because isinstance(True, str) is False, so no change
+     to the action is needed; its purpose is to lock the isinstance check
+     against a later change to "text is not None", which would let a
+     boolean through as text. C7 is not built yet, and passing on arrival is
+     an expectation, Unknown (2026-12-18) until a run shows it.
+  3. Owner decision (2026-12-18), PR shape: split. A branch fill-code is cut
+     at caa7698 for the code PR; fill-action then goes as the docs PR. This
+     follows the 2026-12-16 rule (code PR first, docs separate) and does not
+     overturn it; slice (c) had put code and docs on one branch, and this
+     fixes that. Accepted window: after the code PR merges, main holds fill
+     while docs/actions-spec.md still says it is not built, until the docs
+     PR merges. Merges use Create a merge commit. Nothing is pushed and no
+     branch is created by this entry.
+  4. State of the branch, Verified by the owner's terminal: fill-action is
+     at 397ea29 with six commits over 9695ef5: 09ae545, caa7698, dae66c6,
+     da1cfc2, f229702 and 397ea29. The first two are code and tests; the
+     other four are docs. Nothing is pushed.
+  5. Label clarification: the moves in item 1 are owner decisions, not
+     Unknown. Only C7 was Unknown, and item 2 settles it.
+  6. Open question, not a decision: should the documentation for slice (d)
+     and later slices keep the append-only shape, where docs/actions-spec.md
+     is now 937 lines and CLAUDE.md is 199 of its 200 lines? Older dated
+     paragraphs stay as history with correction paragraphs added, and this
+     is only workable if each correction sits directly beneath the sentence
+     it supersedes. The owner has not decided.
+- Source of record: git log for the commit hashes; the 2026-12-18 entry in
+  docs/progress.md for slice (c).
+- Status: written on branch fill-action, not pushed, not merged.
