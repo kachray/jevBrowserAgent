@@ -720,3 +720,35 @@
 - Source of record: git log for the commit hashes; the 2026-12-18 entry in
   docs/progress.md for slice (c).
 - Status: written on branch fill-action, not pushed, not merged.
+
+## 2026-12-18 (continued)
+- Slice (c), fill: the code PR is merged. Four records and one correction to
+  the entry above; no new owner decision.
+  1. PR #55 is merged to main as 2c53eb2, a merge commit with parents
+     9695ef5 and d5e2148, equal to origin/main. On main, 104 tests pass and
+     ruff check . --no-cache is clean. Verified by the owner's terminal, per
+     STATUS.
+  2. Branch fill-code (09ae545, caa7698, d5e2148) is merged and pushed, and
+     is not deleted. Deleting it needs the owner's approval, and the owner
+     has not answered. Not decided.
+  3. C7 is built, as the tests-only step of item 2 above, in commit d5e2148
+     "Add fill boolean test". It passed on arrival with actions.py
+     unchanged. It asserts status error and that the City field still reads
+     "Lisbon", and asserts no reason text. Verified by the owner's terminal,
+     per STATUS.
+  4. At the time of this entry, pytest on fill-action shows 103 tests,
+     because d5e2148 is not on that branch. The 104 in CLAUDE.md and
+     README.md is Verified on main, and the two numbers are true of
+     different things. Verified by the owner's terminal, per STATUS.
+- Correction to the entry above, stated as a correction and not a rewrite.
+  Item 2 says C7 is "not built yet" and that passing on arrival is Unknown:
+  both are out of date, see item 3 here. Item 4 gives fill-action at 397ea29
+  with six commits: it has since gained docs commits, and it is still local
+  and not pushed, per STATUS. Item 6 gives docs/actions-spec.md as 937
+  lines: it is 958 lines at the time of this entry. The window accepted in
+  item 3 is now open: main holds fill while docs/actions-spec.md on main
+  still says it is not built, until the docs PR merges. The question in
+  item 6 is still open and the owner has not decided.
+- Source of record: git log for the commit hashes; the 2026-12-18 STATUS for
+  PR #55 and the 104 count; the owner's terminal for the 958 lines.
+- Status: written on branch fill-action, not pushed, not merged.
