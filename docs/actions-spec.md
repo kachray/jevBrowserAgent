@@ -3,8 +3,8 @@
 This document specifies browser actions for TypedBrowse. It is separate from
 `docs/snapshot-spec-milestone1.md`, which stays the source of record for the
 snapshot. All twelve sections are written. The `read_controls` refactor of
-section 4, the `observe()` read-only change and the click action (slice a) are
-built. **Read from the code (2026-12-10)**
+section 4, the `observe()` read-only change, the click action (slice a) and the
+`set_checked` action (slice b) are built. **Read from the code (2026-12-16)**
 
 **Labels used throughout:** every statement below is marked **Owner decision
 (2026-12-05)**, **Owner decision (2026-12-06)**, **Proposed (needs owner
@@ -32,6 +32,10 @@ action of slice (a), built in PR #51. The three statements above were true on
 their dates and are now partly out of date: the module is no longer empty, and
 `click` is implemented. `act`, `set_checked` and `fill` are not built.
 **Read from the code (2026-12-10)**
+
+As of 2026-12-16, `set_checked` of slice (b) is also built, in PR #53
+(`1729a1f`). `act` and `fill` are not built. The sentence above that lists
+`set_checked` as not built is out of date. **Read from the code (2026-12-16)**
 
 The first slices are `click` on a link, a button and a checkbox, and `fill`
 on a text input. `select`, `scroll` and `wait` are not in the first slices.
@@ -63,11 +67,13 @@ one wanted boolean. `fill` carries the text. **Owner decision (2026-12-06)**
 `act` is a plain function that never retries. The exact signature shape is left
 to the implementation plan. **Owner decision (2026-12-06)**
 
-Status (2026-12-10): slice (a) exposes
+Status (2026-12-16): slice (a) exposes
 `click(page, fingerprint, index, timeout_ms=DEFAULT_ACTION_TIMEOUT_MS)` and a
-private `_click_handle(handle, timeout_ms)`. `click` accepts `fingerprint` and
-does not use it yet; the comparison belongs to slice (d). `act` is not built.
-**Read from the code (2026-12-10)**
+private `_click_handle(handle, timeout_ms)`; slice (b) adds
+`set_checked(page, fingerprint, index, wanted=None,
+timeout_ms=DEFAULT_ACTION_TIMEOUT_MS)` and a private `_set_checked_handle`.
+Neither uses `fingerprint` yet; the comparison belongs to slice (d). `act` is
+not built. **Read from the code (2026-12-16)**
 
 The public name is `click`, and `act` comes later as the dispatcher. Slice (a)
 is strict: a fresh read, then `handles[index]`, then the click, then error
@@ -104,12 +110,15 @@ The result is the status plus a short reason string, and nothing else for the
 first slices. The field set is revisited when the loop's use of results is
 designed. **Owner decision (2026-12-06)**
 
-Status (2026-12-10): `ActionResult` is a strict pydantic model. `status` is a
+Status (2026-12-16): `ActionResult` is a strict pydantic model. `status` is a
 `Literal` of exactly the six values above, `reason` is a `str`, and the model
-sets `extra="forbid"` and `strict=True`. The type holds all six values, but per
-the ruling above `click` never returns `blocked`. Slice (a) does not return
-`not_actionable` or `bad_index` either; those wait for slices (d) and (e).
-**Read from the code (2026-12-10)**
+sets `extra="forbid"` and `strict=True`. The type holds all six values; the
+policy wrapper is the only producer of `blocked`, and neither `click` nor
+`set_checked` returns it. Slice (a) returns no `not_actionable` or `bad_index`,
+and slice (b) neither; those wait for slices (d) and (e). Slice (b) can return
+`stale`, but only by matching the detached message in the error mapping
+(section 9); the stale check of slice (d) is not built. **Read from the code
+(2026-12-16)**
 
 ## 4. The shared read
 
@@ -335,8 +344,18 @@ on every click while the checked state never changed, and `check` and
 `set_checked` with true each raised `Error: ElementHandle.check: Clicking the
 checkbox did not change its state` and `Error: ElementHandle.set_checked:
 Clicking the checkbox did not change its state`, while `uncheck` and a plain
-click raised nothing. `is_checked` was not called, so its behaviour is not
-measured. This holds only for those versions, on local file pages.
+click raised nothing. This holds only for those versions, on local file pages.
+
+**Measured (2026-12-16)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
+3.14.10, local file page, one run: on the box whose click handler calls
+`preventDefault`, with the handle taken from `query_selector` and a 1,000 ms
+timeout, `is_checked()` returned a bool, false before and after;
+`set_checked(true)` raised `Error` with the message `ElementHandle.set_checked:
+Clicking the checkbox did not change its state` plus a call log, and the box's
+counter read `1`. On a detached handle, `is_checked()` raised `Error` with the
+message `ElementHandle.is_checked: Element is not attached to the DOM` plus a
+call log. This holds only for those versions, on local file pages, and the
+bool is not generalised beyond that box.
 
 Section 5 left open how `set_checked` handles the fingerprint gap on checked
 state. It resolves for a checkbox's end state, because `set_checked` is
@@ -475,10 +494,38 @@ held by the measured paragraphs in sections 5 and 7.
 
 The mapping matches the message text: `Element is not attached to the DOM` maps
 to `stale` and `did not change its state` maps to `error`, with no connectedness
-pre-check. Cases A5, A6 and B4 pin those messages, so a Playwright rewording
-fails a test loudly. There is no retry on any mapped failure, and no live
+pre-check. Cases A5 and A6 pin those messages, so a Playwright rewording
+fails a test loudly. B4 pins no message text: the B4 test asserts status
+error, that `already set` is absent from the reason and `attempted` is
+present, and that the counter reads `1` and the state reads `unchecked`
+(section 11). A Playwright error whose text matches neither string returns
+`error` with reason "the change failed". A timeout returns `error` with
+reason "the change timed out". In `src/typed_browse/actions.py`, the
+timeout branch of `_set_checked_handle` comes before the `PlaywrightError`
+branch; neither reason contains `attempted`, unlike `_NOT_TAKEN_REASON`.
+A reworded Playwright error therefore returns "the change failed", so B4
+fails only if the run takes the path where Playwright raises. On the
+end-state guard path no Playwright error is raised, so the wording is
+irrelevant. **Read from the code (2026-12-16)** Which path a B4 run takes
+is **Unknown (2026-12-16)**.
+There is no retry on any mapped failure, and no live
 pre-check for the hidden ancestor or the covered control for now. **Owner
 decision (2026-12-06)**
+
+Where the B4 reason text comes from. **Read from the code (2026-12-16)**
+In `src/typed_browse/actions.py`, `_NOT_TAKEN_REASON` is the string "the
+change was attempted and did not take". `_set_checked_handle` returns it on
+two paths: when a Playwright error contains the text `did not change its
+state`, and when the end-state re-read still differs from the wanted state
+after `handle.set_checked` returned without raising. The Playwright message
+is matched, not copied, so B4's reason text is this one constant on either
+path. B4 asserts `status == "error"`, that `already set` is absent from the
+reason, that `attempted` is present, that the counter reads `1` and that the
+state reads `unchecked`; it does not assert the full reason, so it cannot
+tell which path wrote it. Which path B4 takes in a test run, and whether any
+test reaches the end-state guard, is **Unknown (2026-12-16)**: the probe in
+section 7 shows `set_checked` raising on that box, which points to the
+message match, but no test run or coverage run recorded it.
 
 What the mapping costs. **Owner decision (2026-12-06)**
 A disabled control is covered by the section 6 rule, which returns
@@ -611,10 +658,8 @@ Unknown item instead. Expectations are owner decisions unless a case says
 otherwise. **Owner decision (2026-12-06)**
 
 Fixtures. **Proposed (needs owner decision)**
-- Committed under `tests/fixtures/`: `basic_page.html`,
-  `disabled_submit_page.html`, `hidden_input_case.html`,
-  `input_edge_cases.html` and `readonly_input_page.html`. **Read from the code
-  (2026-12-10)**
+- Seven fixtures are committed under `tests/fixtures/`. The directory is the
+  list; this section does not enumerate it. **Read from the code (2026-12-16)**
 - `click_effects_page.html` is committed under `tests/fixtures/`, in the slice
   that needs it. New fixtures are committed in the slice that needs them.
   **Owner decision (2026-12-10)**
@@ -669,6 +714,14 @@ held handle, not `click`, although the cases above say `click`. They do not
 cover the public path, and a refactor of that seam breaks them.
 **Read from the code (2026-12-10)**
 
+Status (2026-12-16): slice (b) is built in PR #53 (`1729a1f`), with its tests
+in `tests/test_set_checked.py` and its fixture,
+`tests/fixtures/checkbox_rules_page.html`, added in `1b5f702`. The action is
+`a3f78b9`, its tests `0ad3668`, and a docstring fix `8fdc548`. B1 to B4 and B6
+are covered. B4 asserts part of a reason string that two paths share (section
+9), and no case is written to reach the end-state guard. **Read from the code
+(2026-12-16)**
+
 Slice (b), checkbox rules. **Owner decision (2026-12-06)**
 - B1. Fixture: new, written in this slice, a box that starts unchecked with a
   click counter. Setup: none. Call: `set_checked` with true. Expected: `done`,
@@ -682,14 +735,14 @@ Slice (b), checkbox rules. **Owner decision (2026-12-06)**
   already-set reason. Rests on the measured paragraph in section 7.
 - B4. Fixture: new, written in this slice, a box whose click handler prevents
   the change. Setup: none. Call: `set_checked` with true. Expected: `error`,
-  because the end state does not equal the wanted state and the message says the
-  box did not change. This case also pins the `did not change its state`
-  message that section 9 matches. Rests on the measured paragraph in section 7
-  and the mapping in section 9.
-- B5. Fixture `basic_page.html`. Setup: none. Call: `click` on a checkbox.
-  Expected: `not_actionable`, so that `set_checked` is the only way to change a
-  box. No Measured paragraph; rests on section 6, Owner decision (2026-12-05),
-  quoted from that section.
+  with the reason `_NOT_TAKEN_REASON`, "the change was attempted and did not
+  take" (section 9). The test asserts status error, that `already set` is
+  absent from the reason and `attempted` is present, that the counter reads
+  `1` and that the end state reads `unchecked`. It does not assert the full
+  reason, so it cannot tell which of the two paths in section 9 wrote it.
+  Which path B4 takes in a test run, and whether any test reaches the
+  end-state guard, is **Unknown (2026-12-16)**. Rests on the measured
+  paragraph in section 7 and the mapping in section 9.
 - B6. Fixture: new, written in this slice, any checkbox. Setup: none. Call:
   `set_checked` with no boolean. Expected: `error` with a reason, from input
   validation before the fresh read. No Measured paragraph; rests on sections 2
@@ -767,6 +820,13 @@ Slice (e), not actionable and blocked. **Owner decision (2026-12-06)**
 - E3. Fixture `basic_page.html`. Setup: an index beyond the last control of the
   fresh read. Call: any action. Expected: `bad_index`. No Measured paragraph;
   rests on section 3, Owner decision (2026-12-06).
+
+- B5. Fixture `basic_page.html`. Setup: none. Call: `click` on a checkbox.
+  Expected: `not_actionable`, so that `set_checked` is the only way to change a
+  box. No Measured paragraph; rests on section 6, Owner decision (2026-12-05),
+  quoted from that section. Moved here from slice (b) by **Owner decision
+  (2026-12-14)**, because the case needs the type check that slice (e) adds and
+  slice (b) does not carry.
 
 No executor case expects `blocked`: section 3 decides that the policy wrapper
 is its only producer. **Owner decision (2026-12-06)**
