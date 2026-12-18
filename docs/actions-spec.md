@@ -858,6 +858,11 @@ the `City` field still reads "Lisbon", mirroring C5. It asserts no reason
 text and no call count, so the "error with a reason" wording for C7 above is
 asserted only as far as the status. **Verified (2026-12-18)**
 
+Pointer (2026-12-18): PR #55 is merged to `main` as `2c53eb2`. The three
+statements in the Correction above about the branch location of C7 (that it was
+commit `d5e2148` on local branch `fill-code` over `caa7698`, that nothing was
+pushed, and that it was not on `main`) are superseded. C7 is now on `main`.
+
 As of 2026-12-18, the C3 fixture wording is corrected:
 `readonly_input_page.html` is already committed under `tests/fixtures/`, so
 C3 needs no new fixture. The fixtures list above holds the count and the
