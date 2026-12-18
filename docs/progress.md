@@ -516,3 +516,17 @@
   real-website run.
 - The open items of the earlier entries that this entry does not mention
   carry unchanged.
+- Correction (2026-12-18) to the slice (c) entry above, stated as a
+  correction. Five statements in it are out of date. Line 475, "built and
+  not merged": the code is merged as PR #55 at 2c53eb2, a merge commit with
+  parents 9695ef5 and d5e2148. Lines 476-478, which list the code commits
+  under fill-action: the code commits 09ae545, caa7698 and d5e2148 are on
+  fill-code, merged and pushed, not deleted (deleting it needs owner
+  approval), and fill-action holds docs commits only. Lines 479-480, "103
+  tests pass" and "nothing is pushed": 103 was true of the code of caa7698
+  alone; 104 tests pass and ruff check . --no-cache is clean on main at
+  2c53eb2. Line 490, "C1, C2 and C5 only": tests/test_fill.py also holds
+  C7. Line 500, "C7 is not moved and not built": C7 is built as a tests-only
+  step, test_c7_bool_text_is_an_error, which asserts status error and that
+  the field still reads "Lisbon", and asserts no reason text. Verified by
+  the owner's terminal, per STATUS.
