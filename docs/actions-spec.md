@@ -831,6 +831,10 @@ C8, the fill half is asserted only as far as C1 goes; no test asserts an
 no test covers the click half, C3, C4, C6 or C7. **Read from the code
 (2026-12-18)**
 
+Pointer (2026-12-18): the statement above that no test covers C7 is
+superseded by the correction beneath the C7 paragraph below. That is the
+only change to what this paragraph says.
+
 C3 and C4 are moved to slice (e) by **Owner decision (2026-12-18)**, like
 B5, because both need the `not_actionable` checks that slice (e) adds and
 slice (c) does not carry. C6 and the click half of C8 are moved to the
@@ -841,6 +845,18 @@ C7 is not moved and not built; its slice is pending an owner decision.
 **Unknown (2026-12-18)** As of 2026-12-18, a direct `fill` call with a
 boolean returns `error`, because `isinstance(True, str)` is false, but no
 test covers it. **Read from the code (2026-12-18)**
+
+Correction (2026-12-18): C7 is built as the test
+`test_c7_bool_text_is_an_error` in `tests/test_fill.py`, in slice (c); the
+**Owner decision (2026-12-18)** in `docs/decisions.md`, 2026-12-18 entry,
+item 2, settled it. The test is commit `d5e2148` "Add fill boolean test" on
+local branch `fill-code`, over `caa7698`; nothing is pushed, and it is not on
+`fill-action` or `main`. It passes on arrival: 104 passed and
+`ruff check . --no-cache` clean, with `actions.py` unchanged, so passing on
+arrival is now **Verified (2026-12-18)**. It asserts status `error` and that
+the `City` field still reads "Lisbon", mirroring C5. It asserts no reason
+text and no call count, so the "error with a reason" wording for C7 above is
+asserted only as far as the status. **Verified (2026-12-18)**
 
 As of 2026-12-18, the C3 fixture wording is corrected:
 `readonly_input_page.html` is already committed under `tests/fixtures/`, so
