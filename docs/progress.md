@@ -530,3 +530,63 @@
   step, test_c7_bool_text_is_an_error, which asserts status error and that
   the field still reads "Lisbon", and asserts no reason text. Verified by
   the owner's terminal, per STATUS.
+
+## 2026-12-19 - slice (d), stale page
+- Slice (d), the stale page check, is built and merged. Verified by the
+  owner's terminal: PR #57 merged to main as 975c3a5, a merge commit, with
+  a6f5f06 "Add stale check to click, fill and set_checked" and 1cff575
+  beneath it; 108 tests pass on main. ruff check . --no-cache was clean on
+  stale-code before the commit and was not re-run on main. The commit
+  changed src/typed_browse/actions.py and added tests/test_stale.py: 162
+  insertions, 20 deletions.
+- _stale_result(fresh_fingerprint, fingerprint) returns a stale ActionResult
+  when the two differ, else None. click, set_checked and fill each call it
+  with fresh.fingerprint and the fingerprint argument, inside the existing
+  try, after the fresh read and before handles[index] is used. The try has
+  only a finally that disposes the handles, so a stale return still releases
+  them. The stale reason is the literal "the page changed since it was
+  observed" (_STALE_REASON); it is current behaviour, not an owner decision.
+  Read from the code (2026-12-19)
+- tests/test_stale.py holds D1-D4. D1 disables #city after observe, so the
+  fingerprint changes, and checks that click, fill and set_checked each
+  return stale with nothing acted on and "not attached" absent from the
+  reason. D4 does the same with an out-of-range index on click only. D2 and
+  D3 are negatives (a repeat fill, a repeat check); they would also pass on
+  the code before PR #57, so they pin the fingerprint's blind spots, not the
+  compare. Read from the code (2026-12-19)
+- Not covered, stated as unmeasured, Unknown (2026-12-19): a failing fresh
+  read, where read_controls sits above the try and still propagates
+  uncaught, with no test; a detached node with the fingerprint held, with no
+  D test; fill on a detached node; stale before bad_index for fill and
+  set_checked; and handle disposal on a stale return. The detached-node
+  stale branch in all three handlers returns "the element is not attached",
+  not _STALE_REASON. Read from the code (2026-12-19)
+- Correction (2026-12-19) to the slice (c) entry, stated as a correction.
+  Its "Still not built" line lists stale-page detection and the stale
+  status. Both are now built for click, set_checked and fill. The rest of
+  that line stands. README.md line 13 has the same error, "Not built: act,
+  stale-page detection, policy checks", and says 104 tests, Verified by the
+  owner's terminal; README.md is not edited here.
+- Process: the applies of the docs/decisions.md entry and of this entry
+  both landed before their plans were reviewed. That makes seven early
+  applies, counting the five in STATUS; the cause is Unknown. Claude Code's
+  report of the first said test_stale.py and actions.py were still
+  modified. The owner's terminal showed an empty tree, Verified by the
+  owner's terminal, so the report was wrong; the report itself is Inferred.
+- Carried: docs/decisions.md lines 4 and 10 hold non-ASCII bytes that
+  predate this work, Verified by the owner's terminal; deleting fill-code,
+  fill-action and stale-code needs owner approval, not given.
+- Correction (2026-12-19) to the docs/decisions.md entry of the same date,
+  stated as a correction. Its Source of record names the STATUS for PR #57
+  and the 108 count. The STATUS of 2026-12-19 predates PR #57 and gives 108
+  only as an expected figure; both facts are Verified by the owner's
+  terminal. Its items 2 and 3 label facts read from doc files as Read from
+  the code; they are Read from the file.
+- Next: the spec-cleanup PR for the state lines named in the 2026-12-19
+  decisions entry; slice (e), plan first; the hidden-ancestor fix before any
+  real-website run.
+- Source of record: git log for PR #57, 975c3a5, a6f5f06 and 1cff575; the
+  owner's terminal for the 108 tests on main and the clean ruff run on
+  stale-code; src/typed_browse/actions.py and tests/test_stale.py for the
+  code and test reads.
+- Status: written on branch stale-docs, not pushed, not merged.
