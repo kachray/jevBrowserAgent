@@ -11,6 +11,7 @@ HIDDEN_INPUT_CASE = "hidden_input_case.html"
 DISABLED_SUBMIT_PAGE = "disabled_submit_page.html"
 INPUT_EDGE_CASES = "input_edge_cases.html"
 READONLY_INPUT_PAGE = "readonly_input_page.html"
+CLICK_EFFECTS_PAGE = "click_effects_page.html"
 SCHEMA_VERSION = "typedbrowse.snapshot.v0.1-m1"
 DOUBLE_WHITESPACE = re.compile(r"\s{2,}")
 
@@ -205,6 +206,17 @@ def test_h8_text_summary_excludes_hidden_text(page, fixture_url) -> None:
                    "sentinel-token", "Ana"):
         assert absent not in text
     assert "Continue" in text
+
+
+def test_hidden_ancestor_button_is_not_indexed(page, fixture_url) -> None:
+    """A control inside a display: none ancestor is not indexed; the rest are."""
+    page.goto(fixture_url(CLICK_EFFECTS_PAGE))
+    snapshot = observe(page)
+    labels = [control.accessible_label for control in snapshot.controls]
+    assert "Hidden ancestor button" not in labels
+    assert "Probe submit" in labels
+    assert "Covered button" in labels
+    assert "Removable button" in labels
 
 
 def control_named(snapshot, label):
