@@ -643,3 +643,49 @@
 - Source of record: git log from the owner's terminal after each pull; the
   owner's terminal for the 108 tests and the ruff run on main;
   src/typed_browse/actions.py for the reason strings.
+
+## 2026-12-19 - slice (e), not actionable and bad_index
+- Slice (e), the not_actionable checks, is built and merged. Verified by the
+  owner's terminal: PR #63 merged to main as f991591, a merge commit with
+  parents 132c11f and 803f5b6; commits 1eb9df4 "Add not actionable tests"
+  (tests/test_not_actionable.py, 354 lines, 19 tests, written test first) and
+  803f5b6 "Add not actionable checks" (src/typed_browse/actions.py, 64
+  insertions, 13 deletions). On main, 127 tests pass and ruff check .
+  --no-cache is clean, both run after the pull.
+- Tests first: 16 of the 19 tests failed on arrival for the predicted
+  reasons, IndexError for an index at the control count and a wrong status
+  otherwise. The three stale-order tests passed on arrival: stale before
+  bad_index for fill and set_checked, and stale before type for click. They
+  pin an order the code already had. Covered: B5, C3, C4, E1, E2, E3, a
+  negative-index case, wrong-type cases for set_checked and click, and
+  pairwise order cases. The owner decisions are in the 2026-12-19
+  (continued) entry of docs/decisions.md and are not repeated here.
+- Process: the tests file was written by an apply that landed before its
+  plan was reviewed, and the two extra tests were added the same way. That
+  makes two more early applies; the count is now 15 or 16, against 13 or 14
+  before, and which number is right is Unknown. The cause is Unknown. The
+  applies to src/typed_browse/actions.py and to docs/decisions.md came as
+  separate messages after review, as the gate requires.
+- Branches: fill-code, fill-action, stale-code, stale-docs, spec-cleanup,
+  claude-md-state, readme-status and progress-entry were deleted locally and
+  on origin with the owner's approval. not-actionable is merged and not
+  deleted; deleting it needs the owner's approval.
+- Corrections to earlier entries, stated as corrections. The Carried line
+  of the previous entry says the seven branches are merged and none
+  deleted; they are deleted now, eight with progress-entry. Its "Next:
+  slice (e), plan first" is done. The IndexError and negative-index hazards
+  of the click entry are fixed by the code in PR #63.
+- Not covered, stated as unmeasured, Unknown: a failing fresh read, which
+  still propagates uncaught; a detached node with the fingerprint held;
+  fill on a detached node; and handle disposal on a stale or refused return.
+  fill on a non-text control is now covered by the wrong-type test, so it is
+  no longer unmeasured.
+- Still not built: act (C6 and the click half of C8), policy, the verifier,
+  replay, a fake Jev, and any Jev or Groq code. The hidden-ancestor fix
+  remains required before any real-website run.
+- Next: the docs/actions-spec.md update on this branch, then the
+  hidden-ancestor fix and fixture, then act.
+- Source of record: git log for the PR #63 merge commit and its parents;
+  the owner's terminal for the 127 count, the clean ruff run on main and the
+  branch deletions.
+- Status: written on branch slice-e-docs, not pushed, not merged.
