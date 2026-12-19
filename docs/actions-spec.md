@@ -2,9 +2,7 @@
 
 This document specifies browser actions for TypedBrowse. It is separate from
 `docs/snapshot-spec-milestone1.md`, which stays the source of record for the
-snapshot. All twelve sections are written. The `read_controls` refactor of
-section 4, the `observe()` read-only change, the click action (slice a) and the
-`set_checked` action (slice b) are built. **Read from the code (2026-12-16)**
+snapshot.
 
 **Labels used throughout:** every statement below is marked **Owner decision
 (2026-12-05)**, **Owner decision (2026-12-06)**, **Proposed (needs owner
@@ -15,11 +13,6 @@ it is not a decision and not a proposal. **Measured (date given where used)**
 marks a behaviour observed by running a probe or a test on local fixtures, with
 the owner's terminal output as the evidence; it holds only for the Playwright
 and Chromium versions recorded with it.
-
-As of 2026-12-18, the `fill` action (slice c) is also built, in
-`src/typed_browse/actions.py`. The sentence above that names only slices (a)
-and (b) was true on 2026-12-16 and stays as history. **Read from the code
-(2026-12-18)**
 
 ## 1. Scope
 
@@ -435,12 +428,9 @@ is a fixed string literal, so the reason never contains the text. `fill`
 does not read the value back, per the decision above. **Read from the code
 (2026-12-18)**
 
-As of 2026-12-18, three fill behaviours are **Unknown**: `fill` on a
-detached node, where the `stale` branch copies the `click` message check on
-the assumption that the same Playwright message applies; `fill` on a
-non-text control; and the executor's outcome on a read-only input, where the
-measured paragraph above recorded a raw call that bypasses the read-field
-check. **Unknown**
+`fill` on a detached node is **Unknown**: the `stale` branch copies the
+`click` message check on the assumption that the same Playwright message
+applies. **Unknown**
 
 ## 9. Error mapping
 
@@ -481,9 +471,17 @@ Per measured failure, and the mapping each would take. **Owner decision
 
 A `stale` status carries one of two fixed reasons, one per cause: the
 fingerprint differs from the one passed in, which returns the literal "the
-page changed since it was observed", and a live node detached after the
-read, which returns the literal "the element is not attached". Both are
-current behaviour, not owner decisions. **Read from the code (2026-12-19)**
+page changed since it was observed", in `_STALE_REASON`; and a live node
+detached after the read, whose message contains `Element is not attached to
+the DOM` and which returns the literal "the element is not attached". Both
+are current behaviour, not owner decisions. **Read from the code
+(2026-12-19)**
+
+The other fixed reason literals are `_BAD_INDEX_REASON`, "the index is
+outside the page's controls", for `bad_index`; `_WRONG_TYPE_REASON`, "that
+action does not apply to this control type"; `_DISABLED_REASON`, "the control
+is disabled"; and `_READ_ONLY_REASON`, "the text input is read-only", for
+`fill`. **Owner decision (2026-12-19)**
 
 How a failing `observe()` fails stays Unknown: section 6 proposes `error` for
 it and says this section maps the failures, and no measured paragraph records
@@ -560,12 +558,14 @@ to the DOM`. Disposing the handles after the submit click (A2) and after the
 reload (A6) raised nothing in those runs. A3 and A4 each returned `error` with
 a 1,000 ms timeout and took 1.16 s and 1.18 s in one run.
 
-As of 2026-12-10, `click` does not guard its input: it accepts `fingerprint`
-and does not use it; an out-of-range index raises `IndexError`; a negative
-index picks from the end; a failing fresh read propagates uncaught; and the
-hidden-ancestor control is still indexed, so A4 costs a full timeout. The
-`click` docstring states the first four of these and defers the
-fingerprint comparison to slice (d). **Read from the code (2026-12-10)**
+After input validation and the fresh read, the checks in `click`,
+`set_checked` and `fill` run in order stale, `bad_index`, type pairing,
+disabled, read-only (fill only), then the action. An index below 0 or at or
+above the control count returns `bad_index`, with reason `_BAD_INDEX_REASON`.
+**Owner decision (2026-12-19)**
+
+A failing fresh read still propagates uncaught, and the hidden ancestor is
+still indexed, so A4 costs a full timeout. **Read from the code (2026-12-19)**
 
 Whether a timed-out click took effect is recorded by no run. **Unknown**
 
@@ -709,21 +709,10 @@ Slice (a), click effects. **Owner decision (2026-12-06)**
   `Element is not attached to the DOM` message that section 9 matches. Rests on
   the measured paragraph in section 5.
 
-Status (2026-12-10): slice (a) is built in PR #51, with its tests in
-`tests/test_actions.py`. The fixtures that cases A2 to A6 call new are all in
-one committed file, `tests/fixtures/click_effects_page.html`. A1 to A4 call
-`click`. A5 and A6 call the private `_click_handle(handle, timeout_ms)` on a
-held handle, not `click`, although the cases above say `click`. They do not
-cover the public path, and a refactor of that seam breaks them.
-**Read from the code (2026-12-10)**
-
-Status (2026-12-16): slice (b) is built in PR #53 (`1729a1f`), with its tests
-in `tests/test_set_checked.py` and its fixture,
-`tests/fixtures/checkbox_rules_page.html`, added in `1b5f702`. The action is
-`a3f78b9`, its tests `0ad3668`, and a docstring fix `8fdc548`. B1 to B4 and B6
-are covered. B4 asserts part of a reason string that two paths share (section
-9), and no case is written to reach the end-state guard. **Read from the code
-(2026-12-16)**
+A5 and A6 call the private `_click_handle(handle, timeout_ms)` on a held
+handle, not `click`, although the cases above say `click`. They do not
+cover the public path, and a refactor of that seam breaks them. **Read
+from the code (2026-12-10)**
 
 Slice (b), checkbox rules. **Owner decision (2026-12-06)**
 - B1. Fixture: new, written in this slice, a box that starts unchecked with a
@@ -760,17 +749,19 @@ Slice (c), fill. **Owner decision (2026-12-06)**
   measured paragraph in section 8.
 - C3. Fixture: new, written in this slice, a read-only text input. Setup:
   `readonly` on the input, and not `disabled`. Call: `fill`. Expected:
-  `not_actionable`, with the value unchanged and no timeout, because a read-only
-  input is to be reported as not allowed (section 8). Rests on the measured
-  paragraph in section 8, which records the timeout of a raw call rather than of
-  the executor.
+  `not_actionable`, with reason `_READ_ONLY_REASON`, "the text input is
+  read-only" (section 9), the value unchanged and no timeout, because a
+  read-only input is to be reported as not allowed (section 8). Rests on the
+  measured paragraph in section 8, which records the timeout of a raw call
+  rather than of the executor.
 - C4. Fixture `disabled_submit_page.html`, the text input labelled `Email`.
   Setup: the input is disabled. Call: `fill`. Expected: `not_actionable`,
-  because a disabled control returns `not_actionable` for every kind (section 6)
-  and `fill` needs `text_input_allowed` true (section 8), both Owner decision
-  (2026-12-06); no Measured paragraph covers that executor outcome, since the
-  section 5 `TimeoutError` was measured on a raw call that bypasses the
-  read-field check.
+  with reason `_DISABLED_REASON`, "the control is disabled" (section 9),
+  because a disabled control returns `not_actionable` for every kind
+  (section 6) and `fill` needs `text_input_allowed` true (section 8), both
+  Owner decision (2026-12-06); no Measured paragraph covers that executor
+  outcome, since the section 5 `TimeoutError` was measured on a raw call that
+  bypasses the read-field check.
 - C5. Fixture `basic_page.html`. Setup: a text input. Call: `fill` with the text
   missing. Expected: `error` with a reason, decided by input validation before
   the fresh read, per section 6's order of checks and section 8. No Measured
@@ -788,11 +779,6 @@ Slice (c), fill. **Owner decision (2026-12-06)**
   Expected: `done` and then `error`, and in neither reason does the supplied
   text appear. No Measured paragraph; rests on sections 6 and 8, Owner decision
   (2026-12-06).
-
-Status (2026-12-18): slice (c) is built. `fill` and its private helper
-`_fill_handle` are in `src/typed_browse/actions.py` (`caa7698`), and the
-tests are in `tests/test_fill.py` (`09ae545`). **Read from the code
-(2026-12-18)**
 
 What the tests assert. C1 fills the `City` field of `basic_page.html` with
 "Porto" and asserts status `done`, that the field reads "Porto", and that
@@ -819,8 +805,7 @@ C3 needs no new fixture. The fixtures list above holds the count and the
 directory is the list; this paragraph does not enumerate it. **Read from the
 code (2026-12-18)**
 
-No probe or test measured `fill` on a detached node, `fill` on a non-text
-control, or the executor's outcome on a read-only input. **Unknown**
+No probe or test measured `fill` on a detached node. **Unknown**
 
 Slice (d), stale page. **Owner decision (2026-12-06)**
 - D1. Fixture `basic_page.html`. Setup: a fingerprint that differs from the live
@@ -845,28 +830,46 @@ Slice (d), stale page. **Owner decision (2026-12-06)**
 
 Slice (e), not actionable and blocked. **Owner decision (2026-12-06)**
 - E1. Fixture `disabled_submit_page.html`. Setup: a disabled button. Call:
-  `click`. Expected: `not_actionable`, because a disabled control returns it for
+  `click`. Expected: `not_actionable`, with reason `_DISABLED_REASON`, "the
+  control is disabled" (section 9), because a disabled control returns it for
   every kind. No Measured paragraph; rests on section 6, Owner decision
   (2026-12-06).
 - E2. Fixture `basic_page.html`. Setup: a link. Call: `fill`. Expected:
-  `not_actionable`, because a link is not a text input. No Measured paragraph;
-  rests on section 6, Owner decision (2026-12-06).
+  `not_actionable`, with reason `_WRONG_TYPE_REASON`, "that action does not
+  apply to this control type" (section 9), because a link is not a text input.
+  No Measured paragraph; rests on section 6, Owner decision (2026-12-06).
 - E3. Fixture `basic_page.html`. Setup: an index beyond the last control of the
-  fresh read. Call: any action. Expected: `bad_index`. No Measured paragraph;
-  rests on section 3, Owner decision (2026-12-06).
+  fresh read. Call: any action. Expected: `bad_index`, with reason
+  `_BAD_INDEX_REASON`, "the index is outside the page's controls" (section 9).
+  No Measured paragraph; rests on section 3, Owner decision (2026-12-06).
 
 - B5. Fixture `basic_page.html`. Setup: none. Call: `click` on a checkbox.
-  Expected: `not_actionable`, so that `set_checked` is the only way to change a
-  box. No Measured paragraph; rests on section 6, Owner decision (2026-12-05),
-  quoted from that section. Moved here from slice (b) by **Owner decision
-  (2026-12-14)**, because the case needs the type check that slice (e) adds and
-  slice (b) does not carry.
+  Expected: `not_actionable`, with reason `_WRONG_TYPE_REASON`, "that action
+  does not apply to this control type" (section 9), so that `set_checked` is
+  the only way to change a box. No Measured paragraph; rests on section 6,
+  Owner decision (2026-12-05), quoted from that section. Moved here from
+  slice (b) by **Owner decision (2026-12-14)**, because the case needs the
+  type check that slice (e) adds and slice (b) does not carry.
 
 - C3 and C4, from slice (c). Moved here from slice (c) by **Owner decision
   (2026-12-18)**, like B5, because both need the `not_actionable` checks
   that slice (e) adds and slice (c) does not carry. C3 uses the committed
   `readonly_input_page.html`; C4 uses `disabled_submit_page.html`. **Read
   from the code (2026-12-18)**
+
+The slice (e) tests also cover added cases: a negative index returns
+`bad_index` with reason `_BAD_INDEX_REASON` for `click`, `set_checked` and
+`fill`; `set_checked` on a link and `click` on a text input return
+`not_actionable` with reason `_WRONG_TYPE_REASON`; `set_checked` on a disabled
+checkbox returns `not_actionable` with reason `_DISABLED_REASON`; and the check
+order holds: stale before `bad_index` for `fill` and `set_checked`, stale
+before the type pairing for `click` on a checkbox, and the type pairing before
+disabled for `click` on a disabled checkbox and `fill` on a disabled button.
+**Read from the code (2026-12-19)**
+
+In `set_checked` the checks run before the already-set shortcut, so a
+disabled checkbox that already matches returns `not_actionable`. **Owner
+decision (2026-12-19)**
 
 No executor case expects `blocked`: section 3 decides that the policy wrapper
 is its only producer. **Owner decision (2026-12-06)**
