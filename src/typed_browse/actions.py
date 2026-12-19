@@ -43,6 +43,7 @@ _BAD_INDEX_REASON = "the index is outside the page's controls"
 _WRONG_TYPE_REASON = "that action does not apply to this control type"
 _DISABLED_REASON = "the control is disabled"
 _READ_ONLY_REASON = "the text input is read-only"
+_READ_FAILED_REASON = "the page could not be read"
 
 
 def _stale_result(
@@ -83,9 +84,13 @@ def click(
     `fingerprint` is compared with the fingerprint of the fresh read, and a
     mismatch returns stale before the index is used. An index outside the
     controls returns bad_index; a control that is not a link or button, or is
-    disabled, returns not_actionable. A failing read propagates uncaught.
+    disabled, returns not_actionable. A failing read returns error when it
+    raises PlaywrightError; any other exception still propagates uncaught.
     """
-    fresh, handles = read_controls(page)
+    try:
+        fresh, handles = read_controls(page)
+    except PlaywrightError:
+        return ActionResult(status="error", reason=_READ_FAILED_REASON)
     try:
         stale = _stale_result(fresh.fingerprint, fingerprint)
         if stale is not None:
@@ -132,14 +137,18 @@ def set_checked(
     the already-set shortcut. A missing or non-boolean wanted returns error
     before the page is read, an int included; an index outside the controls
     returns bad_index; a control that is not a checkbox, or is disabled,
-    returns not_actionable; a failing fresh read
-    propagates uncaught, as in click. Unlike click, a failure of an is_checked
-    read inside the handle step is mapped to a typed result by the same
+    returns not_actionable; a failing fresh read returns error when it
+    raises PlaywrightError, as in click, and any other exception still
+    propagates uncaught. Unlike click, a failure of an is_checked read
+    inside the handle step is mapped to a typed result by the same
     handlers as the change itself and does not propagate.
     """
     if not isinstance(wanted, bool):
         return ActionResult(status="error", reason="a wanted state is required")
-    fresh, handles = read_controls(page)
+    try:
+        fresh, handles = read_controls(page)
+    except PlaywrightError:
+        return ActionResult(status="error", reason=_READ_FAILED_REASON)
     try:
         stale = _stale_result(fresh.fingerprint, fingerprint)
         if stale is not None:
@@ -191,12 +200,16 @@ def fill(
     text returns error before the page is read; an empty string is a valid
     text and clears the field. An index outside the controls returns
     bad_index; a control that is not a text input, or is disabled or
-    read-only, returns not_actionable. A failing fresh read propagates
-    uncaught, as in click and set_checked.
+    read-only, returns not_actionable. A failing fresh read returns error
+    when it raises PlaywrightError, as in click and set_checked; any other
+    exception still propagates uncaught.
     """
     if not isinstance(text, str):
         return ActionResult(status="error", reason="a text value is required")
-    fresh, handles = read_controls(page)
+    try:
+        fresh, handles = read_controls(page)
+    except PlaywrightError:
+        return ActionResult(status="error", reason=_READ_FAILED_REASON)
     try:
         stale = _stale_result(fresh.fingerprint, fingerprint)
         if stale is not None:
