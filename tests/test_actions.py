@@ -76,22 +76,6 @@ def test_a3_click_effects_page_covered_button(
     assert "timed out" in result.reason
 
 
-def test_a4_click_effects_page_hidden_ancestor_button(
-    page: Page, fixture_url: Callable[[str], str]
-) -> None:
-    """A4: click_effects_page.html, "Hidden ancestor button" times out.
-
-    This expectation is temporary until the hidden-ancestor fix lands, after
-    which the control is no longer indexed and the case must be rewritten.
-    """
-    page.goto(fixture_url(CLICK_PAGE))
-    snapshot = observe(page)
-    index = _index_of(snapshot, "Hidden ancestor button")
-    result = click(page, snapshot.fingerprint, index, timeout_ms=TEST_TIMEOUT_MS)
-    assert result.status == "error"
-    assert "timed out" in result.reason
-
-
 def test_a5_click_effects_page_removable_button_removed(
     page: Page, fixture_url: Callable[[str], str]
 ) -> None:

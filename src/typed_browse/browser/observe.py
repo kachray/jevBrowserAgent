@@ -35,8 +35,7 @@ SELECT_SCRIPT = """
       checked: element.tagName === 'INPUT' ? element.checked : null,
       disabled: element.disabled === true,
       read_only: element.readOnly === true,
-      display: getComputedStyle(element).display,
-      visibility: getComputedStyle(element).visibility,
+      visible: element.checkVisibility({visibilityProperty: true}),
       labels: element.labels
         ? Array.from(element.labels, (label) => label.innerText)
         : [],
@@ -64,7 +63,7 @@ def read_controls(
             if control_type is None:
                 continue
             # Section 5 rules 2 and 3: hidden elements are never indexed.
-            if element["display"] == "none" or element["visibility"] == "hidden":
+            if not element["visible"]:
                 continue
             label = _label(control_type, element)
             disabled = element["disabled"]

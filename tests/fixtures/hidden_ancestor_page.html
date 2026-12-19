@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hidden ancestors</title>
+</head>
+<body>
+<h1>Hidden ancestors</h1>
+<!-- visible -->
+<input type="submit" value="Visible control">
+<!-- inside a display: none grandparent -->
+<div style="display: none">
+<div>
+<input type="submit" value="Display none grandparent control">
+</div>
+</div>
+<!-- inside an ancestor with the hidden attribute -->
+<div hidden>
+<input type="submit" value="Hidden attribute control">
+</div>
+<!-- inside a closed details -->
+<details>
+<summary>Closed summary</summary>
+<input type="submit" value="Closed details control">
+</details>
+<!-- inside an open details -->
+<details open>
+<summary>Open summary</summary>
+<input type="submit" value="Open details control">
+</details>
+<!-- inside a content-visibility: hidden ancestor -->
+<div style="content-visibility: hidden">
+<input type="submit" value="Content visibility control">
+</div>
+<!-- inside a visibility: hidden ancestor -->
+<div style="visibility: hidden">
+<input type="submit" value="Visibility hidden control">
+</div>
+<!-- sets visibility: visible inside a visibility: hidden ancestor -->
+<div style="visibility: hidden">
+<input type="submit" value="Opt back in control" style="visibility: visible">
+</div>
+</body>
+</html>
