@@ -787,3 +787,55 @@
   STATUS for PR #57 and the 108 count; docs/actions-spec.md for the listed
   lines; src/typed_browse/actions.py for _STALE_REASON.
 - Status: documentation changed on the branch, not pushed, not merged.
+
+## 2026-12-19 (continued)
+- Slice (e), the not_actionable checks: five owner decisions taken 2026-12-19,
+  accepted at plan review, then the merged code, the records and two
+  corrections. Earlier entries are not edited; the corrections are stated as
+  corrections and not rewrites.
+  1. Owner decision (2026-12-19): the check order in click, set_checked and
+     fill is input validation, fresh read, stale compare, index range, type
+     pairing, disabled, read-only (fill only), act. Stale stays before
+     bad_index, as section 6 of docs/actions-spec.md already decides. A
+     detached node still maps to stale at act time through the message match;
+     there is no connectedness pre-check.
+  2. Owner decision (2026-12-19): an index below 0 or at or above the control
+     count returns bad_index. A negative index no longer picks from the end,
+     and an out-of-range index no longer raises IndexError.
+  3. Owner decision (2026-12-19): the type pairing is click on link and
+     button, set_checked on checkbox, and fill on text_input. Any other
+     pairing returns not_actionable.
+  4. Owner decision (2026-12-19): the reason strings are fixed literals that
+     never contain supplied text: bad_index "the index is outside the page's
+     controls"; wrong type "that action does not apply to this control
+     type"; disabled "the control is disabled"; read-only "the text input is
+     read-only". Their constants are _BAD_INDEX_REASON, _WRONG_TYPE_REASON,
+     _DISABLED_REASON and _READ_ONLY_REASON, next to _STALE_REASON in
+     src/typed_browse/actions.py.
+  5. Owner decision (2026-12-19): in set_checked the checks run before the
+     already-set shortcut, so a disabled checkbox that already matches
+     returns not_actionable.
+- Record, Verified by the owner's terminal: PR #63 is merged to main as
+  f991591, a merge commit with parents 132c11f and 803f5b6. Its commits are
+  1eb9df4 "Add not actionable tests" (tests/test_not_actionable.py, 354 lines,
+  19 tests) and 803f5b6 "Add not actionable checks"
+  (src/typed_browse/actions.py, 64 insertions, 13 deletions). On main, 127
+  tests pass and ruff check . --no-cache is clean. Cases B5, C3, C4, E1, E2
+  and E3 are covered, plus a negative-index case, the pairwise order cases
+  and two wrong-type cases for set_checked and click. Eight merged branches
+  (fill-code, fill-action, stale-code, stale-docs, spec-cleanup,
+  claude-md-state, readme-status, progress-entry) were deleted locally and on
+  origin with the owner's approval. Branch not-actionable is merged and not
+  deleted; deleting it needs the owner's approval.
+- Corrections to earlier entries, stated as corrections and not rewrites. The
+  2026-12-19 entry, item 4, says deleting fill-code, fill-action and stale-code
+  needs the owner's approval, not given. That approval is now given and the
+  three branches are deleted, as recorded above. The hazards listed under
+  2026-12-10 as deferred, an out-of-range index raising IndexError and a
+  negative index picking from the end, are fixed by the code in PR #63.
+- Source of record: git log from the owner's terminal for the PR #63
+  merge commit and its parents; the owner's terminal for the 127 count,
+  the clean ruff run and the branch deletions;
+  src/typed_browse/actions.py for the reason constants and helper names;
+  docs/actions-spec.md section 6 for stale before bad_index.
+- Status: documentation changed on the branch, not pushed, not merged.
