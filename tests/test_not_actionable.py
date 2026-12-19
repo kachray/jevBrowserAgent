@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from typed_browse import actions
-from typed_browse.browser.observe import observe
+from typed_browse.browser.observe import observe, read_controls
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -352,3 +352,40 @@ def test_click_text_input_is_not_actionable(
     assert result.status == "not_actionable"
     assert result.reason == WRONG_TYPE
     assert page.input_value("#city") == "Lisbon"
+
+
+def test_detached_set_checked_is_stale(
+    page: Page, fixture_url: Callable[[str], str]
+) -> None:
+    """A detached node makes set_checked return stale, not wrong-type."""
+    page.goto(fixture_url(BASIC_PAGE))
+    snapshot, handles = read_controls(page)
+    try:
+        index = _index_of(snapshot, "Subscribe")
+        handles[index].evaluate("el => el.remove()")
+        result = actions._set_checked_handle(handles[index], True, TEST_TIMEOUT_MS)
+        assert result.status == "stale"
+        assert result.reason == "the element is not attached"
+        assert result.reason != WRONG_TYPE
+    finally:
+        for h in reversed(handles):
+            h.dispose()
+
+
+def test_detached_fill_is_stale(
+    page: Page, fixture_url: Callable[[str], str]
+) -> None:
+    """A detached node makes fill return stale, not wrong-type."""
+    page.goto(fixture_url(BASIC_PAGE))
+    snapshot, handles = read_controls(page)
+    try:
+        index = _index_of(snapshot, "City")
+        page.reload()
+        result = actions._fill_handle(handles[index], "Porto", TEST_TIMEOUT_MS)
+        assert result.status == "stale"
+        assert result.reason == "the element is not attached"
+        assert result.reason != WRONG_TYPE
+        assert page.input_value("#city") == "Lisbon"
+    finally:
+        for h in reversed(handles):
+            h.dispose()
