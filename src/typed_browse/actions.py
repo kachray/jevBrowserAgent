@@ -14,6 +14,8 @@ if TYPE_CHECKING:
     from playwright.sync_api import ElementHandle
     from playwright.sync_api import Page as PlaywrightPage
 
+    from typed_browse.snapshot import Control
+
 
 class ActionResult(BaseModel):
     """Status and short reason for an attempted action."""
@@ -28,7 +30,19 @@ class ActionResult(BaseModel):
 
 DEFAULT_ACTION_TIMEOUT_MS = 10_000
 
+ActionKind = Literal["click", "set_checked", "fill"]
+
+_ALLOWED_TYPES: dict[ActionKind, tuple[str, ...]] = {
+    "click": ("link", "button"),
+    "set_checked": ("checkbox",),
+    "fill": ("text_input",),
+}
+
 _STALE_REASON = "the page changed since it was observed"
+_BAD_INDEX_REASON = "the index is outside the page's controls"
+_WRONG_TYPE_REASON = "that action does not apply to this control type"
+_DISABLED_REASON = "the control is disabled"
+_READ_ONLY_REASON = "the text input is read-only"
 
 
 def _stale_result(
@@ -40,6 +54,24 @@ def _stale_result(
     return ActionResult(status="stale", reason=_STALE_REASON)
 
 
+def _bad_index_result(control_count: int, index: int) -> ActionResult | None:
+    """Return a bad_index result when index is outside the controls."""
+    if 0 <= index < control_count:
+        return None
+    return ActionResult(status="bad_index", reason=_BAD_INDEX_REASON)
+
+
+def _refusal(kind: ActionKind, control: Control) -> ActionResult | None:
+    """Return the not_actionable refusal for this kind and control, or None."""
+    if control.control_type not in _ALLOWED_TYPES[kind]:
+        return ActionResult(status="not_actionable", reason=_WRONG_TYPE_REASON)
+    if control.disabled:
+        return ActionResult(status="not_actionable", reason=_DISABLED_REASON)
+    if kind == "fill" and not control.text_input_allowed:
+        return ActionResult(status="not_actionable", reason=_READ_ONLY_REASON)
+    return None
+
+
 def click(
     page: PlaywrightPage,
     fingerprint: str,
@@ -49,15 +81,21 @@ def click(
     """Click the observed control at index, on a fresh read of page.
 
     `fingerprint` is compared with the fingerprint of the fresh read, and a
-    mismatch returns stale before the index is used. An out-of-range index
-    raises IndexError, a negative index picks from the end, and a failing read
-    propagates uncaught.
+    mismatch returns stale before the index is used. An index outside the
+    controls returns bad_index; a control that is not a link or button, or is
+    disabled, returns not_actionable. A failing read propagates uncaught.
     """
     fresh, handles = read_controls(page)
     try:
         stale = _stale_result(fresh.fingerprint, fingerprint)
         if stale is not None:
             return stale
+        bad = _bad_index_result(len(fresh.controls), index)
+        if bad is not None:
+            return bad
+        refused = _refusal("click", fresh.controls[index])
+        if refused is not None:
+            return refused
         return _click_handle(handles[index], timeout_ms)
     finally:
         for handle in reversed(handles):
@@ -90,10 +128,11 @@ def set_checked(
     """Set the observed checkbox at index to wanted, on a fresh read of page.
 
     `fingerprint` is compared with the fingerprint of the fresh read, and a
-    mismatch returns stale before the index is used, and the control type is
-    not checked until slice (e). A missing or non-boolean wanted returns error
-    before the page is read, an int included; an out-of-range index raises
-    IndexError, a negative index picks from the end, and a failing fresh read
+    mismatch returns stale before the index is used, and the checks run before
+    the already-set shortcut. A missing or non-boolean wanted returns error
+    before the page is read, an int included; an index outside the controls
+    returns bad_index; a control that is not a checkbox, or is disabled,
+    returns not_actionable; a failing fresh read
     propagates uncaught, as in click. Unlike click, a failure of an is_checked
     read inside the handle step is mapped to a typed result by the same
     handlers as the change itself and does not propagate.
@@ -105,6 +144,12 @@ def set_checked(
         stale = _stale_result(fresh.fingerprint, fingerprint)
         if stale is not None:
             return stale
+        bad = _bad_index_result(len(fresh.controls), index)
+        if bad is not None:
+            return bad
+        refused = _refusal("set_checked", fresh.controls[index])
+        if refused is not None:
+            return refused
         return _set_checked_handle(handles[index], wanted, timeout_ms)
     finally:
         for handle in reversed(handles):
@@ -142,12 +187,12 @@ def fill(
     """Fill the observed text input at index with text, on a fresh read.
 
     `fingerprint` is compared with the fingerprint of the fresh read, and a
-    mismatch returns stale before the index is used, and the control type is
-    not checked until slice (e). A missing or non-string text returns error
-    before the page is read; an empty string is a valid text and clears the
-    field. An out-of-range index raises IndexError, a negative index picks
-    from the end, and a failing fresh read propagates uncaught, as in click
-    and set_checked.
+    mismatch returns stale before the index is used. A missing or non-string
+    text returns error before the page is read; an empty string is a valid
+    text and clears the field. An index outside the controls returns
+    bad_index; a control that is not a text input, or is disabled or
+    read-only, returns not_actionable. A failing fresh read propagates
+    uncaught, as in click and set_checked.
     """
     if not isinstance(text, str):
         return ActionResult(status="error", reason="a text value is required")
@@ -156,6 +201,12 @@ def fill(
         stale = _stale_result(fresh.fingerprint, fingerprint)
         if stale is not None:
             return stale
+        bad = _bad_index_result(len(fresh.controls), index)
+        if bad is not None:
+            return bad
+        refused = _refusal("fill", fresh.controls[index])
+        if refused is not None:
+            return refused
         return _fill_handle(handles[index], text, timeout_ms)
     finally:
         for handle in reversed(handles):
