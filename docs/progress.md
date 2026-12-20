@@ -802,3 +802,37 @@
 - Source of record: the owner's STATUS and terminal for the merges, commits,
   151 count and clean ruff run; git log; docs/decisions.md.
 - Status: written on branch document-act, not pushed, not merged.
+
+## 2026-12-20 - act tests, docs
+
+- PR #72, merge f611f71: the four docs commits 1071f82, 1ab74ae, 6ef0af2
+  and dc74841 for `act` (docs/actions-spec.md, docs/progress.md,
+  docs/decisions.md). **Verified** for the merge hash from the owner's
+  terminal.
+- PR #73, merge 03d12fd, commit 1634692 "Close the act test gaps": 11 new
+  test cases in tests/test_act.py (20 cases in 15 functions) and one added
+  sentence in the module docstring of src/typed_browse/actions.py naming
+  `act`; no change to `act` itself. 162 tests pass (151 + 11). **Verified**
+  from the owner's terminal: the merge, the commit, 162 passed and ruff
+  clean.
+- Correction to the previous entry, stated as a correction and not a
+  rewrite: that entry ends "written on branch document-act, not pushed, not
+  merged", and its open-items bullet lists three act test gaps and the
+  docstring as open. Both are out of date: document-act was merged as PR
+  #72 and deleted locally and on origin; PR #73 closed the three gaps and
+  named `act` in the docstring. **Verified** for the merges and the branch
+  deletions from the owner's terminal.
+- Docs on branch `act-gaps-docs`, not pushed, not merged: 85b05b4 "Update
+  the actions spec for the act tests", docs/actions-spec.md only (section
+  11 note corrected in place). **Verified** for the hash from the owner's
+  terminal.
+- Open items: `not_actionable` through `act` is covered for a click on a
+  disabled button only; set_checked and fill on a disabled control through
+  `act` are not covered. Item 4 of the two 2026-12-20 entries in
+  docs/decisions.md is still an **Unknown** about the Git warning.
+- Not built: policy, verifier, replay, fake Jev, any Jev or Groq code.
+- Next: docs/decisions.md entry, then push and PR. Then stale detection in
+  the loop, policy, verifier, replay, fake Jev.
+- Source of record: the owner's STATUS and terminal for the merges, commits,
+  162 count, clean ruff run and branch deletions; git log; docs/decisions.md.
+- Status: written on branch act-gaps-docs, not pushed, not merged.
