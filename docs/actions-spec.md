@@ -46,18 +46,14 @@ one wanted boolean. `fill` carries the text. **Owner decision (2026-12-06)**
 `act` is a plain function that never retries. The exact signature shape is left
 to the implementation plan. **Owner decision (2026-12-06)**
 
-Status (2026-12-16): slice (a) exposes
-`click(page, fingerprint, index, timeout_ms=DEFAULT_ACTION_TIMEOUT_MS)` and a
-private `_click_handle(handle, timeout_ms)`; slice (b) adds
-`set_checked(page, fingerprint, index, wanted=None,
-timeout_ms=DEFAULT_ACTION_TIMEOUT_MS)` and a private `_set_checked_handle`.
-**Read from the code (2026-12-16)**
+Status (2026-12-19): the public functions are `click`, `set_checked` and
+`fill`, and the private helpers are `_click_handle`, `_set_checked_handle`
+and `_fill_handle`, in `src/typed_browse/actions.py`. **Read from the code
+(2026-12-19)**
 
-The public name is `click`, and `act` comes later as the dispatcher. Slice (a)
-is strict: a fresh read, then `handles[index]`, then the click, then error
-mapping. The fingerprint comparison, `bad_index`, the type and disabled checks
-and a failing fresh read belong to slices (d) and (e). **Owner decision
-(2026-12-10)**
+The public names are `click`, `set_checked` and `fill`; `act` comes later as
+the dispatcher. `act`, the policy wrapper, the verifier, replay, fake Jev, and
+any Jev or Groq code are not built. **Read from the code (2026-12-19)**
 
 ## 3. ActionResult
 
@@ -88,11 +84,11 @@ The result is the status plus a short reason string, and nothing else for the
 first slices. The field set is revisited when the loop's use of results is
 designed. **Owner decision (2026-12-06)**
 
-Status (2026-12-16): `ActionResult` is a strict pydantic model. `status` is a
+Status (2026-12-19): `ActionResult` is a strict pydantic model. `status` is a
 `Literal` of exactly the six values above, `reason` is a `str`, and the model
 sets `extra="forbid"` and `strict=True`. The type holds all six values; the
-policy wrapper is the only producer of `blocked`, and neither `click` nor
-`set_checked` returns it. **Read from the code (2026-12-16)**
+policy wrapper is the only producer of `blocked`, and none of `click`,
+`set_checked` or `fill` returns it. **Read from the code (2026-12-19)**
 
 ## 4. The shared read
 
@@ -112,19 +108,33 @@ calls `querySelectorAll` once. It selects `a[href]`, `button`,
 text inputs, checkboxes and submit inputs only. It returns the title, the body
 text, `meta` (one plain record per selected node) and `elements` (the same
 nodes, in the same order). The hidden filter and the index assignment happen in
-Python after that, in one loop over `meta`: an element is dropped when
-`element["display"] == "none" or element["visibility"] == "hidden"`, and the
-index is `len(controls)` at the moment of the append. For each kept element the
-loop also takes its live node from `elements`, so the nodes line up with the
-indexes. `read_controls(page)` returns the Snapshot and that list of nodes.
-`observe(page)` calls it, disposes the nodes and returns only the Snapshot.
-**Read from the code (2026-12-07)**
+Python after that, in one loop over `meta`: the page script reads
+`visible: element.checkVisibility({visibilityProperty: true})` for each
+element, and Python drops an element when `visible` is false, so a control
+is indexed only when that call returns true. There is one path and no
+fallback. The index is `len(controls)` at the moment of the append. For each
+kept element the loop also takes its live node from `elements`, so the nodes
+line up with the indexes. `read_controls(page)` returns the Snapshot and that
+list of nodes. `observe(page)` calls it, disposes the nodes and returns only
+the Snapshot. **Read from the code (2026-12-19)**
+
+**Measured (2026-12-19)**, Playwright 1.63.0, Chromium 153.0.8010.12, owner's
+terminal, probe deleted and not committed: plain `checkVisibility()` returned
+false for a control inside a `display: none` grandparent, a hidden ancestor, a
+closed `<details>` element, and a `content-visibility: hidden` ancestor. With
+`{visibilityProperty: true}` it also returned false for a `visibility: hidden`
+ancestor and true for a child that sets `visibility: visible`. This holds only
+for those versions.
+
+Zero-size boxes and `opacity: 0` elements stay indexed, and `checkOpacity` and
+`contentVisibilityAuto` are deliberately not used. **Owner decision
+(2026-12-19)**
 
 The refactor introduces one shared read, named `read_controls`, in the browser
 package. It does one page-side pass and returns the Snapshot together with a
 way to reach each kept control's live node. `observe()` becomes a thin caller
-that returns only the Snapshot, with no change in behaviour. The existing 87
-tests are the safety net for that refactor, which must be its own slice, on
+that returns only the Snapshot, with no change in behaviour. The tests in the
+suite are the safety net for that refactor, which must be its own slice, on
 its own branch, before any action code. Implementation order: the refactor,
 then the `observe()` read-only change on its own branch, then slices (a) to (e).
 **Owner decision (2026-12-06)**
@@ -142,9 +152,10 @@ it did not shift the alignment. Both handles still answered `evaluate` calls
 after the root handle and the `elements` handle were disposed. On the four
 fixtures in `tests/fixtures`, the output of `observe()` and of
 `read_controls(page)[0]` was byte-identical to the output of the code before the
-refactor. Not measured: a control with a hidden ancestor, a covered control,
-handle behaviour after a navigation, and the cost of the extra round trips each
-read now makes. This holds only for those versions, on local file pages.
+refactor. Not measured: a control with a hidden ancestor (measured later; see
+the note below), a covered control, handle behaviour after a navigation, and
+the cost of the extra round trips each read now makes. This holds only for
+those versions, on local file pages.
 
 The stale check and the resolution use one read, not two. Two reads leave a
 window where the page can change between them; a single read removes that
@@ -158,6 +169,11 @@ click on a handle to that button ran to the probe's timeout and raised
 `TimeoutError`, whose call log says `- element is not visible`. This holds only
 for those versions, on local file pages.
 
+**Note (2026-12-19)**: PR #68 changed this behaviour: `observe()` now indexes a
+control only when `element.checkVisibility({visibilityProperty: true})` is
+true, so a button inside a `display: none` ancestor is no longer listed. **Read
+from the code (2026-12-19)**
+
 **Measured (2026-12-06)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
 3.14.10, local file pages: a text input inside a form, with its `for` label
 placed outside that form, reported one associated label reading "Outside
@@ -170,6 +186,11 @@ only for those versions, on local file pages.
 hidden-ancestor fixture and its fix are a hard prerequisite before any
 real-website run, and when the fix lands in the shared code, `observe()` and
 `act` get it together. **Owner decision (2026-12-05)**
+
+**Note (2026-12-19), merge and commit per the owner's STATUS**: the fix has
+landed, in PR #68 (merge `6104ec0`, commit `6ae40db`). `observe()` no longer
+indexes a control inside a hidden ancestor. `act` is still not built. **Read
+from the code (2026-12-19)**
 
 ## 5. Stale check and the window after the read
 
@@ -214,6 +235,11 @@ selectors written for the probe, because the shared read does not exist yet, and
 no aborted request was recorded in any case. That count is a zero, not proof
 that the probe's request route fires for `file:` URLs. This holds only for
 those versions, on local file pages.
+
+**Note (2026-12-19)**: PR #68 changed one case here. A control inside a hidden
+ancestor is no longer indexed, so the executor no longer clicks it and it no
+longer reaches the timeout. The disabled button and the covered button are
+unchanged. **Read from the code (2026-12-19)**
 
 **Measured (2026-12-06)**, Playwright 1.63.0, Chromium 153.0.8010.12, Python
 3.14.10, local file pages: after the element was removed with a page script, the
@@ -266,9 +292,9 @@ read is an interpretation of the owner decision that the stale check comes first
 (section 5): validation does not touch the page, so it cannot act on a stale
 one. **Owner decision (2026-12-06)**
 
-If the fresh read itself fails, the result is `error`, and section 9 maps the
-failures. **Proposed (needs owner decision)**, because how `observe()` fails is
-Unknown.
+If the fresh read itself fails with a `PlaywrightError`, the result is `error`
+with reason `_READ_FAILED_REASON`; any other exception propagates uncaught
+(section 9). **Read from the code (2026-12-19)**
 
 Stale comes before `bad_index` because a stale index can point at a control the
 caller did not mean, so the index is not meaningful until the fingerprint
@@ -417,20 +443,25 @@ editable`, and the value afterwards still read `read only`. The log was captured
 only up to the first twelve lines of the message. This holds only for those
 versions, on local file pages.
 
-As of 2026-12-18, `fill` and its private helper `_fill_handle` are built in
-slice (c) in `src/typed_browse/actions.py`. The action covers only what
-`set_checked` does today: input validation, a fresh `read_controls`, and
-string-keyed error mapping. A missing or non-string text returns `error`
-before the page is read; an empty string is a valid text and clears the
-field. The reason for non-string text is the inline literal "a text value
-is required"; it is current behaviour, not an owner decision. Every reason
-is a fixed string literal, so the reason never contains the text. `fill`
-does not read the value back, per the decision above. **Read from the code
-(2026-12-18)**
+`fill` and its private helper `_fill_handle` are in
+`src/typed_browse/actions.py`. `fill` runs the shared checks in the section 9
+order, then fills. A missing or non-string text returns `error` before the
+page is read; an empty string is a valid text and clears the field. The
+reason for non-string text is the inline literal "a text value is required";
+it is current behaviour, not an owner decision. Every reason is a fixed
+string literal, so the reason never contains the text. `fill` does not read
+the value back, per the decision above. **Read from the code (2026-12-19)**
 
-`fill` on a detached node is **Unknown**: the `stale` branch copies the
-`click` message check on the assumption that the same Playwright message
-applies. **Unknown**
+**Read from the tests (2026-12-19)**: a node detached after the read returns
+`stale` with reason "the element is not attached" for `fill` and for
+`set_checked`. In `tests/test_not_actionable.py` the `fill` case calls
+`page.reload()` and the `set_checked` case removes the node with a page
+script; both call the private `_fill_handle` and `_set_checked_handle` on held
+handles, not the public functions, and both assert that status and that
+literal reason.
+
+Each helper matches the `Element is not attached to the DOM` message, as
+`click` does (section 9). **Read from the code (2026-12-19)**
 
 ## 9. Error mapping
 
@@ -453,6 +484,11 @@ Per measured failure, and the mapping each would take. **Owner decision
   fresh read (section 6), so a disabled timeout can be reached only if the
   control became disabled after the read; if that happens, the mapping is
   `error`.
+
+  **Note (2026-12-19)**: PR #68 changed the hidden-ancestor case. A control
+  inside a hidden ancestor is no longer indexed, so a click on it no longer
+  runs and no longer raises `TimeoutError`. The read-only fill and the covered
+  button are unchanged. **Read from the code (2026-12-19)**
 - Plain `Error`, message `ElementHandle.click: Element is not attached to the
   DOM`: raised by a click on a handle whose element was removed, and by a click
   on a handle held from before a reload. The measured paragraph in section 5
@@ -483,9 +519,37 @@ action does not apply to this control type"; `_DISABLED_REASON`, "the control
 is disabled"; and `_READ_ONLY_REASON`, "the text input is read-only", for
 `fill`. **Owner decision (2026-12-19)**
 
-How a failing `observe()` fails stays Unknown: section 6 proposes `error` for
-it and says this section maps the failures, and no measured paragraph records
-`observe()` itself failing. **Unknown**
+`_READ_FAILED_REASON` is "the page could not be read". `click`, `set_checked`
+and `fill` wrap only the fresh read in `except PlaywrightError`, and return
+`error` with that reason. Any other exception propagates uncaught.
+**Read from the code (2026-12-19)**
+
+`PlaywrightTimeoutError` is a subclass of `PlaywrightError` (**Inferred** from
+the measured paragraph in this section, which records that Playwright's
+`TimeoutError` is a subclass of its `Error`), so a read timeout maps to
+`error`.
+
+A read timeout maps to `error`. A navigation race that surfaces as a timeout
+might deserve `stale` instead. That mapping is a loop-layer decision, to be
+settled in this spec before `act`. **Unknown**
+
+A closed page returns `error` with `_READ_FAILED_REASON` for `click`,
+`set_checked` and `fill`, and a read error that is not a `PlaywrightError`
+propagates; `tests/test_fresh_read_failure.py` holds both. **Read from the
+tests (2026-12-19)**
+
+Unmeasured: handle disposal on a failed read; a stale or refused return from
+a failed read; a non-integer index; and other real read failures such as a
+crashed page or a navigation race. **Unknown**
+
+Open item, no code change; to be decided if a loop slice needs it: a
+`set_checked` handle held across a page reload raises a Playwright Error whose
+text is `ElementHandle.is_checked: Execution context was destroyed, most
+likely because of a navigation`, from the owner's terminal probe recorded in
+`docs/decisions.md`. Section 7 holds the measured `set_checked` messages.
+That text matches neither stale message text, so the fallback branch at line
+185 of `src/typed_browse/actions.py` returns `error` with the inline literal
+"the change failed", not `stale`. **Read from the code (2026-12-19)**
 
 Two of these failures share one error class. In the recorded cases the
 detached-node failure and the prevented-checkbox failure are both plain `Error`,
@@ -513,6 +577,11 @@ There is no retry on any mapped failure, and no live
 pre-check for the hidden ancestor or the covered control for now. **Owner
 decision (2026-12-06)**
 
+**Note (2026-12-19)**: PR #68 changed the hidden-ancestor case: the control is
+no longer indexed, so it needs no pre-check and costs no timeout. No live
+pre-check is added for the covered control for now. **Read from the code
+(2026-12-19)**
+
 Where the B4 reason text comes from. **Read from the code (2026-12-16)**
 In `src/typed_browse/actions.py`, `_NOT_TAKEN_REASON` is the string "the
 change was attempted and did not take". `_set_checked_handle` returns it on
@@ -532,9 +601,10 @@ What the mapping costs. **Owner decision (2026-12-06)**
 A disabled control is covered by the section 6 rule, which returns
 `not_actionable` from the fresh read, so it costs no timeout. The read-only
 input stops costing one once the `observe()` change lands, because it then
-returns `not_actionable` too. The hidden ancestor and the covered control still
-cost a full timeout each, because the read's fields describe neither and no live
-pre-check is added for now.
+returns `not_actionable` too. The covered control still costs a full timeout,
+because the read's fields do not describe it and no live pre-check is added
+for now. The hidden ancestor is no longer indexed after PR #68, so it costs
+no timeout. **Read from the code (2026-12-19)**
 
 The `observe()` change has landed, so the read reports a read-only text input as
 not allowed. **Read from the code (2026-12-08)**
@@ -564,8 +634,9 @@ disabled, read-only (fill only), then the action. An index below 0 or at or
 above the control count returns `bad_index`, with reason `_BAD_INDEX_REASON`.
 **Owner decision (2026-12-19)**
 
-A failing fresh read still propagates uncaught, and the hidden ancestor is
-still indexed, so A4 costs a full timeout. **Read from the code (2026-12-19)**
+The hidden ancestor is not indexed, so the old A4 click no longer runs. A
+failing fresh read returns `error` with `_READ_FAILED_REASON` (above).
+**Read from the code (2026-12-19)**
 
 Whether a timed-out click took effect is recorded by no run. **Unknown**
 
@@ -661,8 +732,8 @@ Unknown item instead. Expectations are owner decisions unless a case says
 otherwise. **Owner decision (2026-12-06)**
 
 Fixtures. **Proposed (needs owner decision)**
-- Seven fixtures are committed under `tests/fixtures/`. The directory is the
-  list; this section does not enumerate it. **Read from the code (2026-12-16)**
+- Eight fixtures are committed under `tests/fixtures/`. The directory is the
+  list; this section does not enumerate it. **Read from the code (2026-12-19)**
 - `click_effects_page.html` is committed under `tests/fixtures/`, in the slice
   that needs it. New fixtures are committed in the slice that needs them.
   **Owner decision (2026-12-10)**
@@ -692,12 +763,10 @@ Slice (a), click effects. **Owner decision (2026-12-06)**
   overlay over the button. Call: `click` on its index. Expected: `error`,
   because the click ran to the timeout and raised `TimeoutError`. Rests on the
   measured paragraph in section 5.
-- A4. Fixture: new, written in this slice, the hidden ancestor. Setup: a button
-  inside an ancestor with `display: none`. Call: `click` on its index. Expected:
-  `error`, because the click ran to the timeout and raised `TimeoutError`. This
-  expectation holds only until the hidden-ancestor fix required by section 4
-  lands; after the fix the control is no longer indexed, and this case must be
-  rewritten. Rests on the measured paragraph in section 5.
+- A4. Retired. The hidden ancestor is no longer indexed after PR #68, so this
+  click no longer runs. Its replacement is
+  `test_hidden_ancestor_button_is_not_indexed` in `tests/test_observe.py`.
+  **Read from the code (2026-12-19)**
 - A5. Fixture: new, written in this slice, the removable button. Setup: the
   element removed after the read. Call: `click` on the held handle. Expected:
   `stale`, per section 5's decision for a detached node. This case also pins the
@@ -764,7 +833,7 @@ Slice (c), fill. **Owner decision (2026-12-06)**
   bypasses the read-field check.
 - C5. Fixture `basic_page.html`. Setup: a text input. Call: `fill` with the text
   missing. Expected: `error` with a reason, decided by input validation before
-  the fresh read, per section 6's order of checks and section 8. No Measured
+  the fresh read, per section 9's order of checks and section 8. No Measured
   paragraph; rests on sections 6 and 8, Owner decision (2026-12-06).
 - C6. Fixture `basic_page.html`. Setup: a text input. Call: `click` with a text
   supplied. Expected: `error` with a reason, from input validation before the
@@ -805,7 +874,9 @@ C3 needs no new fixture. The fixtures list above holds the count and the
 directory is the list; this paragraph does not enumerate it. **Read from the
 code (2026-12-18)**
 
-No probe or test measured `fill` on a detached node. **Unknown**
+`fill` and `set_checked` on a node detached after the read return `stale` with
+reason "the element is not attached" (mapping in section 9; held-handle tests
+in `tests/test_not_actionable.py`). **Read from the tests (2026-12-19)**
 
 Slice (d), stale page. **Owner decision (2026-12-06)**
 - D1. Fixture `basic_page.html`. Setup: a fingerprint that differs from the live

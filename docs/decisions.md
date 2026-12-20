@@ -839,3 +839,119 @@
   src/typed_browse/actions.py for the reason constants and helper names;
   docs/actions-spec.md section 6 for stale before bad_index.
 - Status: documentation changed on the branch, not pushed, not merged.
+
+## 2026-12-19 (after PR #68)
+- Detached nodes, the fresh-read guard, the negative-index guard and the
+  visibility check: seven numbered items (four records, one open item that
+  carries a code read, and two code reads), then two open-item bullets and
+  one correction. Earlier entries are not edited; the correction is stated
+  as a correction and not a rewrite.
+  1. Record, per the owner's STATUS: PR #65 added two detached-node tests
+     at commit 55cf9ed; merge b943efb (Inferred from git log), commit title
+     "Add detached node tests" (Inferred from git log). fill on a node
+     detached by reload returns stale with reason "the element is not
+     attached", and set_checked on a node detached by removal returns the
+     same. On the owner's terminal 129 tests passed.
+  2. Record, Verified by the owner's terminal: a probe showed that
+     is_checked on a handle held across a reload raises a Playwright Error
+     whose text is "ElementHandle.is_checked: Execution context was
+     destroyed, most likely because of a navigation".
+  3. Open item (2026-12-19). Read from the code (2026-12-19):
+     _set_checked_handle does not match that message, so the case falls to
+     the fallback branch at line 185 of src/typed_browse/actions.py, which
+     returns error with the inline literal "the change failed". No constant
+     holds that literal; the branch's constants are _NOT_TAKEN_REASON "the
+     change was attempted and did not take" and _READ_FAILED_REASON "the page
+     could not be read". Owner decision (2026-12-19): recorded as
+     an open item, no code change now.
+  4. Record, per the owner's STATUS: PR #66 merged at 18e863f (Inferred
+     from git log), commit b376075, title "Guard the fresh read" (Inferred
+     from git log). click, set_checked and fill catch only
+     PlaywrightError around the fresh read and return error with
+     _READ_FAILED_REASON "the page could not be read"; any other exception
+     still propagates; 133 tests passed.
+  5. Read from the code (2026-12-19): the negative-index guard is explicit,
+     0 <= index < control_count, in _bad_index_result, called before any list
+     access in all three actions; no code change.
+  6. Record, Verified by the owner's terminal: PR #68 is merged as 6104ec0,
+     a merge commit with parents 18e863f and 6ae40db. Inferred from git log:
+     its commit title is 6ae40db "Skip controls with hidden ancestors".
+     observe() now indexes a control only if
+     element.checkVisibility({visibilityProperty: true}) is true, with no
+     fallback. Measured by a probe on the owner's terminal with
+     Playwright 1.63.0 and Chromium 153.0.8010.12: plain checkVisibility()
+     returned false for display: none grandparents, hidden ancestors, closed
+     <details> and content-visibility: hidden; the visibilityProperty option
+     also returned false for a visibility: hidden ancestor and true for a
+     child that sets visibility: visible. Zero-size boxes and opacity: 0 stay
+     indexed by decision; checkOpacity and contentVisibilityAuto were
+     deliberately not used. Other gaps: the fingerprint covers disabled only;
+     fieldset and aria-disabled are not detected; neither zero-size boxes nor
+     opacity: 0 has a fixture or a test.
+  7. Read from the code (2026-12-19): test
+     test_a4_click_effects_page_hidden_ancestor_button was retired from
+     tests/test_actions.py (16 lines removed at 6ae40db, Inferred from git
+     log, git show --stat) and replaced by
+     test_hidden_ancestor_button_is_not_indexed in tests/test_observe.py
+     (line 211). Per the owner's STATUS: 142 tests passed (127 + 2 + 4 + 10
+     - 1 = 142), and main is 6104ec0.
+- Open items (2026-12-19), no code change now. (a) A Playwright TimeoutError
+  from the fresh read is caught by except PlaywrightError and returns error
+  with _READ_FAILED_REASON (Inferred: TimeoutError subclasses Error; no test
+  measures it). Whether a navigation race that surfaces as a read timeout
+  should count as stale is a loop-layer question, to be settled in
+  docs/actions-spec.md before act. (b) Unmeasured: handle disposal on a
+  failed read, stale or refused return; a non-integer index; other real read
+  failures (crashed page, navigation race). (c) observe() gaps: the
+  fingerprint covers disabled only; fieldset and aria-disabled are not
+  detected.
+- Open item (2026-12-19): tests/test_fresh_read_failure.py,
+  tests/fixtures/hidden_ancestor_page.html and tests/test_hidden_ancestor.py
+  were written with LF; Git warns it will convert to CRLF. Decision pending:
+  normalize the three files or accept LF in tests.
+- Corrections to earlier entries, stated as corrections and not rewrites. The
+  2026-12-19 (continued) entry says "Branch not-actionable is merged and not
+  deleted; deleting it needs the owner's approval." STATUS records the branch
+  as deleted (Verified); only main remained before the docs branch was cut.
+- Source of record: git log for PR #65, PR #66 and PR #68 and their commits
+  55cf9ed, b376075, 6ae40db and 6104ec0 (parents 18e863f and 6ae40db); per
+  the owner's STATUS for the test counts 129, 133 and 142; the owner's
+  terminal for the probe outputs and the 6104ec0 merge;
+  src/typed_browse/actions.py for _READ_FAILED_REASON, _NOT_TAKEN_REASON, the
+  fallback literal, _bad_index_result and the read guards;
+  src/typed_browse/browser/observe.py for checkVisibility;
+  tests/test_observe.py for the case that replaced A4;
+  tests/test_hidden_ancestor.py for the visible-ancestor cases.
+- Status: documentation changed on the branch, not pushed, not merged.
+
+## 2026-12-20
+- Line endings, test commands, CLAUDE.md non-ASCII and the docs commits: five
+  records, no code change. Earlier entries are not edited; the open item on
+  line endings is closed as a correction, not a rewrite.
+  1. Record, Verified by the owner's terminal: core.autocrlf is true, and
+     git ls-files --eol shows i/lf w/crlf for docs/decisions.md,
+     tests/test_fresh_read_failure.py, tests/test_hidden_ancestor.py and
+     tests/fixtures/hidden_ancestor_page.html. The three test files are
+     stored as LF like the docs; the Git warning was autocrlf converting on
+     add. The open item "line endings" in the 2026-12-19 (after PR #68)
+     entry is closed, stated as a correction and not a rewrite, with no
+     code change.
+  2. Record, Verified by the owner's terminal: plain uv run pytest -q and
+     uv run --no-sync ruff check . --no-cache pass on the docs branch, 142
+     tests; uv run playwright install chromium ran with no output; the
+     shell history shows .venv\Scripts\python.exe -m playwright install
+     chromium. The doubt that the uv run commands may not work is closed.
+  3. Record, Verified by the owner's terminal: CLAUDE.md has 12 non-ASCII
+     characters, on lines 1 and 11 (em dash), 38 (eight arrows and an
+     ellipsis) and 82 (a multiplication sign), not only on lines 1 and 11
+     as STATUS said. They are old text, left unfixed; the rule is pure
+     ASCII for new text.
+  4. Record, Verified by the owner's terminal: the docs commits d169589,
+     e797691, 740dbe7, 0a2171e and 5bf4cd7 on branch
+     docs-visibility-and-guards, not pushed, not merged.
+  5. Record: PR #67 is not in this history; its content is Unknown.
+- Source of record: the owner's terminal for core.autocrlf, git ls-files
+  --eol, the pytest and ruff runs, the browser install, the shell history,
+  the CLAUDE.md character count and the docs commits; STATUS for the claim
+  that non-ASCII was only on lines 1 and 11; git log for the branch.
+- Status: documentation changed on the branch, not pushed, not merged.
