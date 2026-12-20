@@ -836,3 +836,43 @@
 - Source of record: the owner's STATUS and terminal for the merges, commits,
   162 count, clean ruff run and branch deletions; git log; docs/decisions.md.
 - Status: written on branch act-gaps-docs, not pushed, not merged.
+
+## 2026-12-21 - agent loop, first stale slice
+
+- Correction to the entry before this one, stated as a correction and not a
+  rewrite: its line "Status: written on branch act-gaps-docs, not pushed,
+  not merged" is out of date: act-gaps-docs merged as PR #74 (31d132f) and
+  is deleted locally and on origin. **Verified** by the owner's terminal.
+- PR #75, merge 74dd7bb, commits ca74ac1 "Add agent loop tests"
+  (tests/test_agent_loop.py, 280 lines, 9 test functions, 11 cases) and
+  4595787 "Add agent loop" (src/typed_browse/agent/loop.py, 81 lines).
+  173 tests pass (162 + 11); ruff clean. **Verified** by the owner's terminal.
+- `run(page, source, *, max_steps) -> LoopResult` in
+  src/typed_browse/agent/loop.py. Per step: observe, one decision from a
+  fake DecisionSource, one act call with that snapshot's fingerprint. stale
+  drops the decision and the next step re-observes; the stale step counts.
+  done returns done with the reason carried and no verifier ran, so it is
+  not a verified pass. not_actionable, bad_index and error end the run as
+  error with the reason carried. A PlaywrightError from observe ends as
+  error. Exhausting max_steps, or max_steps <= 0, returns blocked with "the
+  step limit was reached". **Read from the code** (2026-12-21).
+- Owner answers to the plan questions: Q1 to Q4 option a; the owner said so
+  by proceeding, and it is recorded here that way. Q5, re-observe at the
+  start of the next step: applied as option a; the owner's own answer is
+  not recorded. The names, the Decision shape and the reason wordings are
+  **Proposed**, not owner decisions.
+- Test-first order held: the tests commit ca74ac1 is before the
+  implementation commit 4595787.
+- Git warned "LF will be replaced by CRLF" on add for both new files; this
+  repeats the open autocrlf question, still unanswered.
+- Not built: inert-action counting, retry, policy, verifier, replay, fake
+  Jev, trace, config for max_steps, any Jev or Groq code. Unknown items
+  carry unchanged. A non-int max_steps raises TypeError; not covered.
+- Next: docs/decisions.md and docs/actions-spec.md entries on branch
+  loop-docs, then the tests-only step for set_checked and fill on a disabled
+  control through act.
+- Source of record: the owner's terminal for the merge, the commits, the 173
+  count, the clean ruff run and the branch deletions; git log;
+  src/typed_browse/agent/loop.py and tests/test_agent_loop.py for the code
+  reads.
+- Status: written on branch loop-docs, not pushed, not merged.

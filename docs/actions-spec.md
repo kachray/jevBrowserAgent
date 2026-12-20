@@ -75,6 +75,15 @@ The executor never returns `blocked`. The status exists in the type so the
 wrapper can use it, and the executor test cases never expect it. **Owner
 decision (2026-12-05)**
 
+The agent loop in `src/typed_browse/agent/loop.py` returns a `LoopResult`
+whose `state` is one of `done`, `blocked` or `error`. Its `blocked` state
+means the step bound (`max_steps`) was spent, with the reason "the step
+limit was reached". That is a loop state, not an `ActionResult` status:
+`act` still never returns `blocked`, and the policy wrapper stays the only
+producer of `blocked` from `act`. **Read from the code (2026-12-21)**
+Whether the loop should produce `blocked` for its own bound is not an owner
+decision yet. **Proposed (needs owner decision)**
+
 Per status, what it means and which layer produces it. **Owner decision
 (2026-12-06)**
 - `done`: the action ran and the browser reported no failure. Executor.
