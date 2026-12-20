@@ -1,4 +1,7 @@
-"""Browser actions: ActionResult, click, set_checked and fill."""
+"""Browser actions: ActionResult, click, set_checked and fill.
+
+`act` is the dispatcher over click, set_checked and fill.
+"""
 
 from __future__ import annotations
 
