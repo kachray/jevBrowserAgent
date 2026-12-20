@@ -923,3 +923,35 @@
   tests/test_observe.py for the case that replaced A4;
   tests/test_hidden_ancestor.py for the visible-ancestor cases.
 - Status: documentation changed on the branch, not pushed, not merged.
+
+## 2026-12-20
+- Line endings, test commands, CLAUDE.md non-ASCII and the docs commits: five
+  records, no code change. Earlier entries are not edited; the open item on
+  line endings is closed as a correction, not a rewrite.
+  1. Record, Verified by the owner's terminal: core.autocrlf is true, and
+     git ls-files --eol shows i/lf w/crlf for docs/decisions.md,
+     tests/test_fresh_read_failure.py, tests/test_hidden_ancestor.py and
+     tests/fixtures/hidden_ancestor_page.html. The three test files are
+     stored as LF like the docs; the Git warning was autocrlf converting on
+     add. The open item "line endings" in the 2026-12-19 (after PR #68)
+     entry is closed, stated as a correction and not a rewrite, with no
+     code change.
+  2. Record, Verified by the owner's terminal: plain uv run pytest -q and
+     uv run --no-sync ruff check . --no-cache pass on the docs branch, 142
+     tests; uv run playwright install chromium ran with no output; the
+     shell history shows .venv\Scripts\python.exe -m playwright install
+     chromium. The doubt that the uv run commands may not work is closed.
+  3. Record, Verified by the owner's terminal: CLAUDE.md has 12 non-ASCII
+     characters, on lines 1 and 11 (em dash), 38 (eight arrows and an
+     ellipsis) and 82 (a multiplication sign), not only on lines 1 and 11
+     as STATUS said. They are old text, left unfixed; the rule is pure
+     ASCII for new text.
+  4. Record, Verified by the owner's terminal: the docs commits d169589,
+     e797691, 740dbe7, 0a2171e and 5bf4cd7 on branch
+     docs-visibility-and-guards, not pushed, not merged.
+  5. Record: PR #67 is not in this history; its content is Unknown.
+- Source of record: the owner's terminal for core.autocrlf, git ls-files
+  --eol, the pytest and ruff runs, the browser install, the shell history,
+  the CLAUDE.md character count and the docs commits; STATUS for the claim
+  that non-ASCII was only on lines 1 and 11; git log for the branch.
+- Status: documentation changed on the branch, not pushed, not merged.
