@@ -13,6 +13,7 @@ Early. What is built and what is not is recorded in `docs/progress.md`.
 ## Development
 
     uv sync
+    uv run playwright install chromium
     uv run pytest -q
 
 Requires Python 3.12 or newer. Developed on 3.14.
