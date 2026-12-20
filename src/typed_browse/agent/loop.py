@@ -1,0 +1,81 @@
+"""Bounded agent loop with stale handling and a fake decision source."""
+
+from __future__ import annotations
+
+from typing import Literal, Protocol
+
+from playwright.sync_api import Error as PlaywrightError
+from playwright.sync_api import Page
+from pydantic import BaseModel, ConfigDict
+
+from typed_browse.actions import act
+from typed_browse.browser.observe import observe
+from typed_browse.snapshot import Snapshot
+
+TerminalState = Literal["done", "blocked", "error"]
+STEP_LIMIT_REASON = "the step limit was reached"
+OBSERVE_FAILED_REASON = "the page could not be read"
+
+
+class Decision(BaseModel):
+    """One fake decision. Not a Jev shape."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    kind: str
+    index: int
+    text: str | None = None
+    wanted: bool | None = None
+
+
+class DecisionSource(Protocol):
+    """Interface for the code that picks one decision per step."""
+
+    def choose(self, snapshot: Snapshot) -> Decision: ...
+
+
+class LoopResult(BaseModel):
+    """Terminal state, step count and short reason for a run."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    state: TerminalState
+    steps: int
+    reason: str
+
+
+def run(page: Page, source: DecisionSource, *, max_steps: int) -> LoopResult:
+    """Run at most max_steps steps of observe, choose and act.
+
+    Each step starts from a fresh observation, and one decision is used for at
+    most one act call. A stale result drops the decision and the next step
+    re-observes; the stale step counts toward max_steps. No retry, no backoff,
+    no policy call, no trace and no verifier run here. So a done state means
+    act reported done and is not a verified pass.
+    """
+    steps = 0
+    for _ in range(max_steps):
+        steps += 1
+        try:
+            snapshot = observe(page)
+        except PlaywrightError:
+            return LoopResult(
+                state="error", steps=steps, reason=OBSERVE_FAILED_REASON
+            )
+        decision = source.choose(snapshot)
+        result = act(
+            page,
+            snapshot.fingerprint,
+            decision.index,
+            decision.kind,
+            text=decision.text,
+            wanted=decision.wanted,
+        )
+        if result.status == "stale":
+            continue
+        if result.status == "done":
+            return LoopResult(
+                state="done", steps=steps, reason=result.reason
+            )
+        return LoopResult(state="error", steps=steps, reason=result.reason)
+    return LoopResult(state="blocked", steps=steps, reason=STEP_LIMIT_REASON)
