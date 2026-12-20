@@ -1015,3 +1015,36 @@
   git log for the branch; src/typed_browse/actions.py line 33 for
   `ActionKind`.
 - Status: documentation changed on the branch, not pushed, not merged.
+
+## 2026-12-20 (act tests)
+- The act test gaps and their docs: five items (two records, one correction,
+  one proposed record and one open item), no code change. Earlier entries
+  are not edited; item 2 states a correction and item 5 an open item instead
+  of rewriting any entry.
+  1. Record, Verified by the owner's terminal: PR #72, merge f611f71, brought
+     the docs up to date for `act`; branch document-act was deleted locally
+     and on origin. PR #73, merge 03d12fd, commit 1634692 "Close the act test
+     gaps": 11 new test cases in tests/test_act.py (20 cases in 15
+     functions) and one added sentence in the module docstring of actions.py
+     naming `act`; no change to `act` itself; 162 tests pass; ruff clean;
+     branch act-test-gaps deleted locally and on origin.
+  2. Correction to item 5 of the "## 2026-12-20 (act)" entry, stated as a
+     correction and not a rewrite: that item lists three gaps in
+     tests/test_act.py (click with only wanted; stale, not_actionable and
+     bad_index through act; never-blocked on the success path only). PR #73
+     closed all three. Verified for the merge from the owner's terminal; Read
+     from the tests for the coverage.
+  3. Record, Read from the tests: one gap remains. not_actionable through act
+     is covered for a click on a disabled button only; set_checked and fill
+     on a disabled control through act are not covered. No code change.
+  4. Record, Proposed, unchanged: the four reason wordings, the annotation
+     kind: str and the argument-mismatch checks are still not owner
+     decisions. No separate owner yes is recorded for them.
+  5. Open item, Unknown, unchanged: item 4 of the two 2026-12-20 entries
+     ("(read timeout)" and "(act)") about whether the owner saw the Git
+     warning for the three earlier test files is still open. Stated as an
+     open item, not a rewrite.
+- Source of record: the owner's terminal for the merges, commits, 162 test
+  count, ruff run and branch deletions; Read from tests/test_act.py for the
+  remaining gap; docs/decisions.md item 5 of the "(act)" entry above.
+- Status: documentation changed on the branch, not pushed, not merged.
