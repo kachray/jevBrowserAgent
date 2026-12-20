@@ -890,16 +890,31 @@ commit `d34fe46`), so C6 and the click half of C8 now run.
 `test_c6_click_with_text_returns_error_before_read` and
 `test_c8_fill_then_click_with_text_done_then_error`; the second runs the
 two calls in sequence and asserts the text is absent from both reasons.
-That closes the two gaps in the paragraph above. `tests/test_act.py` holds
+That closes the two gaps in the paragraph above. `tests/test_act.py` held
 nine tests: C6, C8 and seven more, `test_act_click_dispatches`,
 `test_act_set_checked_dispatches`, `test_act_fill_dispatches`,
 `test_unknown_kind_returns_error`, `test_act_never_returns_blocked`,
 `test_fill_with_wanted_is_an_error` and
-`test_set_checked_with_text_is_an_error`. One gap remains: no test supplies
-only `wanted` to a click. `test_act_never_returns_blocked` calls `act` on
-three paths that return `done`; the tests that expect `error` assert that
-status exactly; no `stale`, `not_actionable` or `bad_index` result is
-tested through `act`. **Read from the tests (2026-12-20)**
+`test_set_checked_with_text_is_an_error`. This note first said three gaps
+remained open; PR #73 (merge 03d12fd, commit 1634692) closes them, so it is
+corrected here in place. `tests/test_act.py` now holds 20 test cases: the
+nine above and eleven more. The six new functions are
+`test_click_with_only_wanted_is_an_error_before_read`,
+`test_act_stale_when_fingerprint_differs` (three cases: click,
+set_checked, fill),
+`test_act_click_disabled_button_is_not_actionable`,
+`test_act_click_index_at_control_count_is_bad_index`,
+`test_act_click_negative_index_is_bad_index` and
+`test_act_error_paths_never_return_blocked` (four cases: error, stale,
+not_actionable, bad_index). The first closes the click-with-only-wanted
+gap, the second the `stale` gap, the third the `not_actionable` gap, the
+fourth and fifth the `bad_index` gap, and the sixth the gap that
+`test_act_never_returns_blocked` covered only on the success path. One
+gap remains: `not_actionable` through `act` is covered for a click on a
+disabled button only; `set_checked` and `fill` on a disabled control
+through `act` are not covered. The module docstring of actions.py now
+names `act` as the dispatcher over click, set_checked and fill. **Read
+from the tests and the code (2026-12-20)**
 
 C3 and C4 are moved to slice (e) by **Owner decision (2026-12-18)**, like
 B5, because both need the `not_actionable` checks that slice (e) adds and
