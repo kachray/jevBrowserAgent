@@ -1048,3 +1048,41 @@
   count, ruff run and branch deletions; Read from tests/test_act.py for the
   remaining gap; docs/decisions.md item 5 of the "(act)" entry above.
 - Status: documentation changed on the branch, not pushed, not merged.
+
+## 2026-12-21 (agent loop)
+- The agent loop, first stale slice: seven items, no code change. Earlier
+  entries are not edited.
+  1. Record, Verified by the owner's terminal: PR #75, merge 74dd7bb,
+     commits ca74ac1 "Add agent loop tests" and 4595787 "Add agent loop";
+     173 tests pass; ruff clean. Branch stale-loop deleted locally and on
+     origin with the owner's approval.
+  2. Record, Proposed, not owner decisions: the names Decision,
+     DecisionSource, LoopResult and run; the Decision shape (kind: str,
+     index, text, wanted); the wordings "the step limit was reached" and
+     "the page could not be read".
+  3. Record, owner answers at plan review (owner chose option a by
+     proceeding): Q1 the loop returns blocked when max_steps is spent; Q2
+     done carries act's reason and is not a verified pass because no
+     verifier ran; Q3 not_actionable, bad_index and error from act all end
+     the run as error; Q4 max_steps is a required keyword argument with no
+     default.
+  4. Record: Q5, re-observe at the start of the next step after stale, was
+     applied as option a; the owner's own answer is not recorded. This
+     stays an open item, Unknown.
+  5. Record, Read from the code: blocked is now produced by the loop for its
+     own step bound, while the actions spec says only the policy wrapper
+     produces blocked from act. These do not conflict, because act still
+     never returns blocked; the spec's wording is about act's results.
+     Whether the loop producing blocked should be written into
+     docs/actions-spec.md is an open item for the owner.
+  6. Open item, Unknown: item 4 of the two 2026-12-20 entries (the autocrlf
+     warning) is still unanswered; Git warned again on add of both new
+     files.
+  7. Not decided, unchanged: how a loop measures page change for
+     inert-action counting; whether a read timeout or a set_checked reload
+     error should become stale in the loop.
+- Source of record: the owner's terminal for the merge, the commits, the 173
+  count, the ruff run and the branch deletion; git log;
+  src/typed_browse/agent/loop.py and tests/test_agent_loop.py for the code
+  reads; docs/actions-spec.md for the spec wording.
+- Status: written on branch loop-docs, not pushed, not merged.
