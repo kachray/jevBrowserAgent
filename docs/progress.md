@@ -689,3 +689,84 @@
   the owner's terminal for the 127 count, the clean ruff run on main and the
   branch deletions.
 - Status: written on branch slice-e-docs, not pushed, not merged.
+
+## 2026-12-20 - detached-node tests, fresh-read guard, hidden ancestors, docs
+
+- PR #65, commit 55cf9ed "Add detached node tests". Two detached-node tests
+  were added to tests/test_not_actionable.py. 129 tests pass (127 + 2).
+  The hash and the test count are per the owner's STATUS; the file detail is
+  **Inferred** from git show.
+- Probe, Playwright 1.63.0, Chromium 153.0.8010.12, deleted and not
+  committed: `checkVisibility()` is false for display:none grandparents,
+  hidden ancestors, closed details and content-visibility:hidden. With
+  `visibilityProperty: true` it is also false for a visibility:hidden
+  ancestor and true for a child that sets visibility:visible. Zero-size
+  boxes and opacity:0 stay indexed by decision; checkOpacity and
+  contentVisibilityAuto are not used. **Inferred** from docs/decisions.md.
+- PR #66, commit b376075 "Guard the fresh read". `click`, `set_checked` and
+  `fill` catch only PlaywrightError around the fresh read and return `error`
+  with `_READ_FAILED_REASON`, "the page could not be read"; any other
+  exception propagates. New file tests/test_fresh_read_failure.py, 4 tests.
+  133 tests pass (129 + 4). The hash and the test count are per the owner's
+  STATUS; the code detail is **Inferred** from git show.
+- Audit of the negative-index guard, no code change: `_bad_index_result`
+  checks `0 <= index < control_count` explicitly, and all three actions call
+  it before any list access. **Inferred** from reading
+  src/typed_browse/actions.py.
+- PR #68, commit 6ae40db "Skip controls with hidden ancestors", merge 6104ec0
+  with parents 18e863f and 6ae40db. `observe()` indexes a control only when
+  `checkVisibility({visibilityProperty: true})` is true; no fallback. New
+  fixture tests/fixtures/hidden_ancestor_page.html and new file
+  tests/test_hidden_ancestor.py. The hidden-ancestor test in
+  tests/test_actions.py was retired and replaced by one in
+  tests/test_observe.py. 142 tests pass (127 + 2 + 4 + 10 - 1 = 142).
+  **Verified** for the merge 6104ec0 from the owner's terminal; the commit
+  6ae40db, the parents and the test count are per the owner's STATUS; the
+  code detail is **Inferred** from git show.
+- PR #67 is not in this history. Its content is not known and is not described
+  here. No merge commit for #67 appears among the twelve most recent merges on
+  main (#56 to #68), so it was not merged by a merge commit in that range.
+  **Verified** for the merge list from the owner's terminal; what #67 was is
+  **Unknown**.
+- Correction to the entry before this one, stated as a correction and not a
+  rewrite. That entry ends "Status: written on branch slice-e-docs, not
+  pushed, not merged." That is out of date: slice-e-docs was merged as PR #64,
+  merge commit b8a186d, and the branch is gone locally and on origin.
+  **Verified** from the owner's terminal (git log --oneline --merges and
+  git branch -a).
+- Branches: only `main` remained before this docs branch was cut, per the
+  owner's STATUS.
+- Docs on branch `docs-visibility-and-guards`, not pushed, not merged:
+  d169589 "Record visibility and read guard decisions" changes
+  docs/decisions.md; e797691 "Update the actions spec for visibility and read
+  guards" changes docs/actions-spec.md. **Verified** for the hashes from the
+  owner's terminal; the file lists are **Inferred** from git show.
+- Open items:
+  - `set_checked` on a node detached by reload returns `error`, not `stale`:
+    `is_checked` on a held handle raises Playwright Error "Execution context
+    was destroyed, most likely because of a navigation", `_set_checked_handle`
+    does not match it, and the fallback returns the inline literal "the
+    change failed". No code change. **Inferred** from docs/decisions.md.
+  - A read timeout versus a navigation race: a TimeoutError from the fresh
+    read is caught as PlaywrightError and returns `error`. Whether that case
+    should be `stale` is a loop-layer question to settle in
+    docs/actions-spec.md before `act`. **Inferred** from docs/decisions.md.
+  - Unmeasured: handle disposal on a failed read, stale or refused return; a
+    non-integer index; other real read failures such as a crashed page.
+    **Inferred** from docs/decisions.md.
+  - observe() gaps: the fingerprint covers disabled only; fieldset and
+    aria-disabled are not detected; zero-size boxes and opacity:0 have no
+    fixture or test. **Inferred** from docs/decisions.md.
+  - Three test files were written with LF and Git warns it will convert them
+    to CRLF: tests/test_fresh_read_failure.py,
+    tests/fixtures/hidden_ancestor_page.html and
+    tests/test_hidden_ancestor.py. Decision pending: normalize them or
+    accept LF in tests. **Inferred** from docs/decisions.md.
+- Still not built: `act`, policy, verifier, replay, fake Jev, any Jev or
+  Groq code. **Inferred** from the earlier entry.
+- Next: the remaining docs commits are docs/progress.md (this entry), then
+  CLAUDE.md and README.md. Code work (`act`) is not started.
+- Source of record: the owner's STATUS and terminal, docs/decisions.md and
+  git log.
+- Status: written on branch docs-visibility-and-guards, not pushed, not
+  merged.
