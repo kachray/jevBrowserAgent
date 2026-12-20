@@ -876,3 +876,42 @@
   src/typed_browse/agent/loop.py and tests/test_agent_loop.py for the code
   reads.
 - Status: written on branch loop-docs, not pushed, not merged.
+
+## 2026-12-21 - act disabled control tests
+
+- Correction to the 2026-12-21 entry headed "agent loop, first stale slice",
+  stated as a correction and not a rewrite: its closing line "Status: written
+  on branch loop-docs, not pushed, not merged" is out of date: loop-docs
+  merged as PR #76 (d94d163) and is deleted locally and on origin.
+  **Verified** by the owner's terminal.
+- PR #77, merge 76364d6, commit 7663082 "Add act disabled control tests": two
+  cases added to tests/test_act.py (40 lines),
+  test_act_fill_disabled_email_is_not_actionable and
+  test_act_set_checked_disabled_box_is_not_actionable. Both use
+  disabled_submit_page.html, take the fingerprint from observe(), and assert
+  not_actionable with the reason "the control is disabled" and that nothing
+  was written (the Email value still reads "locked"; the Locked option box
+  still reads "checked"). set_checked passes wanted=False so the call cannot
+  take the already-set shortcut. 175 tests pass (173 + 2); ruff clean.
+  **Verified** by the owner's terminal.
+- Both cases passed on arrival, because actions.py already refuses a disabled
+  control for every kind, so they were not written failing first. This closes
+  the remaining act gap. tests/test_act.py holds 22 cases. **Read from the
+  tests (2026-12-21)**.
+- Owner decisions on the plan, three, taken as the recommended options by
+  proceeding: separate functions; wanted=False; input_value plus a fresh
+  observe. Recorded here that way, not as explicit answers.
+- PR #76, merge d94d163, merged the three loop docs commits (progress,
+  decisions, actions-spec blocked paragraph). Branches stale-loop, loop-docs
+  and act-disabled-tests are deleted locally and on origin. **Verified** by
+  the owner's terminal.
+- Not built, unchanged: inert-action counting, retry, policy, verifier,
+  replay, fake Jev, trace, config for max_steps, any Jev or Groq code. Open
+  items carry unchanged, including Q5 (applied as option a, owner answer not
+  recorded) and the autocrlf question.
+- Next: docs/decisions.md entry on branch act-disabled-docs, then the next
+  milestone slice (policy, verifier, replay, fake Jev).
+- Source of record: the owner's terminal for the merges, the commits, the 175
+  count, the clean ruff run and the branch deletions; git log;
+  docs/actions-spec.md and tests/test_act.py for the reads.
+- Status: written on branch act-disabled-docs, not pushed, not merged.

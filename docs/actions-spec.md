@@ -925,6 +925,14 @@ through `act` are not covered. The module docstring of actions.py now
 names `act` as the dispatcher over click, set_checked and fill. **Read
 from the tests and the code (2026-12-20)**
 
+**Correction (2026-12-21)**: the gap named in the Note above is closed.
+`tests/test_act.py` now also holds
+`test_act_fill_disabled_email_is_not_actionable` and
+`test_act_set_checked_disabled_box_is_not_actionable`, so `not_actionable`
+through `act` is covered for a disabled control for all three kinds. The file
+holds 22 test cases: the 20 named in the Note above plus these two.
+**Read from the tests (2026-12-21)**
+
 C3 and C4 are moved to slice (e) by **Owner decision (2026-12-18)**, like
 B5, because both need the `not_actionable` checks that slice (e) adds and
 slice (c) does not carry. C6 and the click half of C8 are moved to the

@@ -1086,3 +1086,39 @@
   src/typed_browse/agent/loop.py and tests/test_agent_loop.py for the code
   reads; docs/actions-spec.md for the spec wording.
 - Status: written on branch loop-docs, not pushed, not merged.
+
+## 2026-12-21 (act disabled tests)
+- The act disabled control tests: five items, no code change. Earlier entries
+  are not edited; the bullet after the list states a correction.
+  1. Record, Verified by the owner's terminal: PR #77, merge 76364d6, commit
+     7663082 "Add act disabled control tests"; 175 tests pass; ruff clean.
+     Branch act-disabled-tests deleted locally and on origin with the owner's
+     approval. PR #76 (d94d163) merged the loop docs; branch loop-docs is
+     deleted.
+  2. Record, Read from the tests: two cases added to tests/test_act.py,
+     test_act_fill_disabled_email_is_not_actionable and
+     test_act_set_checked_disabled_box_is_not_actionable. They passed on
+     arrival because actions.py already refuses a disabled control for every
+     kind. The remaining act gap is closed; tests/test_act.py holds 22 cases.
+     The spec correction is in docs/actions-spec.md section 11, commit
+     d2208b1.
+  3. Record, owner decisions on the plan, taken as the recommended options by
+     proceeding: separate functions; set_checked with wanted=False; checks via
+     input_value and a fresh observe. Recorded as taken by proceeding, not as
+     explicit answers.
+  4. Open items, Unknown, unchanged: Q5 (re-observe after stale, applied as
+     option a, owner answer not recorded); the autocrlf warning question (Git
+     warned again on add); whether the loop producing blocked for its own
+     bound becomes an owner decision (Proposed in the spec); PR #67 unknown.
+  5. Not decided, unchanged: how a loop measures page change for inert-action
+     counting; whether a read timeout or a set_checked reload error should
+     become stale in the loop.
+- Correction to the "## 2026-12-21 (agent loop)" entry, stated as a
+  correction and not a rewrite: it ends "Status: written on branch loop-docs,
+  not pushed, not merged", which is out of date: loop-docs merged as PR #76
+  (d94d163). The old text is not edited.
+- Source of record: the owner's terminal for the merges, the commits, the 175
+  test count, the ruff run and the branch deletions; tests/test_act.py and
+  docs/actions-spec.md for the reads; docs/decisions.md item 4 of the "(agent
+  loop)" entry above for the open items.
+- Status: written on branch act-disabled-docs, not pushed, not merged.
