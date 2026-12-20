@@ -239,3 +239,43 @@ def _fill_handle(
             return ActionResult(status="stale", reason="the element is not attached")
         return ActionResult(status="error", reason="the fill failed")
     return ActionResult(status="done", reason="the text was filled")
+
+
+_ACT_KINDS = ("click", "set_checked", "fill")
+_UNKNOWN_KIND_REASON = "that action kind is not known"
+_CLICK_ARGUMENTS_REASON = "a click takes no text or wanted state"
+_FILL_ARGUMENTS_REASON = "a fill takes no wanted state"
+_SET_CHECKED_ARGUMENTS_REASON = "a set_checked takes no text"
+
+
+def act(
+    page: PlaywrightPage,
+    fingerprint: str,
+    index: int,
+    kind: str,
+    text: str | None = None,
+    wanted: bool | None = None,
+    timeout_ms: float = DEFAULT_ACTION_TIMEOUT_MS,
+) -> ActionResult:
+    """Dispatch to click, set_checked or fill after checking the arguments.
+
+    An unknown kind, a click with text or a wanted state, a fill with a
+    wanted state, or a set_checked with text returns error before the page is
+    read. Reasons are fixed literals, so they never contain the text. Any
+    other call is delegated unchanged, so the target's own checks still
+    apply. act never retries, and never returns blocked: the policy layer
+    wraps act and is the only producer of blocked.
+    """
+    if kind not in _ACT_KINDS:
+        return ActionResult(status="error", reason=_UNKNOWN_KIND_REASON)
+    if kind == "click" and (text is not None or wanted is not None):
+        return ActionResult(status="error", reason=_CLICK_ARGUMENTS_REASON)
+    if kind == "fill" and wanted is not None:
+        return ActionResult(status="error", reason=_FILL_ARGUMENTS_REASON)
+    if kind == "set_checked" and text is not None:
+        return ActionResult(status="error", reason=_SET_CHECKED_ARGUMENTS_REASON)
+    if kind == "click":
+        return click(page, fingerprint, index, timeout_ms)
+    if kind == "fill":
+        return fill(page, fingerprint, index, text, timeout_ms)
+    return set_checked(page, fingerprint, index, wanted, timeout_ms)
