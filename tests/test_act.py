@@ -326,6 +326,46 @@ def test_act_click_disabled_button_is_not_actionable(
     assert result.reason == DISABLED_REASON
 
 
+def test_act_fill_disabled_email_is_not_actionable(
+    page: Page, fixture_url: Callable[[str], str]
+) -> None:
+    """act with kind fill on the disabled Email field leaves its value."""
+    page.goto(fixture_url(DISABLED_PAGE))
+    snapshot = observe(page)
+    result = actions.act(
+        page,
+        snapshot.fingerprint,
+        _index_of(snapshot, "Email"),
+        "fill",
+        text="open",
+        timeout_ms=TEST_TIMEOUT_MS,
+    )
+    assert result.status == "not_actionable"
+    assert result.reason == DISABLED_REASON
+    assert page.input_value("#email") == "locked"
+
+
+def test_act_set_checked_disabled_box_is_not_actionable(
+    page: Page, fixture_url: Callable[[str], str]
+) -> None:
+    """act with kind set_checked on the disabled box leaves it checked."""
+    page.goto(fixture_url(DISABLED_PAGE))
+    snapshot = observe(page)
+    result = actions.act(
+        page,
+        snapshot.fingerprint,
+        _index_of(snapshot, "Locked option"),
+        "set_checked",
+        wanted=False,
+        timeout_ms=TEST_TIMEOUT_MS,
+    )
+    assert result.status == "not_actionable"
+    assert result.reason == DISABLED_REASON
+    fresh = observe(page)
+    control = fresh.controls[_index_of(fresh, "Locked option")]
+    assert control.current_value == "checked"
+
+
 def test_act_click_index_at_control_count_is_bad_index(
     page: Page, fixture_url: Callable[[str], str]
 ) -> None:
