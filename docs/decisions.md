@@ -979,3 +979,39 @@
   043910d on branch read-timeout-spec; the owner's STATUS for core.autocrlf
   and git ls-files --eol.
 - Status: documentation changed on the branch, not pushed, not merged.
+
+## 2026-12-20 (act)
+- `act`, its tests and the docs commits: six items (five records and one open
+  item), no other code change. Earlier entries are not edited; item 4 states
+  the open item instead of rewriting the entry above.
+  1. Record, Verified by the owner's terminal: PR #71, merge 4d4cf79, commit
+     d34fe46 "Add the act dispatcher", adds `act` and tests/test_act.py (9
+     tests); 151 tests pass; ruff clean. Signature:
+     `act(page, fingerprint, index, kind, text=None, wanted=None,
+     timeout_ms=DEFAULT_ACTION_TIMEOUT_MS)`. Four argument checks run before
+     any page read, then delegation unchanged to click, set_checked or fill.
+     It never retries and never returns `blocked`.
+  2. Record, Proposed, not owner decisions: the four reason wordings, the
+     annotation `kind: str` (`ActionKind` exists at actions.py line 33 but
+     `act` does not use it), and the argument-mismatch checks beyond C6. Claude
+     Code applied before the plan text reached the web review (Inferred from
+     its report), so the design was reviewed on the diff and the tests, not
+     on the plan text. No separate owner yes is recorded for these choices.
+  3. Record, Verified by the owner's terminal: git add of tests/test_act.py
+     printed "LF will be replaced by CRLF the next time Git touches it".
+  4. Open item, Unknown: item 4 of the "## 2026-12-20 (read timeout)" entry
+     is still open. Item 3 above shows the warning occurs on add; it does not
+     show that the owner saw it for the three earlier test files. Stated as
+     an open item, not a rewrite.
+  5. Record: gaps in tests/test_act.py: no test supplies only `wanted` to a
+     click; no stale, not_actionable or bad_index result is tested through
+     `act`; the never-blocked test covers only the success path.
+  6. Record, Verified by the owner's terminal: docs commits 1071f82 "Update
+     the actions spec for act", 6ef0af2 "Correct stale act statements in the
+     spec" and 1ab74ae "Bring the progress record up to date for act", on
+     branch document-act, not pushed, not merged.
+- Source of record: the owner's terminal for the merge, the commit, the test
+  and ruff runs, the git add warning, the test gaps and the docs commits;
+  git log for the branch; src/typed_browse/actions.py line 33 for
+  `ActionKind`.
+- Status: documentation changed on the branch, not pushed, not merged.

@@ -46,14 +46,22 @@ one wanted boolean. `fill` carries the text. **Owner decision (2026-12-06)**
 `act` is a plain function that never retries. The exact signature shape is left
 to the implementation plan. **Owner decision (2026-12-06)**
 
-Status (2026-12-19): the public functions are `click`, `set_checked` and
-`fill`, and the private helpers are `_click_handle`, `_set_checked_handle`
-and `_fill_handle`, in `src/typed_browse/actions.py`. **Read from the code
-(2026-12-19)**
+**Note (2026-12-20)**: the signature shape is no longer left to the
+implementation plan; it is fixed in code, as the paragraph below records.
+**Read from the code (2026-12-20)**
 
-The public names are `click`, `set_checked` and `fill`; `act` comes later as
-the dispatcher. `act`, the policy wrapper, the verifier, replay, fake Jev, and
-any Jev or Groq code are not built. **Read from the code (2026-12-19)**
+Status (2026-12-20): the public functions are `click`, `set_checked`,
+`fill` and `act`, and the private helpers are `_click_handle`,
+`_set_checked_handle` and `_fill_handle`, in `src/typed_browse/actions.py`.
+**Read from the code (2026-12-20)**
+
+`act` is built in `src/typed_browse/actions.py` as the dispatcher, with
+the signature `act(page, fingerprint, index, kind, text=None, wanted=None,
+timeout_ms=DEFAULT_ACTION_TIMEOUT_MS)`. `kind` is annotated `str`, not
+`ActionKind` (defined in the same file at line 33 as
+`Literal["click", "set_checked", "fill"]`), so an unknown kind is a runtime
+case. The policy wrapper, the verifier, replay, fake Jev, and any Jev or
+Groq code are not built. **Read from the code (2026-12-20)**
 
 ## 3. ActionResult
 
@@ -189,8 +197,10 @@ real-website run, and when the fix lands in the shared code, `observe()` and
 
 **Note (2026-12-19), merge and commit per the owner's STATUS**: the fix has
 landed, in PR #68 (merge `6104ec0`, commit `6ae40db`). `observe()` no longer
-indexes a control inside a hidden ancestor. `act` is still not built. **Read
-from the code (2026-12-19)**
+indexes a control inside a hidden ancestor. This note first ended by saying
+`act` was still not built; that is false now, so it is corrected here in
+place. `act` is built, in PR #71 (merge `4d4cf79`, commit `d34fe46`). **Read
+from the code (2026-12-20)**
 
 ## 5. Stale check and the window after the read
 
@@ -518,6 +528,17 @@ outside the page's controls", for `bad_index`; `_WRONG_TYPE_REASON`, "that
 action does not apply to this control type"; `_DISABLED_REASON`, "the control
 is disabled"; and `_READ_ONLY_REASON`, "the text input is read-only", for
 `fill`. **Owner decision (2026-12-19)**
+
+`act`, built 2026-12-20, adds four fixed reason literals:
+`_UNKNOWN_KIND_REASON`, "that action kind is not known";
+`_CLICK_ARGUMENTS_REASON`, "a click takes no text or wanted state";
+`_FILL_ARGUMENTS_REASON`, "a fill takes no wanted state"; and
+`_SET_CHECKED_ARGUMENTS_REASON`, "a set_checked takes no text". The checks
+run in that order, all four before any page read, and a call that passes
+them is delegated to `click`, `set_checked` or `fill` unchanged, so the
+target's own checks still apply. `act` never retries and never returns
+`blocked`. The four wordings and the `kind: str` annotation are current
+behaviour, not owner decisions. **Read from the code (2026-12-20)**
 
 `_READ_FAILED_REASON` is "the page could not be read". `click`, `set_checked`
 and `fill` wrap only the fresh read in `except PlaywrightError`, and return
@@ -858,15 +879,37 @@ that the field still reads "Lisbon". C5 asserts neither the reason text nor
 a call count. The value assertions read the page from the test side; `fill`
 does not read the value back, per section 8. C1 is the only test that
 asserts the reason lacks the text, and it does so on the `done` path. For
-C8, the fill half is asserted only as far as C1 goes; no test asserts an
-`error` reason lacks the text, and no test runs C8's two calls in sequence.
+C8, as read on 2026-12-18, the fill half was asserted only as far as C1 goes;
+no test then asserted an `error` reason lacks the text, and no test ran C8's
+two calls in sequence. The Note below records the tests that do now.
 **Read from the code (2026-12-18)**
+
+**Note (2026-12-20)**: `act` is built, in PR #71 (merge `4d4cf79`,
+commit `d34fe46`), so C6 and the click half of C8 now run.
+`tests/test_act.py` names them
+`test_c6_click_with_text_returns_error_before_read` and
+`test_c8_fill_then_click_with_text_done_then_error`; the second runs the
+two calls in sequence and asserts the text is absent from both reasons.
+That closes the two gaps in the paragraph above. `tests/test_act.py` holds
+nine tests: C6, C8 and seven more, `test_act_click_dispatches`,
+`test_act_set_checked_dispatches`, `test_act_fill_dispatches`,
+`test_unknown_kind_returns_error`, `test_act_never_returns_blocked`,
+`test_fill_with_wanted_is_an_error` and
+`test_set_checked_with_text_is_an_error`. One gap remains: no test supplies
+only `wanted` to a click. `test_act_never_returns_blocked` calls `act` on
+three paths that return `done`; the tests that expect `error` assert that
+status exactly; no `stale`, `not_actionable` or `bad_index` result is
+tested through `act`. **Read from the tests (2026-12-20)**
 
 C3 and C4 are moved to slice (e) by **Owner decision (2026-12-18)**, like
 B5, because both need the `not_actionable` checks that slice (e) adds and
 slice (c) does not carry. C6 and the click half of C8 are moved to the
 slice that builds `act` by **Owner decision (2026-12-18)**, because `click`
 takes no text parameter.
+
+**Note (2026-12-20)**: the slice that builds `act` is built, in PR #71
+(merge `4d4cf79`, commit `d34fe46`), so C6 and the click half of C8 run,
+in `tests/test_act.py`. **Read from the tests (2026-12-20)**
 
 As of 2026-12-18, the C3 fixture wording is corrected:
 `readonly_input_page.html` is already committed under `tests/fixtures/`, so
