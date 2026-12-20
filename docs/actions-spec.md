@@ -46,10 +46,14 @@ one wanted boolean. `fill` carries the text. **Owner decision (2026-12-06)**
 `act` is a plain function that never retries. The exact signature shape is left
 to the implementation plan. **Owner decision (2026-12-06)**
 
-Status (2026-12-19): the public functions are `click`, `set_checked` and
-`fill`, and the private helpers are `_click_handle`, `_set_checked_handle`
-and `_fill_handle`, in `src/typed_browse/actions.py`. **Read from the code
-(2026-12-19)**
+**Note (2026-12-20)**: the signature shape is no longer left to the
+implementation plan; it is fixed in code, as the paragraph below records.
+**Read from the code (2026-12-20)**
+
+Status (2026-12-20): the public functions are `click`, `set_checked`,
+`fill` and `act`, and the private helpers are `_click_handle`,
+`_set_checked_handle` and `_fill_handle`, in `src/typed_browse/actions.py`.
+**Read from the code (2026-12-20)**
 
 `act` is built in `src/typed_browse/actions.py` as the dispatcher, with
 the signature `act(page, fingerprint, index, kind, text=None, wanted=None,
@@ -193,8 +197,10 @@ real-website run, and when the fix lands in the shared code, `observe()` and
 
 **Note (2026-12-19), merge and commit per the owner's STATUS**: the fix has
 landed, in PR #68 (merge `6104ec0`, commit `6ae40db`). `observe()` no longer
-indexes a control inside a hidden ancestor. `act` is still not built. **Read
-from the code (2026-12-19)**
+indexes a control inside a hidden ancestor. This note first ended by saying
+`act` was still not built; that is false now, so it is corrected here in
+place. `act` is built, in PR #71 (merge `4d4cf79`, commit `d34fe46`). **Read
+from the code (2026-12-20)**
 
 ## 5. Stale check and the window after the read
 
@@ -873,8 +879,9 @@ that the field still reads "Lisbon". C5 asserts neither the reason text nor
 a call count. The value assertions read the page from the test side; `fill`
 does not read the value back, per section 8. C1 is the only test that
 asserts the reason lacks the text, and it does so on the `done` path. For
-C8, the fill half is asserted only as far as C1 goes; no test asserts an
-`error` reason lacks the text, and no test runs C8's two calls in sequence.
+C8, as read on 2026-12-18, the fill half was asserted only as far as C1 goes;
+no test then asserted an `error` reason lacks the text, and no test ran C8's
+two calls in sequence. The Note below records the tests that do now.
 **Read from the code (2026-12-18)**
 
 **Note (2026-12-20)**: `act` is built, in PR #71 (merge `4d4cf79`,
@@ -899,6 +906,10 @@ B5, because both need the `not_actionable` checks that slice (e) adds and
 slice (c) does not carry. C6 and the click half of C8 are moved to the
 slice that builds `act` by **Owner decision (2026-12-18)**, because `click`
 takes no text parameter.
+
+**Note (2026-12-20)**: the slice that builds `act` is built, in PR #71
+(merge `4d4cf79`, commit `d34fe46`), so C6 and the click half of C8 run,
+in `tests/test_act.py`. **Read from the tests (2026-12-20)**
 
 As of 2026-12-18, the C3 fixture wording is corrected:
 `readonly_input_page.html` is already committed under `tests/fixtures/`, so
