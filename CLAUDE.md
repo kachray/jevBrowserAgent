@@ -160,6 +160,7 @@ Verified in this repository:
 - Lint: `uv run ruff check . --no-cache`. Always pass `--no-cache`: a cached
   ruff pass once hid an import-order error.
 - Tests: `uv run pytest -q`.
+- Browser install: `uv run playwright install chromium`.
 
 Python: `.python-version` pins 3.14, and the venv runs 3.14.10. Ruff treats
 `typed_browse` as first-party (`pyproject.toml`).
@@ -167,8 +168,8 @@ Python: `.python-version` pins 3.14, and the venv runs 3.14.10. Ruff treats
 Unverified candidate, only if a JS snapshot file is ever added:
 `node --check <path>`.
 
-Still UNKNOWN: the browser install command, dev server, type check, format, eval
-suite, replay demo, smoke test, build, production start.
+Still UNKNOWN: the dev server, type check, format, eval suite, replay demo,
+smoke test, build, production start.
 
 ## Maintaining this file
 Keep it at or under 200 lines. Add a rule only if it is broad, stable, and verifiable. Move procedures and long detail into docs and reference them by path.
