@@ -955,3 +955,27 @@
   the CLAUDE.md character count and the docs commits; STATUS for the claim
   that non-ASCII was only on lines 1 and 11; git log for the branch.
 - Status: documentation changed on the branch, not pushed, not merged.
+
+## 2026-12-20 (read timeout)
+- Read timeout mapping and the next work: four items (three records and one
+  open item), no code change. Earlier entries are not edited; item 4 is
+  stated as an open item, not a rewrite of the 2026-12-20 entry above.
+  1. Record, owner decision (2026-12-20), no code change: a read timeout from
+     the fresh read, including one from a navigation race, maps to `error`
+     with `_READ_FAILED_REASON`. The owner chose it by saying to follow the
+     recommendation. Written in docs/actions-spec.md section 9, commit
+     043910d "Settle the read timeout mapping" on branch read-timeout-spec.
+  2. Record: no test or probe measures a navigation race; it stays Unknown
+     and stays under the "Unmeasured" paragraph in section 9. Revisit `stale`
+     for this case only if a loop slice needs it.
+  3. Record, per the owner's message "lifted": the coding stop is lifted.
+     `act` is the next work; nothing is built yet.
+  4. Open item, Unknown: item 1 of the "## 2026-12-20" entry above says the
+     Git warning was autocrlf converting on add. The owner has not confirmed
+     that they saw that warning. STATUS records only that autocrlf is true
+     and shows i/lf w/crlf. Stated as an open item, not a rewrite of that
+     entry.
+- Source of record: docs/actions-spec.md section 9 and git log for commit
+  043910d on branch read-timeout-spec; the owner's STATUS for core.autocrlf
+  and git ls-files --eol.
+- Status: documentation changed on the branch, not pushed, not merged.
