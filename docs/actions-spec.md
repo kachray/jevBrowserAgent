@@ -526,12 +526,12 @@ and `fill` wrap only the fresh read in `except PlaywrightError`, and return
 
 `PlaywrightTimeoutError` is a subclass of `PlaywrightError` (**Inferred** from
 the measured paragraph in this section, which records that Playwright's
-`TimeoutError` is a subclass of its `Error`), so a read timeout maps to
-`error`.
-
-A read timeout maps to `error`. A navigation race that surfaces as a timeout
-might deserve `stale` instead. That mapping is a loop-layer decision, to be
-settled in this spec before `act`. **Unknown**
+`TimeoutError` is a subclass of its `Error`), so the fresh-read guard catches
+it. A read timeout, including one from a navigation race, maps to `error` with
+`_READ_FAILED_REASON`. No test or probe measures a navigation race, so that
+stays Unknown, listed under the "Unmeasured" paragraph below. Revisit `stale`
+for this case only if a loop slice needs it. **Owner decision (2026-12-20)**,
+no code change.
 
 A closed page returns `error` with `_READ_FAILED_REASON` for `click`,
 `set_checked` and `fill`, and a read error that is not a `PlaywrightError`
