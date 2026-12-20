@@ -770,3 +770,35 @@
   git log.
 - Status: written on branch docs-visibility-and-guards, not pushed, not
   merged.
+
+## 2026-12-20 - read timeout, act, docs
+
+- PR #70, merge c4a6a14, commits 043910d "Settle the read timeout mapping"
+  and 4504c33 "Record the read timeout decision": docs/actions-spec.md and
+  docs/decisions.md only. A read timeout from the fresh read, including one
+  from a navigation race, maps to `error` with `_READ_FAILED_REASON`; owner
+  decision (2026-12-20); no code change. **Verified** for the merge and
+  commit hashes from the owner's terminal.
+- PR #71, merge 4d4cf79, commit d34fe46 "Add the act dispatcher":
+  `act(page, fingerprint, index, kind, text=None, wanted=None,
+  timeout_ms=DEFAULT_ACTION_TIMEOUT_MS)` in src/typed_browse/actions.py, and
+  a new tests/test_act.py with 9 tests. Four argument checks run before any
+  page read, then it delegates unchanged to click, set_checked or fill. It
+  never retries and never returns `blocked`. 151 tests pass (142 + 9).
+  **Verified** from the owner's terminal: the merge, the commit, 151 passed
+  and ruff clean. The reason wordings and `kind: str` are **Proposed**, not
+  owner decisions.
+- Docs on branch `document-act`, not pushed, not merged: 1071f82 "Update the
+  actions spec for act" and 6ef0af2 "Correct stale act statements in the
+  spec", both docs/actions-spec.md only.
+- Open items: no test supplies only `wanted` to a click; no test checks
+  stale, not_actionable or bad_index through `act`; the act-never-blocked
+  test covers only the success path; the module docstring of actions.py does
+  not name `act`; item 4 of the 2026-12-20 entry in docs/decisions.md is
+  still an **Unknown** about the Git warning.
+- Not built: policy, verifier, replay, fake Jev, any Jev or Groq code.
+- Next: docs/decisions.md entry, then push and PR. Then stale detection in
+  the loop, policy, verifier, replay, fake Jev.
+- Source of record: the owner's STATUS and terminal for the merges, commits,
+  151 count and clean ruff run; git log; docs/decisions.md.
+- Status: written on branch document-act, not pushed, not merged.
