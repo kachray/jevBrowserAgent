@@ -84,6 +84,19 @@ producer of `blocked` from `act`. **Read from the code (2026-12-21)**
 Whether the loop should produce `blocked` for its own bound is not an owner
 decision yet. **Proposed (needs owner decision)**
 
+Since PR #81 the loop calls `guarded_act` instead of `act`, and `run` takes
+a required keyword-only `blocklist`. A `blocked` result from the wrapper
+ends the run at once with the wrapper's reason. So the loop's `blocked`
+state now has two causes: the step bound, with the reason "the step limit
+was reached", and a policy refusal, with the reason "the label is on the
+blocklist". The causes differ by reason only; `LoopResult` has no separate
+field for the cause. This supersedes the sentence above that says the
+loop's `blocked` state means the step bound. **Read from the code (2026-12-21)**
+That the loop reuses `blocked` and tells the causes apart by reason, and
+that a blocked result ends the run at once, are owner decisions on the
+plan, taken as the recommended options. **Owner decision (2026-12-21)**
+The wording of the two reasons is not an owner decision yet. **Proposed (needs owner decision)**
+
 The policy wrapper `guarded_act` in `src/typed_browse/policy/guard.py` is the
 producer of the `blocked` status from `act`. It takes the observed snapshot
 and a caller-supplied label blocklist (required, keyword-only, no default
