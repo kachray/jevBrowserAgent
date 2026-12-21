@@ -915,3 +915,46 @@
   count, the clean ruff run and the branch deletions; git log;
   docs/actions-spec.md and tests/test_act.py for the reads.
 - Status: written on branch act-disabled-docs, not pushed, not merged.
+
+## 2026-12-21 - policy guard, first slice
+
+- Correction to the entry before this one, stated as a correction and not a
+  rewrite: its closing line "Status: written on branch act-disabled-docs, not
+  pushed, not merged" is out of date: act-disabled-docs merged as PR #78
+  (17e09dc) and is deleted locally and on origin. **Verified** by the owner's
+  terminal.
+- PR #79, merge 9912ebe "Merge pull request #79 from kachray/policy-guard",
+  commits 9cda251 "Add policy guard tests" (tests/test_policy_guard.py, 228
+  lines per git, 10 test functions, 11 cases) and 9d6fe67 "Add policy guard"
+  (src/typed_browse/policy/guard.py, 44 lines per git). 186 tests pass (175 +
+  11); ruff clean. **Verified** by the owner's terminal.
+- `guarded_act(page, snapshot, index, kind, *, blocklist, text=None,
+  wanted=None, timeout_ms=DEFAULT_ACTION_TIMEOUT_MS) -> ActionResult` in
+  src/typed_browse/policy/guard.py. Checks the target control's
+  accessible_label against a caller-supplied blocklist before act: equality
+  after casefold and whitespace collapse; a match returns blocked with "the
+  label is on the blocklist" without calling act. A missing index, a null
+  label, or no match calls act unchanged with snapshot.fingerprint. The
+  blocklist is required and keyword-only, with no default contents. **Read
+  from the code** (2026-12-21).
+- Owner answers: Q1 to Q5 and Fix A taken as the recommended options by
+  proceeding: equality match; skip on null or missing; loop not wired in this
+  slice; policy/guard.py with guarded_act; the reason string above; no
+  separate fingerprint argument. Taken by proceeding, recorded here that way,
+  not as explicit answers. Names and wordings are **Proposed**, not owner
+  decisions.
+- Test-first order held: the tests commit 9cda251 is before the
+  implementation commit 9d6fe67.
+- Not built: loop wiring (loop.run still maps blocked to error), URL
+  allowlist, blocklist contents and source, recording of refusals, verifier,
+  replay, fake Jev, any Jev or Groq code. A null-label control, for example a
+  submit input with no value attribute, passes the label check. Open items
+  carry unchanged, including Q5 of the loop (re-observe after stale) and the
+  autocrlf question.
+- Next: docs/decisions.md and docs/actions-spec.md entries on branch
+  policy-docs, then the loop wiring slice or the verifier.
+- Source of record: the owner's terminal for the merge, the commits, the 186
+  count, the clean ruff run and the branch deletions; git log;
+  src/typed_browse/policy/guard.py and tests/test_policy_guard.py for the
+  code reads.
+- Status: written on branch policy-docs, not pushed, not merged.
