@@ -1122,3 +1122,40 @@
   docs/actions-spec.md for the reads; docs/decisions.md item 4 of the "(agent
   loop)" entry above for the open items.
 - Status: written on branch act-disabled-docs, not pushed, not merged.
+
+## 2026-12-21 (policy guard)
+- The policy guard, first slice: five items, no code change. Earlier
+  entries are not edited.
+  1. Record, Verified by the owner's terminal: PR #79, merge 9912ebe, commits
+     9cda251 "Add policy guard tests" and 9d6fe67 "Add policy guard"; 186
+     tests pass; ruff clean. Branch policy-guard deleted locally and on
+     origin with the owner's approval. PR #78 (17e09dc) merged
+     act-disabled-docs.
+  2. Record, Read from the code: guarded_act in
+     src/typed_browse/policy/guard.py is the first producer of blocked from
+     act, as docs/actions-spec.md section 3 requires. Signature, equality
+     match after casefold and whitespace collapse, skip on missing index or
+     null label, blocklist required and keyword-only with no default
+     contents, reason "the label is on the blocklist", snapshot.fingerprint
+     passed to act.
+  3. Record, owner decisions on the plan, taken as the recommended options by
+     proceeding (Q1 to Q5 and Fix A: no separate fingerprint argument), not
+     as explicit answers. Names and wordings are Proposed, not owner
+     decisions.
+  4. Record: the loop is not wired to the wrapper; loop.run still maps
+     blocked to error. A null-label control passes the check. Blocklist
+     contents and source, URL allowlist and recording of refusals stay
+     Unknown.
+  5. Open items carry unchanged: loop Q5 (applied as option a, owner answer
+     not recorded); the autocrlf warning question (Git warned again on add
+     of tests/test_policy_guard.py and guard.py); whether the loop producing
+     blocked for its own bound becomes an owner decision; PR #67 unknown.
+- Correction to the "## 2026-12-21 (act disabled tests)" entry, stated as a
+  correction and not a rewrite: it ends "Status: written on branch
+  act-disabled-docs, not pushed, not merged", which is out of date: it
+  merged as PR #78 (17e09dc). The old text is not edited.
+- Source of record: the owner's terminal for the merge, the commits, the 186
+  count, the ruff run and the branch deletion; git log;
+  src/typed_browse/policy/guard.py and tests/test_policy_guard.py for the
+  code reads; docs/actions-spec.md section 3 for the blocked rule.
+- Status: written on branch policy-docs, not pushed, not merged.

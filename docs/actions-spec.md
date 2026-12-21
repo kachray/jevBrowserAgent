@@ -84,6 +84,19 @@ producer of `blocked` from `act`. **Read from the code (2026-12-21)**
 Whether the loop should produce `blocked` for its own bound is not an owner
 decision yet. **Proposed (needs owner decision)**
 
+The policy wrapper `guarded_act` in `src/typed_browse/policy/guard.py` is the
+producer of the `blocked` status from `act`. It takes the observed snapshot
+and a caller-supplied label blocklist (required, keyword-only, no default
+contents). It refuses a target whose `accessible_label` equals a blocklist
+entry after casefold and whitespace collapse by returning `blocked` with the
+reason "the label is on the blocklist" without calling `act`, and otherwise
+calls `act` unchanged. A missing index or a null label skips the check.
+**Read from the code (2026-12-21)**
+The match rule and the null-label handling are not owner decisions yet.
+**Proposed (needs owner decision)**
+The blocklist contents and source, and how a refusal is recorded, are not
+known. **Unknown**
+
 Per status, what it means and which layer produces it. **Owner decision
 (2026-12-06)**
 - `done`: the action ran and the browser reported no failure. Executor.
