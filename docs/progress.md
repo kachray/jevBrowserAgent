@@ -958,3 +958,20 @@
   src/typed_browse/policy/guard.py and tests/test_policy_guard.py for the
   code reads.
 - Status: written on branch policy-docs, not pushed, not merged.
+
+## 2026-12-21 - agent loop, policy guard wired
+
+- PR #81, merge 2e5e0af, commits e7d32e1 "Test the loop with the policy
+  guard" and 9336a74 "Run the policy guard in the loop".
+- `run(page, source, *, max_steps, blocklist)` in
+  src/typed_browse/agent/loop.py now calls `guarded_act` instead of `act`.
+  `blocklist` is required and keyword-only.
+- A blocked result from the wrapper ends the run at once with the wrapper's
+  reason. The step-bound blocked stays. The two causes differ by reason:
+  "the step limit was reached" and "the label is on the blocklist".
+- 195 tests pass and ruff is clean, run on main after the PR #81 pull. 20
+  of them are in tests/test_agent_loop.py.
+- Not built: inert-action counting, retry, verifier, replay, fake Jev,
+  trace, URL allowlist, blocklist contents, any Jev or Groq code.
+- Correction: the "policy guard, first slice" entry says loop.run still
+  maps blocked to error. That is out of date as of PR #81.

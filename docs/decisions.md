@@ -1159,3 +1159,34 @@
   src/typed_browse/policy/guard.py and tests/test_policy_guard.py for the
   code reads; docs/actions-spec.md section 3 for the blocked rule.
 - Status: written on branch policy-docs, not pushed, not merged.
+
+## 2026-12-21 (loop policy wiring)
+- The loop wired to the policy guard: four items, no code change in this
+  entry. Earlier entries are not edited.
+  1. Record, Verified by the owner's terminal: PR #81, merge 2e5e0af,
+     commits e7d32e1 "Test the loop with the policy guard" and 9336a74 "Run
+     the policy guard in the loop"; 195 tests pass; ruff clean, both run on
+     main after the PR #81 pull.
+  2. Record, owner decisions on the plan, taken as the recommended options:
+     Q1 run takes a required keyword-only blocklist; Q2 the loop reuses
+     blocked and the causes are told apart by reason; Q3 the tests patch
+     loop.guarded_act, plus two tests with the real guard; Q4 a blocked
+     result ends the run at once. Names and wordings are Proposed, not
+     owner decisions.
+  3. Record: loop Q5 (re-observe at the start of the next step after
+     stale) was confirmed by the owner on 2026-12-21. This closes the open
+     item carried in the "(agent loop)", "(act disabled tests)" and
+     "(policy guard)" entries above.
+  4. Open items carry unchanged: whether the loop producing blocked for its
+     own step bound becomes an owner decision (Proposed); a null-label
+     control passes the label check; blocklist contents and source, URL
+     allowlist and recording of refusals are Unknown; the autocrlf warning
+     question; PR #67 unknown.
+- Correction to the "## 2026-12-21 (policy guard)" entry, stated as a
+  correction and not a rewrite: its item 4 says the loop is not wired to
+  the wrapper and loop.run still maps blocked to error. That is out of
+  date as of PR #81. The old text is not edited.
+- Source of record: the owner's terminal for the merge, the commits, the
+  195 count and the ruff run; git log; src/typed_browse/agent/loop.py and
+  tests/test_agent_loop.py for the code reads.
+- Status: written on branch loop-policy-docs, not pushed, not merged.
