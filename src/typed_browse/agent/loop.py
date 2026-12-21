@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Literal, Protocol
 
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page
 from pydantic import BaseModel, ConfigDict
 
-from typed_browse.actions import act
 from typed_browse.browser.observe import observe
+from typed_browse.policy.guard import guarded_act
 from typed_browse.snapshot import Snapshot
 
 TerminalState = Literal["done", "blocked", "error"]
@@ -44,14 +45,23 @@ class LoopResult(BaseModel):
     reason: str
 
 
-def run(page: Page, source: DecisionSource, *, max_steps: int) -> LoopResult:
-    """Run at most max_steps steps of observe, choose and act.
+def run(
+    page: Page,
+    source: DecisionSource,
+    *,
+    max_steps: int,
+    blocklist: Collection[str],
+) -> LoopResult:
+    """Run at most max_steps steps of observe, choose and guarded_act.
 
     Each step starts from a fresh observation, and one decision is used for at
-    most one act call. A stale result drops the decision and the next step
-    re-observes; the stale step counts toward max_steps. No retry, no backoff,
-    no policy call, no trace and no verifier run here. So a done state means
+    most one guarded_act call. A stale result drops the decision and the next
+    step re-observes; the stale step counts toward max_steps. No retry, no
+    backoff, no trace and no verifier run here. So a done state means
     act reported done and is not a verified pass.
+
+    The policy wrapper guarded_act runs before act and a blocked result ends
+    the run with the wrapper's reason.
     """
     steps = 0
     for _ in range(max_steps):
@@ -63,11 +73,12 @@ def run(page: Page, source: DecisionSource, *, max_steps: int) -> LoopResult:
                 state="error", steps=steps, reason=OBSERVE_FAILED_REASON
             )
         decision = source.choose(snapshot)
-        result = act(
+        result = guarded_act(
             page,
-            snapshot.fingerprint,
+            snapshot,
             decision.index,
             decision.kind,
+            blocklist=blocklist,
             text=decision.text,
             wanted=decision.wanted,
         )
@@ -76,6 +87,10 @@ def run(page: Page, source: DecisionSource, *, max_steps: int) -> LoopResult:
         if result.status == "done":
             return LoopResult(
                 state="done", steps=steps, reason=result.reason
+            )
+        if result.status == "blocked":
+            return LoopResult(
+                state="blocked", steps=steps, reason=result.reason
             )
         return LoopResult(state="error", steps=steps, reason=result.reason)
     return LoopResult(state="blocked", steps=steps, reason=STEP_LIMIT_REASON)
