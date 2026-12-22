@@ -207,9 +207,9 @@ Rules for every test: **Simplified for Milestone 1**
 | Fixture | File | Milestone 1 | Label |
 |---|---|---|---|
 | `basic_page` | `tests/fixtures/basic_page.html` | Kept | Simplified for Milestone 1 |
-| `hidden_input_case` | `tests/fixtures/hidden_input_case.html` | Kept | Narrowed from v0.1 |
+| `hidden_input_case` | `tests/fixtures/hidden_input_page.html` | Kept | Narrowed from v0.1 |
 | `disabled_submit_page` | `tests/fixtures/disabled_submit_page.html` | Kept | Narrowed from v0.1 |
-| `input_edge_cases` | `tests/fixtures/input_edge_cases.html` | Kept | Owner decision (not in v0.1) |
+| `input_edge_cases` | `tests/fixtures/input_edge_cases_page.html` | Kept | Owner decision (not in v0.1) |
 | `hotel_page`, `injection_page`, `overlay_page`, `stale_page_case`, `duplicate_label_case`, `long_text_case`, `unsupported_control_case` | None yet | Deferred | Simplified for Milestone 1 |
 
 `basic_page` stands in for `hotel_page` as the happy-path fixture, because `select` is deferred (section 3). **Simplified for Milestone 1**
