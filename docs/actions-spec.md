@@ -97,6 +97,23 @@ that a blocked result ends the run at once, are owner decisions on the
 plan, taken as the recommended options. **Owner decision (2026-12-21)**
 The wording of the two reasons is not an owner decision yet. **Proposed (needs owner decision)**
 
+Since PR #83 a `done` result from `guarded_act` continues the loop, and a
+source decision of kind `done` ends the run as `done` with the reason "the
+source suggested done", without calling `guarded_act`. It is not a verified
+pass. **Read from the code (2026-12-22)** That wording is not an owner
+decision yet. **Proposed (needs owner decision)**
+
+Since PR #84 `run` also takes a required keyword-only `max_inert_steps`, so
+the loop's `blocked` state has a third cause: that many `done` actions in a
+row left the snapshot unchanged, ignoring `observation_id`. The reason is
+"the page did not change after repeated actions". The limit is checked before
+the source is asked again. A changed page or a stale result resets the count,
+and there is no check for values below 1. **Read from the code (2026-12-22)**
+Comparing the whole snapshot, the required argument, the reason wording and
+the stale reset are owner decisions. **Owner decision (2026-12-22)** This
+settles how the loop measures page change, which a later paragraph of this
+document still records as open.
+
 The policy wrapper `guarded_act` in `src/typed_browse/policy/guard.py` is the
 producer of the `blocked` status from `act`. It takes the observed snapshot
 and a caller-supplied label blocklist (required, keyword-only, no default

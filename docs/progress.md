@@ -975,3 +975,22 @@
   trace, URL allowlist, blocklist contents, any Jev or Groq code.
 - Correction: the "policy guard, first slice" entry says loop.run still
   maps blocked to error. That is out of date as of PR #81.
+
+## 2026-12-22 - agent loop, done handling and inert actions
+
+- PR #83, merge 9053903, commits f26fe18 "Test that the loop continues
+  after a done action" and 033b16c "Continue the loop after a done action".
+- A done act result now continues the loop. A source decision of kind
+  "done" ends the run as done with "the source suggested done", without
+  calling the guard. It is not a verified pass.
+- PR #84, merge 17fdddd, commits a17a90d "Test that the loop blocks after
+  inert actions" and 2261c97 "Block the loop after inert actions".
+- `run` takes a required keyword-only `max_inert_steps`. After that many
+  done actions in a row leave the snapshot unchanged, ignoring
+  `observation_id`, the run ends as blocked with "the page did not change
+  after repeated actions". A changed page or a stale result resets the
+  count.
+- 207 tests pass and ruff is clean, run on main after the PR #84 pull. 32
+  of them are in tests/test_agent_loop.py.
+- Not built: retry, verifier, replay, fake Jev, trace, URL allowlist,
+  blocklist contents, any Jev or Groq code.
