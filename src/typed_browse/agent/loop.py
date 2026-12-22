@@ -16,6 +16,7 @@ from typed_browse.snapshot import Snapshot
 TerminalState = Literal["done", "blocked", "error"]
 STEP_LIMIT_REASON = "the step limit was reached"
 OBSERVE_FAILED_REASON = "the page could not be read"
+SOURCE_DONE_REASON = "the source suggested done"
 
 
 class Decision(BaseModel):
@@ -56,9 +57,12 @@ def run(
 
     Each step starts from a fresh observation, and one decision is used for at
     most one guarded_act call. A stale result drops the decision and the next
-    step re-observes; the stale step counts toward max_steps. No retry, no
-    backoff, no trace and no verifier run here. So a done state means
-    act reported done and is not a verified pass.
+    step re-observes. A done result from the action also moves on to the next
+    step. Every step counts toward max_steps. No retry, no backoff, no trace
+    and no verifier run here.
+
+    A decision of kind "done" ends the run as done without calling
+    guarded_act. It is a suggestion from the source, not a verified pass.
 
     The policy wrapper guarded_act runs before act and a blocked result ends
     the run with the wrapper's reason.
@@ -73,6 +77,10 @@ def run(
                 state="error", steps=steps, reason=OBSERVE_FAILED_REASON
             )
         decision = source.choose(snapshot)
+        if decision.kind == "done":
+            return LoopResult(
+                state="done", steps=steps, reason=SOURCE_DONE_REASON
+            )
         result = guarded_act(
             page,
             snapshot,
@@ -82,12 +90,8 @@ def run(
             text=decision.text,
             wanted=decision.wanted,
         )
-        if result.status == "stale":
+        if result.status in ("stale", "done"):
             continue
-        if result.status == "done":
-            return LoopResult(
-                state="done", steps=steps, reason=result.reason
-            )
         if result.status == "blocked":
             return LoopResult(
                 state="blocked", steps=steps, reason=result.reason
