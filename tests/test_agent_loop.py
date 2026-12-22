@@ -10,7 +10,6 @@ from typed_browse.agent.loop import (
     STEP_LIMIT_REASON,
     Decision,
     LoopResult,
-    run,
 )
 from typed_browse.policy import guard
 from typed_browse.policy.guard import BLOCKED_REASON
@@ -21,6 +20,15 @@ STALE = ActionResult(
 )
 BLOCKED = ActionResult(status="blocked", reason=BLOCKED_REASON)
 SOURCE_DONE = "the source suggested done"
+INERT = "the page did not change after repeated actions"
+ACTED = ActionResult(status="done", reason="the click was dispatched")
+CLICK = Decision(kind="click", index=0)
+FINISH = Decision(kind="done", index=0)
+
+
+def run(*args, **kwargs):
+    kwargs.setdefault("max_inert_steps", 100)
+    return loop.run(*args, **kwargs)
 
 
 def _snapshot(digit: str) -> Snapshot:
@@ -556,3 +564,130 @@ def test_done_acts_until_step_bound_return_blocked(monkeypatch):
         state="blocked", steps=2, reason=STEP_LIMIT_REASON
     )
     assert len(act.calls) == 2
+
+
+def test_max_inert_steps_is_required(monkeypatch):
+    _patch(monkeypatch, FakeObserve([]), FakeGuardedAct([]))
+
+    with pytest.raises(TypeError):
+        loop.run(
+            object(), FakeDecisionSource([]), max_steps=0, blocklist=()
+        )
+
+
+def test_unchanged_page_ends_blocked_at_the_limit(monkeypatch):
+    observe = FakeObserve([_snapshot("0")] * 3)
+    source = FakeDecisionSource([CLICK] * 2)
+    act = FakeGuardedAct([ACTED] * 2)
+    _patch(monkeypatch, observe, act)
+
+    result = run(
+        object(), source, max_steps=5, blocklist=(), max_inert_steps=2
+    )
+
+    assert result == LoopResult(state="blocked", steps=3, reason=INERT)
+    assert len(act.calls) == 2
+
+
+def test_inert_limit_is_checked_before_choose(monkeypatch):
+    events = []
+    observe = FakeObserve([_snapshot("0")] * 2, events)
+    source = FakeDecisionSource([CLICK], events)
+    act = FakeGuardedAct([ACTED], events)
+    _patch(monkeypatch, observe, act)
+
+    result = run(
+        object(), source, max_steps=5, blocklist=(), max_inert_steps=1
+    )
+
+    assert result == LoopResult(state="blocked", steps=2, reason=INERT)
+    assert events == ["observe", "choose", "act", "observe"]
+
+
+def test_changed_page_resets_the_inert_count(monkeypatch):
+    first = _snapshot("1")
+    second = _snapshot("2")
+    observe = FakeObserve([first, first, second, second, _snapshot("3")])
+    source = FakeDecisionSource([CLICK] * 4 + [FINISH])
+    act = FakeGuardedAct([ACTED] * 4)
+    _patch(monkeypatch, observe, act)
+
+    result = run(
+        object(), source, max_steps=8, blocklist=(), max_inert_steps=2
+    )
+
+    assert result == LoopResult(state="done", steps=5, reason=SOURCE_DONE)
+
+
+def test_observation_id_is_ignored_when_comparing(monkeypatch):
+    first = _snapshot("0").model_copy(update={"observation_id": "a"})
+    second = _snapshot("0").model_copy(update={"observation_id": "b"})
+    observe = FakeObserve([first, second])
+    source = FakeDecisionSource([CLICK])
+    act = FakeGuardedAct([ACTED])
+    _patch(monkeypatch, observe, act)
+
+    result = run(
+        object(), source, max_steps=5, blocklist=(), max_inert_steps=1
+    )
+
+    assert result == LoopResult(state="blocked", steps=2, reason=INERT)
+
+
+def test_change_outside_fingerprint_is_not_inert(monkeypatch):
+    first = _snapshot("0")
+    changed = Page(
+        url="https://example.test/", title="Example", text_summary="new"
+    )
+    second = first.model_copy(update={"page": changed})
+    observe = FakeObserve([first, second])
+    source = FakeDecisionSource([CLICK, FINISH])
+    act = FakeGuardedAct([ACTED])
+    _patch(monkeypatch, observe, act)
+
+    result = run(
+        object(), source, max_steps=5, blocklist=(), max_inert_steps=1
+    )
+
+    assert result == LoopResult(state="done", steps=2, reason=SOURCE_DONE)
+
+
+def test_stale_resets_the_inert_count(monkeypatch):
+    observe = FakeObserve([_snapshot("0")] * 4)
+    source = FakeDecisionSource([CLICK] * 3 + [FINISH])
+    act = FakeGuardedAct([ACTED, STALE, ACTED])
+    _patch(monkeypatch, observe, act)
+
+    result = run(
+        object(), source, max_steps=8, blocklist=(), max_inert_steps=2
+    )
+
+    assert result == LoopResult(state="done", steps=4, reason=SOURCE_DONE)
+
+
+def test_step_limit_wins_before_inert_limit(monkeypatch):
+    observe = FakeObserve([_snapshot("0")] * 2)
+    source = FakeDecisionSource([CLICK] * 2)
+    act = FakeGuardedAct([ACTED] * 2)
+    _patch(monkeypatch, observe, act)
+
+    result = run(
+        object(), source, max_steps=2, blocklist=(), max_inert_steps=5
+    )
+
+    assert result == LoopResult(
+        state="blocked", steps=2, reason=STEP_LIMIT_REASON
+    )
+
+
+def test_source_done_below_inert_limit_is_done(monkeypatch):
+    observe = FakeObserve([_snapshot("0")] * 2)
+    source = FakeDecisionSource([CLICK, FINISH])
+    act = FakeGuardedAct([ACTED])
+    _patch(monkeypatch, observe, act)
+
+    result = run(
+        object(), source, max_steps=5, blocklist=(), max_inert_steps=2
+    )
+
+    assert result == LoopResult(state="done", steps=2, reason=SOURCE_DONE)

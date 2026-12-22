@@ -17,6 +17,7 @@ TerminalState = Literal["done", "blocked", "error"]
 STEP_LIMIT_REASON = "the step limit was reached"
 OBSERVE_FAILED_REASON = "the page could not be read"
 SOURCE_DONE_REASON = "the source suggested done"
+INERT_REASON = "the page did not change after repeated actions"
 
 
 class Decision(BaseModel):
@@ -52,6 +53,7 @@ def run(
     *,
     max_steps: int,
     blocklist: Collection[str],
+    max_inert_steps: int,
 ) -> LoopResult:
     """Run at most max_steps steps of observe, choose and guarded_act.
 
@@ -61,6 +63,11 @@ def run(
     step. Every step counts toward max_steps. No retry, no backoff, no trace
     and no verifier run here.
 
+    An action is inert when it is done and the next snapshot equals the one
+    it was chosen from, ignoring observation_id. After max_inert_steps inert
+    actions in a row the run ends as blocked, before the source is asked
+    again. A changed page or a stale result resets the count.
+
     A decision of kind "done" ends the run as done without calling
     guarded_act. It is a suggestion from the source, not a verified pass.
 
@@ -68,6 +75,8 @@ def run(
     the run with the wrapper's reason.
     """
     steps = 0
+    inert_steps = 0
+    acted_on = None
     for _ in range(max_steps):
         steps += 1
         try:
@@ -76,6 +85,17 @@ def run(
             return LoopResult(
                 state="error", steps=steps, reason=OBSERVE_FAILED_REASON
             )
+        observed = snapshot.model_dump(exclude={"observation_id"})
+        if acted_on is not None:
+            if observed == acted_on:
+                inert_steps += 1
+                if inert_steps >= max_inert_steps:
+                    return LoopResult(
+                        state="blocked", steps=steps, reason=INERT_REASON
+                    )
+            else:
+                inert_steps = 0
+            acted_on = None
         decision = source.choose(snapshot)
         if decision.kind == "done":
             return LoopResult(
@@ -90,7 +110,11 @@ def run(
             text=decision.text,
             wanted=decision.wanted,
         )
-        if result.status in ("stale", "done"):
+        if result.status == "stale":
+            inert_steps = 0
+            continue
+        if result.status == "done":
+            acted_on = observed
             continue
         if result.status == "blocked":
             return LoopResult(
