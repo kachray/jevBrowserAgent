@@ -7,9 +7,9 @@ import re
 from typed_browse.browser.observe import observe
 
 BASIC_PAGE = "basic_page.html"
-HIDDEN_INPUT_CASE = "hidden_input_case.html"
+HIDDEN_INPUT_CASE = "hidden_input_page.html"
 DISABLED_SUBMIT_PAGE = "disabled_submit_page.html"
-INPUT_EDGE_CASES = "input_edge_cases.html"
+INPUT_EDGE_CASES = "input_edge_cases_page.html"
 READONLY_INPUT_PAGE = "readonly_input_page.html"
 CLICK_EFFECTS_PAGE = "click_effects_page.html"
 SCHEMA_VERSION = "typedbrowse.snapshot.v0.1-m1"
