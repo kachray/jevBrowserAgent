@@ -20,6 +20,7 @@ STALE = ActionResult(
     status="stale", reason="the page changed since it was observed"
 )
 BLOCKED = ActionResult(status="blocked", reason=BLOCKED_REASON)
+SOURCE_DONE = "the source suggested done"
 
 
 def _snapshot(digit: str) -> Snapshot:
@@ -141,9 +142,9 @@ def _patch(monkeypatch, observe, guarded_act):
 def test_one_decision_one_act_per_step_done(monkeypatch):
     page = object()
     snapshot = _snapshot("0")
-    observe = FakeObserve([snapshot])
+    observe = FakeObserve([snapshot, _snapshot("1")])
     decision = Decision(kind="fill", index=1, text="Lisbon")
-    source = FakeDecisionSource([decision])
+    source = FakeDecisionSource([decision, Decision(kind="done", index=0)])
     act = FakeGuardedAct(
         [ActionResult(status="done", reason="the text was filled")]
     )
@@ -151,25 +152,25 @@ def test_one_decision_one_act_per_step_done(monkeypatch):
 
     result = run(page, source, max_steps=5, blocklist=())
 
-    assert observe.pages == [page]
-    assert source.calls == 1
-    assert source.snapshots == [snapshot]
+    assert observe.pages == [page, page]
+    assert source.calls == 2
+    assert source.snapshots[0] == snapshot
     assert act.calls == [
         (page, snapshot, 1, "fill", (), "Lisbon", None)
     ]
-    assert result == LoopResult(
-        state="done", steps=1, reason="the text was filled"
-    )
+    assert result == LoopResult(state="done", steps=2, reason=SOURCE_DONE)
 
 
 def test_stale_reobserves_and_drops_decision(monkeypatch):
     page = object()
     first = _snapshot("1")
     second = _snapshot("2")
-    observe = FakeObserve([first, second])
+    observe = FakeObserve([first, second, _snapshot("3")])
     first_decision = Decision(kind="click", index=0)
     second_decision = Decision(kind="set_checked", index=3, wanted=True)
-    source = FakeDecisionSource([first_decision, second_decision])
+    source = FakeDecisionSource(
+        [first_decision, second_decision, Decision(kind="done", index=0)]
+    )
     act = FakeGuardedAct(
         [STALE, ActionResult(status="done", reason="the box was set")]
     )
@@ -177,16 +178,14 @@ def test_stale_reobserves_and_drops_decision(monkeypatch):
 
     result = run(page, source, max_steps=5, blocklist=())
 
-    assert observe.pages == [page, page]
-    assert source.calls == 2
+    assert observe.pages == [page, page, page]
+    assert source.calls == 3
     assert len(act.calls) == 2
     assert act.calls[0] == (page, first, 0, "click", (), None, None)
     assert act.calls[1] == (
         page, second, 3, "set_checked", (), None, True
     )
-    assert result == LoopResult(
-        state="done", steps=2, reason="the box was set"
-    )
+    assert result == LoopResult(state="done", steps=3, reason=SOURCE_DONE)
 
 
 def test_stale_never_acts_twice_for_one_decision(monkeypatch):
@@ -252,10 +251,12 @@ def test_max_steps_zero_returns_blocked(monkeypatch):
     assert act.calls == []
 
 
-def test_done_result_returns_done(monkeypatch):
+def test_done_suggestion_after_done_act_returns_done(monkeypatch):
     page = object()
-    observe = FakeObserve([_snapshot("0")])
-    source = FakeDecisionSource([Decision(kind="click", index=0)])
+    observe = FakeObserve([_snapshot("0"), _snapshot("1")])
+    source = FakeDecisionSource(
+        [Decision(kind="click", index=0), Decision(kind="done", index=0)]
+    )
     act = FakeGuardedAct(
         [ActionResult(status="done", reason="the click was dispatched")]
     )
@@ -263,10 +264,9 @@ def test_done_result_returns_done(monkeypatch):
 
     result = run(page, source, max_steps=5, blocklist=())
 
-    assert result == LoopResult(
-        state="done", steps=1, reason="the click was dispatched"
-    )
-    assert len(observe.pages) == 1
+    assert result == LoopResult(state="done", steps=2, reason=SOURCE_DONE)
+    assert len(observe.pages) == 2
+    assert len(act.calls) == 1
 
 
 @pytest.mark.parametrize(
@@ -312,9 +312,15 @@ def test_observe_failure_returns_error(monkeypatch):
 def test_choose_called_once_per_step(monkeypatch):
     page = object()
     events = []
-    observe = FakeObserve([_snapshot("1"), _snapshot("2")], events)
+    observe = FakeObserve(
+        [_snapshot("1"), _snapshot("2"), _snapshot("3")], events
+    )
     source = FakeDecisionSource(
-        [Decision(kind="click", index=0), Decision(kind="click", index=1)],
+        [
+            Decision(kind="click", index=0),
+            Decision(kind="click", index=1),
+            Decision(kind="done", index=0),
+        ],
         events,
     )
     act = FakeGuardedAct(
@@ -325,7 +331,7 @@ def test_choose_called_once_per_step(monkeypatch):
 
     run(page, source, max_steps=5, blocklist=())
 
-    assert source.calls == 2
+    assert source.calls == 3
     assert events == [
         "observe",
         "choose",
@@ -333,6 +339,8 @@ def test_choose_called_once_per_step(monkeypatch):
         "observe",
         "choose",
         "act",
+        "observe",
+        "choose",
     ]
 
 
@@ -359,17 +367,18 @@ def test_blocked_result_returns_blocked_with_wrapper_reason(monkeypatch):
 def test_blocklist_reaches_wrapper_unchanged(monkeypatch):
     page = object()
     snapshot = _snapshot("0")
-    observe = FakeObserve([snapshot])
+    observe = FakeObserve([snapshot, _snapshot("1")])
     decision = Decision(kind="fill", index=2, text="Lisbon", wanted=True)
-    source = FakeDecisionSource([decision])
+    source = FakeDecisionSource([decision, Decision(kind="done", index=0)])
     act = FakeGuardedAct(
         [ActionResult(status="done", reason="the text was filled")]
     )
     _patch(monkeypatch, observe, act)
     blocklist = ["Place order", "Checkout"]
 
-    run(page, source, max_steps=5, blocklist=blocklist)
+    result = run(page, source, max_steps=5, blocklist=blocklist)
 
+    assert result == LoopResult(state="done", steps=2, reason=SOURCE_DONE)
     assert act.calls == [
         (page, snapshot, 2, "fill", ("Place order", "Checkout"), "Lisbon", True)
     ]
@@ -478,8 +487,10 @@ def test_real_guard_blocks_listed_label_without_calling_act(monkeypatch):
 def test_real_guard_delegates_allowed_label_to_act(monkeypatch):
     page = object()
     snapshot = _snapshot_with([_control(index=0, label="Search")])
-    observe = FakeObserve([snapshot])
-    source = FakeDecisionSource([Decision(kind="click", index=0)])
+    observe = FakeObserve([snapshot, snapshot])
+    source = FakeDecisionSource(
+        [Decision(kind="click", index=0), Decision(kind="done", index=0)]
+    )
     real_act = FakeGuardAct(
         ActionResult(status="done", reason="the click was dispatched")
     )
@@ -488,7 +499,60 @@ def test_real_guard_delegates_allowed_label_to_act(monkeypatch):
 
     result = run(page, source, max_steps=5, blocklist=("Place order",))
 
-    assert result == LoopResult(
-        state="done", steps=1, reason="the click was dispatched"
-    )
+    assert result == LoopResult(state="done", steps=2, reason=SOURCE_DONE)
     assert len(real_act.calls) == 1
+
+
+def test_done_act_continues_to_next_step(monkeypatch):
+    page = object()
+    first = _snapshot("1")
+    second = _snapshot("2")
+    observe = FakeObserve([first, second, _snapshot("3")])
+    source = FakeDecisionSource(
+        [
+            Decision(kind="click", index=0),
+            Decision(kind="click", index=1),
+            Decision(kind="done", index=0),
+        ]
+    )
+    done = ActionResult(status="done", reason="the click was dispatched")
+    act = FakeGuardedAct([done, done])
+    _patch(monkeypatch, observe, act)
+
+    result = run(page, source, max_steps=5, blocklist=())
+
+    assert len(observe.pages) == 3
+    assert len(act.calls) == 2
+    assert act.calls[1][1] == second
+    assert result == LoopResult(state="done", steps=3, reason=SOURCE_DONE)
+
+
+def test_source_done_ends_run_without_act(monkeypatch):
+    page = object()
+    observe = FakeObserve([_snapshot("0")])
+    source = FakeDecisionSource([Decision(kind="done", index=0)])
+    act = FakeGuardedAct([])
+    _patch(monkeypatch, observe, act)
+
+    result = run(page, source, max_steps=5, blocklist=())
+
+    assert result == LoopResult(state="done", steps=1, reason=SOURCE_DONE)
+    assert act.calls == []
+
+
+def test_done_acts_until_step_bound_return_blocked(monkeypatch):
+    page = object()
+    observe = FakeObserve([_snapshot("1"), _snapshot("2")])
+    source = FakeDecisionSource(
+        [Decision(kind="click", index=0), Decision(kind="click", index=0)]
+    )
+    done = ActionResult(status="done", reason="the click was dispatched")
+    act = FakeGuardedAct([done, done])
+    _patch(monkeypatch, observe, act)
+
+    result = run(page, source, max_steps=2, blocklist=())
+
+    assert result == LoopResult(
+        state="blocked", steps=2, reason=STEP_LIMIT_REASON
+    )
+    assert len(act.calls) == 2
