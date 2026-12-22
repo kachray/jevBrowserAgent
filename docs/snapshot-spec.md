@@ -1,5 +1,9 @@
 # Snapshot Specification
 
+`docs/snapshot-spec-milestone1.md` is the source of record for the snapshot.
+This v0.1 document is kept for reference. Where the two differ, the milestone
+document wins, and the status line below predates the implementation.
+
 **Status: Proposed.** Version 0.1. No implementation exists yet. Every schema, field name, and algorithm below is a design proposal for review, not a description of working code.
 
 **Labels used throughout:**
