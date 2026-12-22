@@ -1190,3 +1190,20 @@
   195 count and the ruff run; git log; src/typed_browse/agent/loop.py and
   tests/test_agent_loop.py for the code reads.
 - Status: written on branch loop-policy-docs, not pushed, not merged.
+
+## 2026-12-22 (loop done handling and inert actions)
+- Two loop changes: three items, no code change in this entry. Earlier
+  entries are not edited.
+  1. Record, Verified by the owner's terminal: PR #83, merge 9053903,
+     commits f26fe18 and 033b16c; PR #84, merge 17fdddd, commits a17a90d
+     and 2261c97; 207 tests pass and ruff is clean on main after PR #84.
+  2. Record, owner decisions on inert actions (2026-12-22): compare the
+     whole snapshot, excluding observation_id; max_inert_steps is required
+     and keyword-only, with no check for values below 1; at the limit the
+     run ends as blocked with "the page did not change after repeated
+     actions"; a stale step resets the counter; a source blocked
+     suggestion is out of scope.
+  3. Open: the wording "the source suggested done" stays Proposed. Whether
+     the loop producing blocked for its own step bound becomes an owner
+     decision also stays open.
+- Status: written on branch loop-run-docs, not pushed, not merged.
