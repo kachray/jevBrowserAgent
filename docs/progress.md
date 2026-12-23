@@ -1,16 +1,16 @@
 # Progress
 
-## 2026-10-12 — T01 scaffold
+## 2026-10-12 - T01 scaffold
 - Created: pyproject.toml, README.md, NOTICE, .env.example, src/typed_browse package
   skeleton (10 empty subpackages), tests/, docs/progress.md, docs/decisions.md.
 - No logic. No provider code. Jev contract still Unknown; client blocked on
-  docs/jev-contract.md (not written — contract unverified).
+  docs/jev-contract.md (not written - contract unverified).
 - Development-context doc remains at repo root; move to docs/development-context.md
   pending owner approval.
 - NOTICE license text pending owner decision (D11).
-- Verification: uv sync, import check, pytest, ruff — output recorded in session report.
+- Verification: uv sync, import check, pytest, ruff - output recorded in session report.
 
-## 2026-11-14 — snapshot spec and fixtures
+## 2026-11-14 - snapshot spec and fixtures
 - Snapshot Milestone 1 spec is complete through section 8 (test cases, including two
   fingerprint golden vectors). Sections 7 and 8 merged to main in PRs #6 and #8.
 - Three local HTML fixtures added under tests/fixtures/: basic_page.html,
@@ -20,7 +20,7 @@
 - Next: final review of the Milestone 1 spec, Playwright browser install (needs owner
   approval), then observe() with tests.
 
-## 2026-11-24 — fingerprint code, spec decisions, fourth fixture
+## 2026-11-24 - fingerprint code, spec decisions, fourth fixture
 - Application code: src/typed_browse/browser/fingerprint.py with
   compute_fingerprint(url, controls), and tests/test_fingerprint.py. Nine tests,
   including golden vectors G1, G2 and G3; G3 pins the non-ASCII rule, hashing
@@ -55,7 +55,7 @@
   root; the license choice (D11); payment-field detection before a real-website
   run; the parent docs/snapshot-spec.md not yet matching this spec.
 
-## 2026-11-27 — snapshot data model
+## 2026-11-27 - snapshot data model
 - Application code: src/typed_browse/snapshot.py with three pydantic models,
   Page, Control and Snapshot, and tests/test_snapshot.py with 28 test cases,
   including the B7 JSON round trip. Committed in dcc7390 and merged in PR #20.
@@ -80,7 +80,7 @@
   root; the license choice (D11); payment-field detection before a real-website
   run; the parent docs/snapshot-spec.md not yet matching the milestone spec.
 
-## 2026-11-28 — tooling pins and ruff correction
+## 2026-11-28 - tooling pins and ruff correction
 - Correction to the 2026-11-27 entry on the ruff import-order error. Ruff
   classifies by submodule: typed_browse.<mod> counts as first-party only when
   that module's file exists. A stdin experiment that wrote no file showed that
@@ -117,7 +117,7 @@
   detection before a real-website run; the parent docs/snapshot-spec.md not yet
   matching the milestone spec.
 
-## 2026-11-30 — CLAUDE.md refresh and browser smoke test
+## 2026-11-30 - CLAUDE.md refresh and browser smoke test
 - PR #26 (refresh-claude-md) refreshed the CLAUDE.md status paragraph and
   Commands section in 9fcf344, alongside the progress log commit ee37778,
   merged in 43aa260. This corrects the 2026-11-28 entry, which said no PR
@@ -134,7 +134,7 @@
   section still calls docs/progress.md and docs/decisions.md proposed files.
 - Next: text normalizer, then observe() in slices.
 
-## 2026-12-01 — text normalizer and observe for basic_page
+## 2026-12-01 - text normalizer and observe for basic_page
 - PR #28 (add-text-normalizer) added normalize_whitespace in
   src/typed_browse/browser/text.py (cf1ad62) with 11 tests in
   tests/test_text.py (0fa90ce), written test-first, merged in e064da4. It
@@ -168,7 +168,7 @@
   matching the milestone spec; and 5bcc55a, whose message reads "fix: restore
   .gitignore" while the commit changes only docs/snapshot-spec-milestone1.md.
 
-## 2026-12-03 — hidden, disabled and submit slices
+## 2026-12-03 - hidden, disabled and submit slices
 - PR #30 (docs-observe-design) merged the 2026-11-30 and 2026-12-01 entries
   of docs/decisions.md (c6dfed2) and the 2026-11-30 and 2026-12-01 entries of
   docs/progress.md (e7489e3), in 8ce64fb. This corrects the 2026-12-01 entry,
@@ -216,7 +216,7 @@
   docs/snapshot-spec-milestone1.md; and 4ff9e22, whose message reads "Add
   browser fixtures" while it adds only tests/conftest.py.
 
-## 2026-12-05 — fingerprint through observe and actions decisions
+## 2026-12-05 - fingerprint through observe and actions decisions
 - Corrections to the 2026-12-03 entry. That entry said the decisions commit
   was not yet merged and had no PR number, and that CLAUDE.md still reported
   main at 8ce64fb with 61 passing. PR #35 (docs-observe-slices) merged
@@ -265,7 +265,7 @@
   and 4ff9e22, whose message reads "Add browser fixtures" while it adds only
   tests/conftest.py. Both were re-checked in git for this entry.
 
-## 2026-12-06 — actions spec and owner decisions
+## 2026-12-06 - actions spec and owner decisions
 - docs/actions-spec.md is on main with sections 1 to 12 and 710 lines. PR #43
   (merge d13f37c, "Add deferred items to actions spec") added the deferred
   items, and PR #44 (merge 8b941a8, commit 7919403 "Record owner decisions in
@@ -311,7 +311,7 @@
   356afd9 with a wrong message and never gets a PR; merged branches can be
   deleted only with the owner's approval.
 
-## 2026-12-07 — read_controls refactor
+## 2026-12-07 - read_controls refactor
 - PR #47 (merge 3cccd6a, feature commit cb4ca1d, test commit 1a4d137) added
   read_controls(page) to src/typed_browse/browser/observe.py. It returns the
   Snapshot and a list of live ElementHandle objects, one per kept control.
@@ -334,7 +334,7 @@
 - Next: merge the documentation branch, then the observe() read-only change
   on its own branch, test first.
 
-## 2026-12-08 — read-only text input
+## 2026-12-08 - read-only text input
 - Branch readonly-input, from main at 24cc9b5. Not pushed and not merged when
   this entry was written, so no PR number and no merge hash applies. Four
   commits: 35ab608 adds tests/fixtures/readonly_input_page.html, four text
@@ -994,3 +994,14 @@
   of them are in tests/test_agent_loop.py.
 - Not built: retry, verifier, replay, fake Jev, trace, URL allowlist,
   blocklist contents, any Jev or Groq code.
+
+## 2026-12-22 - tidy layout
+
+- Branch tidy-layout. The development context document moved to
+  docs/development-context.md.
+- Two fixtures renamed to end in _page, with their references updated.
+- Six empty placeholder packages removed: api, demo_mode, eval, jev, llm and
+  store.
+- CLAUDE.md, both snapshot specs, the actions spec and decisions.md updated.
+  The em dashes in earlier entries of this file are replaced with hyphens.
+- 207 tests pass and ruff is clean, run on the branch after the code changes.

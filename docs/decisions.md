@@ -1,13 +1,13 @@
 # Decisions
 
 ## 2026-10-12
-- T01: dependency set chosen unilaterally by Claude Code, without prior owner approval —
+- T01: dependency set chosen unilaterally by Claude Code, without prior owner approval -
   runtime: playwright, fastapi, pydantic, httpx;
   dev: pytest, ruff, uvicorn. Versions left unpinned in pyproject.toml; uv.lock records
   resolved versions at first sync. Build backend: hatchling (required for src layout).
 - Deferred (owner decisions pending): move typedbrowse-development-context.md to
   docs/development-context.md; NOTICE license choice (D11); CLAUDE.md stale status line
-  ("no repository is verified to exist" — repo now exists).
+  ("no repository is verified to exist" - repo now exists).
 - Retroactive review: owner inspected pyproject.toml, README.md, NOTICE, .env.example,
   progress.md, and decisions.md directly on 2026-10-12 and approved keeping them, after
   flagging that T01 was executed without prior approval (see CLAUDE.md working-method
@@ -1207,3 +1207,16 @@
      the loop producing blocked for its own step bound becomes an owner
      decision also stays open.
 - Status: written on branch loop-run-docs, not pushed, not merged.
+
+## 2026-12-22 (tidy layout)
+- Four owner decisions. The only edit to earlier text replaces two non-ASCII
+  dashes with ASCII hyphens.
+  1. The reason "the source suggested done" stays as written.
+  2. The loop returns blocked when its step bound is spent. The policy wrapper
+     stays the only producer of blocked from act.
+  3. The development context document moved to docs/development-context.md.
+     The empty packages api, demo_mode, eval, jev, llm and store are removed,
+     and each returns with its first code. verify stays.
+  4. The hidden input and input edge case fixtures now have names ending in
+     _page. The case IDs are unchanged.
+- Status: written on branch tidy-layout, not pushed, not merged.

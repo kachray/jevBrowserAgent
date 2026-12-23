@@ -1,15 +1,14 @@
-# CLAUDE.md — TypedBrowse
+# CLAUDE.md - TypedBrowse
 
 Current state (what is built, test counts, merge status) lives in
 docs/progress.md and the owner's STATUS, not in this file. Decisions are
 logged in docs/decisions.md; docs/actions-spec.md holds contract claims
 only.
 
-Paths below reflect
-the actual repository where noted as Verified; everything else is still
-PROPOSED until implemented and inspected. Full context: `typedbrowse-development-context.md`
-(still at repo root, not yet moved to `docs/development-context.md` — pending owner
-approval). Open it when a task needs it; do not paste or import it here.
+Paths below reflect the actual repository where noted as Verified; everything
+else is still PROPOSED until implemented and inspected. Full context:
+`docs/development-context.md`. Open it when a task needs it; do not paste or
+import it here.
 
 Evidence rule: label every technical claim **Verified** (you ran it, read the file, or opened the doc), **Inferred**, or **Unknown**. Unknown means stop and ask, not guess.
 
@@ -35,7 +34,7 @@ Evidence rule: label every technical claim **Verified** (you ran it, read the fi
 10. After 3 failed attempts at the same failure, stop and diagnose the root cause instead of stacking patches.
 
 ## Architecture (project context overrides generic advice)
-Loop: observe → jev_choose → validate → policy check → (field_text if TYPE_TEXT) → act → observe … → terminal → independent verify.
+Loop: observe -> jev_choose -> validate -> policy check -> (field_text if TYPE_TEXT) -> act -> observe ... -> terminal -> independent verify.
 
 Four operations, each a plain typed function behind an interface. There is no LLM tool-calling.
 - `observe`: DOM snapshot of visible controls plus page facts. Owner: `browser/`.
@@ -43,7 +42,7 @@ Four operations, each a plain typed function behind an interface. There is no LL
 - `field_text`: Groq text for exactly one field. Owner: `llm/`.
 - `act`: executes on an observed node after policy approval. Owner: `browser/` executor.
 
-Proposed layout under `src/typed_browse/`: `agent/ jev/ llm/ browser/ policy/ verify/ api/ store/ eval/ demo_mode/`. (`policy/` is our addition to the project-context layout; the owner confirmed it on 2026-12-05 and the empty package exists.)
+Proposed layout under `src/typed_browse/`: `agent/ jev/ llm/ browser/ policy/ verify/ api/ store/ eval/ demo_mode/`. (`policy/` is our addition to the project-context layout; the owner confirmed it on 2026-12-05. A package is added with its first code.)
 
 Boundaries (a violation is a bug):
 - `jev/` is the only code that talks to TypeSafe. No browser imports. Returns validated typed results only.
@@ -79,10 +78,10 @@ Boundaries (a violation is a bug):
 - Stale or occluded target: re-observe, drop the decision, never double-act.
 
 ## Agent-loop rules
-- Bounded. `MAX_STEPS` is configurable. Project context reports 60 for the original; a 40-step demo default is our assumption. The model-call budget (original: 2× steps) is also configurable.
+- Bounded. `MAX_STEPS` is configurable. Project context reports 60 for the original; a 40-step demo default is our assumption. The model-call budget (original: 2x steps) is also configurable.
 - Each step starts from a fresh observation. Consume a decision before mutating so a retry cannot act twice.
 - Invalid provider output means no action. A stale page means re-observe and discard the decision.
-- Repeated inert actions (original: 3 non-wait actions with no page change) end in BLOCKED.
+- Repeated inert actions (no page change) end in BLOCKED at the loop's `max_inert_steps` (original: 3).
 - Retry only transient failures (timeouts, 429, 5xx) with capped exponential backoff. Never retry `act`. Three consecutive provider failures end in BLOCKED (proposed).
 - Explicit terminal states only: done, blocked, error. Never loop indefinitely.
 

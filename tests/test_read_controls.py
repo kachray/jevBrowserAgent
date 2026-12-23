@@ -2,7 +2,7 @@
 
 from typed_browse.browser.observe import read_controls
 
-HIDDEN_INPUT_CASE = "hidden_input_case.html"
+HIDDEN_INPUT_CASE = "hidden_input_page.html"
 
 
 def test_handles_align_with_controls(page, fixture_url) -> None:

@@ -12,9 +12,9 @@ def test_page_fixture_starts_on_about_blank(page) -> None:
     ("file_name", "title"),
     [
         ("basic_page.html", "Basic page"),
-        ("hidden_input_case.html", "Hidden input case"),
+        ("hidden_input_page.html", "Hidden input case"),
         ("disabled_submit_page.html", "Disabled submit page"),
-        ("input_edge_cases.html", "Input edge cases"),
+        ("input_edge_cases_page.html", "Input edge cases"),
     ],
 )
 def test_fixture_opens_with_expected_title(page, fixture_url, file_name, title) -> None:

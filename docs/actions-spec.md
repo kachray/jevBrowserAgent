@@ -81,8 +81,8 @@ means the step bound (`max_steps`) was spent, with the reason "the step
 limit was reached". That is a loop state, not an `ActionResult` status:
 `act` still never returns `blocked`, and the policy wrapper stays the only
 producer of `blocked` from `act`. **Read from the code (2026-12-21)**
-Whether the loop should produce `blocked` for its own bound is not an owner
-decision yet. **Proposed (needs owner decision)**
+That the loop produces `blocked` for its own bound is an owner decision.
+**Owner decision (2026-12-22)**
 
 Since PR #81 the loop calls `guarded_act` instead of `act`, and `run` takes
 a required keyword-only `blocklist`. A `blocked` result from the wrapper
@@ -100,8 +100,8 @@ The wording of the two reasons is not an owner decision yet. **Proposed (needs o
 Since PR #83 a `done` result from `guarded_act` continues the loop, and a
 source decision of kind `done` ends the run as `done` with the reason "the
 source suggested done", without calling `guarded_act`. It is not a verified
-pass. **Read from the code (2026-12-22)** That wording is not an owner
-decision yet. **Proposed (needs owner decision)**
+pass. **Read from the code (2026-12-22)** That wording is an owner
+decision. **Owner decision (2026-12-22)**
 
 Since PR #84 `run` also takes a required keyword-only `max_inert_steps`, so
 the loop's `blocked` state has a third cause: that many `done` actions in a
