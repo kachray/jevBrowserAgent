@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hotel search</title>
+<style>
+.details { display: none; }
+.details:target { display: block; }
+</style>
+</head>
+<body>
+<h1>Hotel search</h1>
+<label for="city">City</label>
+<input id="city" type="text">
+<fieldset>
+<legend>Filters</legend>
+<label><input type="checkbox" name="filter"> Free cancellation</label>
+<label><input type="checkbox" name="filter"> Breakfast included</label>
+<label><input type="checkbox" name="filter"> Free Wi-Fi</label>
+<label><input type="checkbox" name="filter"> Pool</label>
+</fieldset>
+<button id="search" type="button">Search</button>
+<section id="results" hidden>
+<p>City: <span id="applied-city"></span></p>
+<ul id="applied-filters"></ul>
+<a href="#harbour-house">Harbour House</a>
+<a href="#garden-lodge">Garden Lodge</a>
+</section>
+<section id="harbour-house" class="details">
+<h2>Harbour House</h2>
+<p>Rooms beside the river.</p>
+</section>
+<section id="garden-lodge" class="details">
+<h2>Garden Lodge</h2>
+<p>Rooms around a courtyard.</p>
+</section>
+<script>
+document.getElementById("search").addEventListener("click", () => {
+  document.getElementById("applied-city").textContent =
+    document.getElementById("city").value;
+  const checked = document.querySelectorAll("input[name=filter]:checked");
+  document.getElementById("applied-filters").replaceChildren(
+    ...Array.from(checked, (box) => {
+      const item = document.createElement("li");
+      item.textContent = box.parentElement.textContent.trim();
+      return item;
+    })
+  );
+  document.getElementById("results").hidden = false;
+});
+</script>
+</body>
+</html>
