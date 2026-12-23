@@ -1220,3 +1220,13 @@
   4. The hidden input and input edge case fixtures now have names ending in
      _page. The case IDs are unchanged.
 - Status: written on branch tidy-layout, not pushed, not merged.
+
+## 2026-12-23 (hotel verifier)
+- Five owner decisions, built in PR #87.
+  1. The verifier reads the page through its own Playwright calls, not
+     through observe().
+  2. It returns a pass flag and a list of the failed checks.
+  3. A page that cannot be read is a failed verdict, not a raised error.
+  4. The caller runs it after the loop ends. The loop does not know about it.
+  5. It is one hotel function taking city, filters and property. A shared
+     rule format waits for a second case.

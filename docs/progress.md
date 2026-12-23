@@ -1005,3 +1005,16 @@
 - CLAUDE.md, both snapshot specs, the actions spec and decisions.md updated.
   The em dashes in earlier entries of this file are replaced with hyphens.
 - 207 tests pass and ruff is clean, run on the branch after the code changes.
+
+## 2026-12-23 - hotel verifier
+
+- PR #87, merge 0324c2c, commits 54a31db "Test the hotel verifier" and
+  d697fe3 "Verify the hotel goal from the final page".
+- Added tests/fixtures/hotel_page.html, tests/test_hotel_verifier.py and
+  src/typed_browse/verify/hotel.py.
+- `verify_hotel` returns a pass flag and the failed checks: search city,
+  applied filters, URL fragment and visible property details.
+- The tidy layout branch is merged in d0a3be8.
+- 217 tests pass and ruff is clean, run on main after the PR #87 pull.
+- Not built: retry, replay, fake Jev, trace, URL allowlist, blocklist
+  contents, the Wikipedia and Flights verifiers, any Jev or Groq code.
