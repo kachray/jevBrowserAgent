@@ -1018,3 +1018,17 @@
 - 217 tests pass and ruff is clean, run on main after the PR #87 pull.
 - Not built: retry, replay, fake Jev, trace, URL allowlist, blocklist
   contents, the Wikipedia and Flights verifiers, any Jev or Groq code.
+
+## 2026-12-23 - Jev API contract
+
+- PR #89, merge 5d03526, commit e6de361 "Record the Jev API contract from
+  TypeSafe docs".
+- Added docs/jev-contract.md, taken from the TypeSafe pages and OpenAPI file
+  downloaded on 2026-12-23. Documented behaviour only; no live call has been
+  made.
+- Still unknown, among others: timeouts, rate limit numbers and the error
+  bodies for 401, 413, 415, 429 and 529.
+- No code changed. 217 tests passed and ruff was clean on the branch before
+  the file was added.
+- Not built: retry, replay, fake Jev, trace, URL allowlist, blocklist
+  contents, the Wikipedia and Flights verifiers, any Jev or Groq code.
