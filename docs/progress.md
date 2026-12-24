@@ -1063,3 +1063,16 @@
 - Not built: HTTP client, typing of text, confidence threshold, action
   history, retry, replay, trace, URL allowlist, blocklist contents, the
   Wikipedia and Flights verifiers, any Groq code.
+
+## 2026-12-25 - offline hotel run
+
+- PR #95, merge 0712a6d, commit 437fbf7 "Test a full offline run on the hotel
+  page".
+- Added tests/test_hotel_run.py. It runs the real loop, Jev decision source,
+  guard, observe and act on the hotel fixture with FakeJev, then calls the
+  hotel verifier.
+- The full script passes the verifier. A script that says done before opening
+  the property fails it on the URL and the property details.
+- The test fills the city before the loop starts, so typing is not covered.
+- 265 tests pass and ruff is clean, run on main after the PR #95 pull.
+- No live API call has been made.
