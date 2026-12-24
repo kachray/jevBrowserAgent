@@ -1257,3 +1257,17 @@
   3. With more than 255 possible targets, the first 255 by index are offered.
   4. Current values of text inputs are sent to Jev.
 - Status: written on branch jev-source-docs, not pushed, not merged.
+
+## 2026-12-25 (offline hotel run)
+- Five owner decisions, built in PR #95.
+  1. The test fills the city before the loop starts and claims no typing
+     coverage.
+  2. A passing run ends as done with "the source suggested done" and passes
+     the verifier with no failed checks.
+  3. max_steps is the number of scripted decisions plus 2, and
+     max_inert_steps is 3.
+  4. The verifier's four checks are unchanged.
+  5. A second test covers done suggested too early, which the verifier fails.
+- The blocklist in the test is local to it. The real blocklist contents are
+  still open.
+- Status: written on branch hotel-run-docs, not pushed, not merged.
