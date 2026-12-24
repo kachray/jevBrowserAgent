@@ -1032,3 +1032,18 @@
   the file was added.
 - Not built: retry, replay, fake Jev, trace, URL allowlist, blocklist
   contents, the Wikipedia and Flights verifiers, any Jev or Groq code.
+
+## 2026-12-24 - fake Jev and response validation
+
+- PR #91, merge 0dd9ab0, commits 858ca85 "Test Jev response validation and
+  the fake client" and 2c779ed "Add Jev response validation and a fake
+  client".
+- Added src/typed_browse/jev/ with contract.py, validate.py and fake.py, and
+  tests/test_jev_validate.py and tests/test_fake_jev.py.
+- Choice questions only. instructions and criteria values are a string or
+  null here, narrower than the documented types.
+- A tie for the highest probability passes validation.
+- 237 tests pass and ruff is clean, run on main after the PR #91 pull.
+- Not built: the loop does not use jev/ yet and still takes the placeholder
+  Decision. No HTTP client, retry, replay, trace, URL allowlist, blocklist
+  contents, the Wikipedia and Flights verifiers, or any Groq code.
