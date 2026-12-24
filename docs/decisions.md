@@ -1230,3 +1230,13 @@
   4. The caller runs it after the loop ends. The loop does not know about it.
   5. It is one hotel function taking city, filters and property. A shared
      rule format waits for a second case.
+
+## 2026-12-23 (Jev model, endpoint and next step)
+- Four owner decisions. No code change in this entry.
+  1. The model is pinned as jev-1.16.0, not an alias, so the version does not
+     change without a change on our side.
+  2. Requests use the default endpoint, api.typesafe.ai, not the US-only one.
+  3. CLAUDE.md is updated to point at docs/jev-contract.md in place of the
+     unknown contract status.
+  4. The next slice is a fake Jev.
+- Status: written on branch jev-contract-docs, not pushed, not merged.
