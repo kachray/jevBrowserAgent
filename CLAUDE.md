@@ -59,8 +59,8 @@ Boundaries (a violation is a bug):
 - One request per step carries the operation question plus speculative target questions. Unused target answers are discarded and never executed.
 - Probabilities and confidence are signals, not authorization. Jev can be confidently wrong. DONE and BLOCKED are suggestions.
 - Question wording is original TypedBrowse wording, versioned in source. Do not copy wording from any source.
-- Contract status: UNKNOWN. The candidate endpoint `https://api.typesafe.ai/v1/systemone` is unverified. Authentication, request schema, response schema, model identifier, limits, and error behavior are UNKNOWN until verified from current TypeSafe documentation or a working client.
-- Do not write or invent request/response JSON. Do not implement the client until the verified contract is recorded (proposed file: `docs/jev-contract.md`).
+- Contract: recorded in `docs/jev-contract.md` from TypeSafe's published docs and OpenAPI file; documented behaviour only, not tested with a live call. What that file lists as unknown stays UNKNOWN. Pinned model: `jev-1.16.0`. Endpoint: the default `https://api.typesafe.ai`.
+- Do not write or invent request/response JSON beyond what `docs/jev-contract.md` records.
 - OpenRouter stays out of the MVP unless its exact API contract is verified.
 
 ## Groq's role
