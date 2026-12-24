@@ -17,7 +17,12 @@ TerminalState = Literal["done", "blocked", "error"]
 STEP_LIMIT_REASON = "the step limit was reached"
 OBSERVE_FAILED_REASON = "the page could not be read"
 SOURCE_DONE_REASON = "the source suggested done"
+SOURCE_BLOCKED_REASON = "the source suggested blocked"
 INERT_REASON = "the page did not change after repeated actions"
+
+
+class DecisionError(Exception):
+    """A source could not produce a decision. The reason is a fixed string."""
 
 
 class Decision(BaseModel):
@@ -71,6 +76,10 @@ def run(
     A decision of kind "done" ends the run as done without calling
     guarded_act. It is a suggestion from the source, not a verified pass.
 
+    A decision of kind "blocked" ends the run as blocked without calling
+    guarded_act. A DecisionError from the source ends the run as error with
+    its message as the reason, and the source is not asked again.
+
     The policy wrapper guarded_act runs before act and a blocked result ends
     the run with the wrapper's reason.
     """
@@ -96,10 +105,17 @@ def run(
             else:
                 inert_steps = 0
             acted_on = None
-        decision = source.choose(snapshot)
+        try:
+            decision = source.choose(snapshot)
+        except DecisionError as error:
+            return LoopResult(state="error", steps=steps, reason=str(error))
         if decision.kind == "done":
             return LoopResult(
                 state="done", steps=steps, reason=SOURCE_DONE_REASON
+            )
+        if decision.kind == "blocked":
+            return LoopResult(
+                state="blocked", steps=steps, reason=SOURCE_BLOCKED_REASON
             )
         result = guarded_act(
             page,

@@ -1,0 +1,475 @@
+"""JevDecisionSource: snapshot to request, validated answer to decision."""
+
+import pytest
+
+from typed_browse.agent.jev_source import (
+    CHECK_TARGET_INSTRUCTIONS,
+    CLICK_TARGET_INSTRUCTIONS,
+    MODEL,
+    OPERATION_INSTRUCTIONS,
+    UNCHECK_TARGET_INSTRUCTIONS,
+    JevDecisionSource,
+)
+from typed_browse.agent.loop import Decision, DecisionError
+from typed_browse.jev.contract import (
+    ChoiceAnswer,
+    JevClient,
+    SystemOneRequest,
+    SystemOneResponse,
+    Usage,
+)
+from typed_browse.jev.fake import FakeJev
+from typed_browse.jev.validate import (
+    ANSWER_NAMES_REASON,
+    NON_FINITE_REASON,
+    NOT_MAXIMUM_REASON,
+    SUM_REASON,
+    UNOFFERED_CHOICE_REASON,
+    JevResponseError,
+)
+from typed_browse.snapshot import Control, Page, Snapshot
+
+
+def _control(
+    index: int,
+    control_type: str = "button",
+    label: str | None = "Go",
+    current_value: str | None = None,
+    disabled: bool = False,
+) -> Control:
+    return Control(
+        index=index,
+        control_type=control_type,
+        accessible_label=label,
+        visible_text=None,
+        role=None,
+        input_type=None,
+        current_value=current_value,
+        disabled=disabled,
+        visible=True,
+        actionable=not disabled,
+        text_input_allowed=False,
+    )
+
+
+def _page(
+    url: str = "https://example.test/",
+    title: str = "Example",
+    text_summary: str = "Some text",
+) -> Page:
+    return Page(url=url, title=title, text_summary=text_summary)
+
+
+def _snapshot(page: Page, controls: list[Control]) -> Snapshot:
+    return Snapshot(
+        page=page,
+        controls=controls,
+        fingerprint="sha256:" + "0" * 64,
+        control_count=len(controls),
+    )
+
+
+class RecordingClient:
+    """Record each request and hand it to an inner client."""
+
+    def __init__(self, inner: JevClient) -> None:
+        self._inner = inner
+        self.requests: list[SystemOneRequest] = []
+
+    def ask(self, request: SystemOneRequest) -> SystemOneResponse:
+        self.requests.append(request)
+        return self._inner.ask(request)
+
+
+class StubClient:
+    """Return one fixed response for every request."""
+
+    def __init__(self, response: SystemOneResponse) -> None:
+        self._response = response
+
+    def ask(self, request: SystemOneRequest) -> SystemOneResponse:
+        return self._response
+
+
+def _answer(choice: str, probabilities: dict[str, float]) -> ChoiceAnswer:
+    return ChoiceAnswer(
+        type="choice",
+        choice=choice,
+        confidence=1.0,
+        probabilities=probabilities,
+    )
+
+
+def _response(answers: dict[str, ChoiceAnswer]) -> SystemOneResponse:
+    return SystemOneResponse(
+        model=MODEL,
+        answers=answers,
+        usage=Usage(input_tokens=0, output_tokens=0),
+    )
+
+
+def _assert_decision_error(
+    excinfo: pytest.ExceptionInfo[DecisionError], reason: str
+) -> None:
+    assert str(excinfo.value) == reason
+    assert isinstance(excinfo.value.__cause__, JevResponseError)
+
+
+def test_request_model_and_state() -> None:
+    controls = [
+        _control(0, "link", "Home"),
+        _control(1, "button", "Search"),
+        _control(2, "text_input", "Check-in"),
+        _control(3, "button", "Book", disabled=True),
+    ]
+    page = _page("https://example.test/rooms", "Rooms", "Rooms available")
+    client = RecordingClient(FakeJev([{"operation": "done", "click_target": "0"}]))
+    source = JevDecisionSource(client, "Find a room")
+    source.choose(_snapshot(page, controls))
+
+    assert len(client.requests) == 1
+    request = client.requests[0]
+    assert request.model == MODEL == "jev-1.16.0"
+    assert request.state == {
+        "goal": "Find a room",
+        "url": "https://example.test/rooms",
+        "title": "Rooms",
+        "text_summary": "Rooms available",
+        "controls": [
+            {
+                "index": 0,
+                "control_type": "link",
+                "accessible_label": "Home",
+                "current_value": None,
+                "disabled": False,
+            },
+            {
+                "index": 1,
+                "control_type": "button",
+                "accessible_label": "Search",
+                "current_value": None,
+                "disabled": False,
+            },
+            {
+                "index": 2,
+                "control_type": "text_input",
+                "accessible_label": "Check-in",
+                "current_value": None,
+                "disabled": False,
+            },
+            {
+                "index": 3,
+                "control_type": "button",
+                "accessible_label": "Book",
+                "current_value": None,
+                "disabled": True,
+            },
+        ],
+    }
+
+
+def test_question_names_and_instructions() -> None:
+    controls = [
+        _control(0, "link", "Home"),
+        _control(1, "button", "Search"),
+        _control(2, "checkbox", "News", current_value="unchecked"),
+        _control(3, "checkbox", "Terms", current_value="checked"),
+    ]
+    client = RecordingClient(
+        FakeJev(
+            [
+                {
+                    "operation": "done",
+                    "click_target": "0",
+                    "check_target": "2",
+                    "uncheck_target": "3",
+                }
+            ]
+        )
+    )
+    source = JevDecisionSource(client, "Find a room")
+    source.choose(_snapshot(_page(), controls))
+
+    questions = client.requests[0].questions
+    assert set(questions) == {
+        "operation",
+        "click_target",
+        "check_target",
+        "uncheck_target",
+    }
+    assert all(question.type == "choice" for question in questions.values())
+    assert questions["operation"].instructions == OPERATION_INSTRUCTIONS
+    assert questions["click_target"].instructions == CLICK_TARGET_INSTRUCTIONS
+    assert questions["check_target"].instructions == CHECK_TARGET_INSTRUCTIONS
+    assert questions["uncheck_target"].instructions == UNCHECK_TARGET_INSTRUCTIONS
+    assert list(questions["operation"].criteria) == [
+        "click",
+        "check",
+        "uncheck",
+        "done",
+        "blocked",
+    ]
+    assert questions["operation"].criteria == {
+        "click": "click the chosen control",
+        "check": "tick the chosen checkbox",
+        "uncheck": "clear the chosen checkbox",
+        "done": "the goal is met",
+        "blocked": "the goal cannot be reached here",
+    }
+
+
+def test_target_criteria_use_index_and_description() -> None:
+    controls = [
+        _control(0, "link", "Home"),
+        _control(1, "text_input", "Search box"),
+        _control(2, "button", "Search"),
+        _control(3, "checkbox", "Newsletter", current_value="unchecked"),
+        _control(4, "checkbox", "Remember me", current_value="checked"),
+        _control(5, "button", "Book", disabled=True),
+    ]
+    client = RecordingClient(
+        FakeJev(
+            [
+                {
+                    "operation": "done",
+                    "click_target": "0",
+                    "check_target": "3",
+                    "uncheck_target": "4",
+                }
+            ]
+        )
+    )
+    source = JevDecisionSource(client, "Find a room")
+    source.choose(_snapshot(_page(), controls))
+
+    questions = client.requests[0].questions
+    assert questions["click_target"].criteria == {
+        "0": "link: Home",
+        "2": "button: Search",
+    }
+    assert questions["check_target"].criteria == {"3": "checkbox: Newsletter"}
+    assert questions["uncheck_target"].criteria == {"4": "checkbox: Remember me"}
+
+
+@pytest.mark.parametrize("label", [None, ""])
+def test_control_without_label_describes_type_only(label: str | None) -> None:
+    client = RecordingClient(FakeJev([{"operation": "done", "click_target": "0"}]))
+    source = JevDecisionSource(client, "Find a room")
+    source.choose(_snapshot(_page(), [_control(0, "button", label)]))
+
+    questions = client.requests[0].questions
+    assert questions["click_target"].criteria == {"0": "button"}
+
+
+def test_unchecked_checkbox_offers_check_only() -> None:
+    client = RecordingClient(FakeJev([{"operation": "done", "check_target": "0"}]))
+    source = JevDecisionSource(client, "Find a room")
+    controls = [_control(0, "checkbox", "News", current_value="unchecked")]
+    source.choose(_snapshot(_page(), controls))
+
+    questions = client.requests[0].questions
+    assert set(questions) == {"operation", "check_target"}
+    assert list(questions["operation"].criteria) == ["check", "done", "blocked"]
+
+
+def test_checked_checkbox_offers_uncheck_only() -> None:
+    client = RecordingClient(FakeJev([{"operation": "done", "uncheck_target": "0"}]))
+    source = JevDecisionSource(client, "Find a room")
+    controls = [_control(0, "checkbox", "Terms", current_value="checked")]
+    source.choose(_snapshot(_page(), controls))
+
+    questions = client.requests[0].questions
+    assert set(questions) == {"operation", "uncheck_target"}
+    assert list(questions["operation"].criteria) == ["uncheck", "done", "blocked"]
+
+
+def test_checkbox_without_state_is_not_offered() -> None:
+    client = RecordingClient(FakeJev([{"operation": "done"}]))
+    source = JevDecisionSource(client, "Find a room")
+    controls = [_control(0, "checkbox", "News", current_value=None)]
+    source.choose(_snapshot(_page(), controls))
+
+    questions = client.requests[0].questions
+    assert set(questions) == {"operation"}
+    assert list(questions["operation"].criteria) == ["done", "blocked"]
+
+
+def test_disabled_checkbox_is_not_offered() -> None:
+    client = RecordingClient(FakeJev([{"operation": "done"}]))
+    source = JevDecisionSource(client, "Find a room")
+    controls = [
+        _control(0, "checkbox", "News", current_value="unchecked", disabled=True),
+        _control(1, "checkbox", "Terms", current_value="checked", disabled=True),
+    ]
+    source.choose(_snapshot(_page(), controls))
+
+    questions = client.requests[0].questions
+    assert set(questions) == {"operation"}
+    assert list(questions["operation"].criteria) == ["done", "blocked"]
+
+
+def test_no_targets_omits_target_questions() -> None:
+    client = RecordingClient(FakeJev([{"operation": "done"}]))
+    source = JevDecisionSource(client, "Find a room")
+    controls = [
+        _control(0, "text_input", "Search box"),
+        _control(1, "button", "Book", disabled=True),
+    ]
+    source.choose(_snapshot(_page(), controls))
+
+    questions = client.requests[0].questions
+    assert set(questions) == {"operation"}
+    assert list(questions["operation"].criteria) == ["done", "blocked"]
+
+
+def test_target_options_capped_at_255_first_by_index() -> None:
+    controls = [_control(i, "button", f"Go {i}") for i in range(299, -1, -1)]
+    client = RecordingClient(FakeJev([{"operation": "done", "click_target": "0"}]))
+    source = JevDecisionSource(client, "Find a room")
+    source.choose(_snapshot(_page(), controls))
+
+    criteria = client.requests[0].questions["click_target"].criteria
+    assert len(criteria) == 255
+    assert set(criteria) == {str(i) for i in range(255)}
+    assert "255" not in criteria
+    assert criteria["0"] == "button: Go 0"
+
+
+def test_click_decision() -> None:
+    controls = [
+        _control(0, "checkbox", "News", current_value="unchecked"),
+        _control(1, "button", "Search"),
+        _control(2, "checkbox", "Terms", current_value="checked"),
+    ]
+    client = FakeJev(
+        [
+            {
+                "operation": "click",
+                "click_target": "1",
+                "check_target": "0",
+                "uncheck_target": "2",
+            }
+        ]
+    )
+    source = JevDecisionSource(client, "Find a room")
+    decision = source.choose(_snapshot(_page(), controls))
+
+    assert decision == Decision(kind="click", index=1)
+    assert decision.text is None
+    assert decision.wanted is None
+
+
+def test_check_decision_sets_checked_true() -> None:
+    controls = [
+        _control(0, "button", "Search"),
+        _control(3, "checkbox", "News", current_value="unchecked"),
+        _control(4, "checkbox", "Terms", current_value="checked"),
+    ]
+    client = FakeJev(
+        [
+            {
+                "operation": "check",
+                "click_target": "0",
+                "check_target": "3",
+                "uncheck_target": "4",
+            }
+        ]
+    )
+    source = JevDecisionSource(client, "Find a room")
+    decision = source.choose(_snapshot(_page(), controls))
+
+    assert decision == Decision(kind="set_checked", index=3, wanted=True)
+
+
+def test_uncheck_decision_sets_checked_false() -> None:
+    controls = [_control(4, "checkbox", "Terms", current_value="checked")]
+    client = FakeJev([{"operation": "uncheck", "uncheck_target": "4"}])
+    source = JevDecisionSource(client, "Find a room")
+    decision = source.choose(_snapshot(_page(), controls))
+
+    assert decision == Decision(kind="set_checked", index=4, wanted=False)
+
+
+def test_done_decision_uses_index_zero() -> None:
+    client = FakeJev([{"operation": "done", "click_target": "0"}])
+    source = JevDecisionSource(client, "Find a room")
+    decision = source.choose(_snapshot(_page(), [_control(0, "button", "Go")]))
+
+    assert decision == Decision(kind="done", index=0)
+
+
+def test_blocked_decision_uses_index_zero() -> None:
+    client = FakeJev([{"operation": "blocked"}])
+    source = JevDecisionSource(client, "Find a room")
+    decision = source.choose(_snapshot(_page(), []))
+
+    assert decision == Decision(kind="blocked", index=0)
+
+
+def test_one_request_per_choose() -> None:
+    first_page = _page("https://example.test/a", "First", "First text")
+    second_page = _page("https://example.test/b", "Second", "Second text")
+    controls = [_control(0, "text_input", "Search box")]
+    client = RecordingClient(
+        FakeJev([{"operation": "done"}, {"operation": "blocked"}])
+    )
+    source = JevDecisionSource(client, "Find a room")
+
+    source.choose(_snapshot(first_page, controls))
+    source.choose(_snapshot(second_page, controls))
+
+    assert len(client.requests) == 2
+    assert client.requests[0].state["url"] == "https://example.test/a"
+    assert client.requests[0].state["title"] == "First"
+    assert client.requests[0].state["goal"] == "Find a room"
+    assert client.requests[1].state["url"] == "https://example.test/b"
+    assert client.requests[1].state["title"] == "Second"
+    assert client.requests[1].state["goal"] == "Find a room"
+
+
+@pytest.mark.parametrize(
+    ("answers", "reason"),
+    [
+        (
+            {"operation": _answer("done", {"done": 0.7, "blocked": 0.2})},
+            SUM_REASON,
+        ),
+        (
+            {"wrong": _answer("done", {"done": 1.0, "blocked": 0.0})},
+            ANSWER_NAMES_REASON,
+        ),
+        (
+            {"operation": _answer("done", {"done": 0.4, "blocked": 0.6})},
+            NOT_MAXIMUM_REASON,
+        ),
+        (
+            {"operation": _answer("click", {"done": 1.0, "blocked": 0.0})},
+            UNOFFERED_CHOICE_REASON,
+        ),
+        (
+            {"operation": _answer("done", {"done": float("nan"), "blocked": 1.0})},
+            NON_FINITE_REASON,
+        ),
+    ],
+)
+def test_invalid_response_becomes_decision_error(
+    answers: dict[str, ChoiceAnswer], reason: str
+) -> None:
+    source = JevDecisionSource(StubClient(_response(answers)), "Find a room")
+    with pytest.raises(DecisionError) as excinfo:
+        source.choose(_snapshot(_page(), []))
+
+    _assert_decision_error(excinfo, reason)
+
+
+def test_invalid_unused_target_is_rejected() -> None:
+    controls = [_control(0, "button", "Search"), _control(1, "button", "Help")]
+    answers = {
+        "operation": _answer("done", {"click": 0.0, "done": 1.0, "blocked": 0.0}),
+        "click_target": _answer("0", {"0": 0.7, "1": 0.0}),
+    }
+    source = JevDecisionSource(StubClient(_response(answers)), "Find a room")
+    with pytest.raises(DecisionError) as excinfo:
+        source.choose(_snapshot(_page(), controls))
+
+    _assert_decision_error(excinfo, SUM_REASON)
