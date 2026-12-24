@@ -1047,3 +1047,19 @@
 - Not built: the loop does not use jev/ yet and still takes the placeholder
   Decision. No HTTP client, retry, replay, trace, URL allowlist, blocklist
   contents, the Wikipedia and Flights verifiers, or any Groq code.
+
+## 2026-12-24 - Jev decision source
+
+- PR #93, merge c4ec4f8, commits a84e8b1 "Test the Jev decision source and
+  new loop outcomes" and 8f8fa17 "Connect the Jev decision source to the
+  loop".
+- Added src/typed_browse/agent/jev_source.py and tests/test_jev_source.py.
+  One request per step; only the target question of the chosen operation is
+  used.
+- The loop now ends as error on DecisionError and as blocked on a blocked
+  decision, with no action in either case.
+- 263 tests pass and ruff is clean, run on main after the PR #93 pull.
+- Tested with FakeJev only. It has not been run against a real page.
+- Not built: HTTP client, typing of text, confidence threshold, action
+  history, retry, replay, trace, URL allowlist, blocklist contents, the
+  Wikipedia and Flights verifiers, any Groq code.

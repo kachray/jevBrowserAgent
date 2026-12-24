@@ -1248,3 +1248,12 @@
   2. An unexpected field in a response rejects the whole response.
   3. The response model name is not checked for now.
 - Status: written on branch fake-jev-docs, not pushed, not merged.
+
+## 2026-12-24 (Jev decision source)
+- Four owner decisions, built in PR #93.
+  1. Jev is offered click, check, uncheck, done and blocked. Typing waits for
+     the text helper.
+  2. An invalid response ends the run as error, with no action.
+  3. With more than 255 possible targets, the first 255 by index are offered.
+  4. Current values of text inputs are sent to Jev.
+- Status: written on branch jev-source-docs, not pushed, not merged.
