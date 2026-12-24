@@ -1240,3 +1240,11 @@
      unknown contract status.
   4. The next slice is a fake Jev.
 - Status: written on branch jev-contract-docs, not pushed, not merged.
+
+## 2026-12-24 (Jev response validation)
+- Three owner decisions, built in PR #91.
+  1. A response whose probabilities sum more than 0.02 away from 1 is
+     rejected. The tolerance is ours; the TypeSafe docs give none.
+  2. An unexpected field in a response rejects the whole response.
+  3. The response model name is not checked for now.
+- Status: written on branch fake-jev-docs, not pushed, not merged.
