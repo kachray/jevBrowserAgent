@@ -7,8 +7,10 @@ from typed_browse.actions import ActionResult
 from typed_browse.agent import loop
 from typed_browse.agent.loop import (
     OBSERVE_FAILED_REASON,
+    SOURCE_BLOCKED_REASON,
     STEP_LIMIT_REASON,
     Decision,
+    DecisionError,
     LoopResult,
 )
 from typed_browse.policy import guard
@@ -140,6 +142,16 @@ class RaisingObserve:
     def __call__(self, page):
         self.pages.append(page)
         raise PlaywrightError("boom")
+
+
+class RaisingDecisionSource:
+    def __init__(self, error):
+        self._error = error
+        self.calls = 0
+
+    def choose(self, snapshot):
+        self.calls += 1
+        raise self._error
 
 
 def _patch(monkeypatch, observe, guarded_act):
@@ -691,3 +703,64 @@ def test_source_done_below_inert_limit_is_done(monkeypatch):
     )
 
     assert result == LoopResult(state="done", steps=2, reason=SOURCE_DONE)
+
+
+def test_decision_error_ends_run_as_error_without_act(monkeypatch):
+    page = object()
+    observe = FakeObserve([_snapshot("0")])
+    source = RaisingDecisionSource(DecisionError("the response was rejected"))
+    act = FakeGuardedAct([])
+    _patch(monkeypatch, observe, act)
+
+    result = run(page, source, max_steps=5, blocklist=())
+
+    assert result == LoopResult(
+        state="error", steps=1, reason="the response was rejected"
+    )
+    assert act.calls == []
+    assert observe.pages == [page]
+    assert source.calls == 1
+
+
+def test_decision_error_after_done_act_counts_steps(monkeypatch):
+    class ClickThenRaise:
+        def __init__(self, error):
+            self._error = error
+            self.calls = 0
+
+        def choose(self, snapshot):
+            self.calls += 1
+            if self.calls == 1:
+                return CLICK
+            raise self._error
+
+    page = object()
+    observe = FakeObserve([_snapshot("1"), _snapshot("2")])
+    source = ClickThenRaise(DecisionError("the response was rejected"))
+    act = FakeGuardedAct([ACTED])
+    _patch(monkeypatch, observe, act)
+
+    result = run(page, source, max_steps=5, blocklist=())
+
+    assert result == LoopResult(
+        state="error", steps=2, reason="the response was rejected"
+    )
+    assert len(act.calls) == 1
+    assert source.calls == 2
+
+
+def test_source_blocked_ends_run_as_blocked_without_act(monkeypatch):
+    page = object()
+    observe = FakeObserve([_snapshot("0")])
+    source = FakeDecisionSource([Decision(kind="blocked", index=0)])
+    act = FakeGuardedAct([])
+    _patch(monkeypatch, observe, act)
+
+    result = run(page, source, max_steps=5, blocklist=())
+
+    assert result == LoopResult(
+        state="blocked", steps=1, reason=SOURCE_BLOCKED_REASON
+    )
+    assert act.calls == []
+    assert SOURCE_BLOCKED_REASON != BLOCKED_REASON
+    assert SOURCE_BLOCKED_REASON != STEP_LIMIT_REASON
