@@ -10,7 +10,8 @@ from playwright.sync_api import Page
 from pydantic import BaseModel, ConfigDict
 
 from typed_browse.browser.observe import observe
-from typed_browse.policy.guard import guarded_act
+from typed_browse.llm.field_text import FieldText, FieldTextError, validate_reply
+from typed_browse.policy.guard import guarded_act, label_blocked
 from typed_browse.snapshot import Snapshot
 
 TerminalState = Literal["done", "blocked", "error"]
@@ -19,6 +20,8 @@ OBSERVE_FAILED_REASON = "the page could not be read"
 SOURCE_DONE_REASON = "the source suggested done"
 SOURCE_BLOCKED_REASON = "the source suggested blocked"
 INERT_REASON = "the page did not change after repeated actions"
+EMPTY_TEXT_REASON = "the text helper returned no text"
+HELPER_ERROR_REASON = "the text helper failed"
 
 
 class DecisionError(Exception):
@@ -38,6 +41,8 @@ class Decision(BaseModel):
 
 class DecisionSource(Protocol):
     """Interface for the code that picks one decision per step."""
+
+    goal: str
 
     def choose(self, snapshot: Snapshot) -> Decision: ...
 
@@ -59,6 +64,7 @@ def run(
     max_steps: int,
     blocklist: Collection[str],
     max_inert_steps: int,
+    field_text: FieldText | None = None,
 ) -> LoopResult:
     """Run at most max_steps steps of observe, choose and guarded_act.
 
@@ -79,6 +85,12 @@ def run(
     A decision of kind "blocked" ends the run as blocked without calling
     guarded_act. A DecisionError from the source ends the run as error with
     its message as the reason, and the source is not asked again.
+
+    A decision of kind "fill" with no text, aimed at an actionable text input
+    that allows input, takes its text from field_text when one is given. The
+    label blocklist is checked first, so a listed field never reaches the
+    helper. No text ends the run as blocked; a helper failure or invalid text
+    ends it as error. None of these act.
 
     The policy wrapper guarded_act runs before act and a blocked result ends
     the run with the wrapper's reason.
@@ -117,6 +129,41 @@ def run(
             return LoopResult(
                 state="blocked", steps=steps, reason=SOURCE_BLOCKED_REASON
             )
+        if (
+            decision.kind == "fill"
+            and decision.text is None
+            and field_text is not None
+        ):
+            control = next(
+                (c for c in snapshot.controls if c.index == decision.index),
+                None,
+            )
+            if (
+                control is not None
+                and control.control_type == "text_input"
+                and control.actionable
+                and control.text_input_allowed
+                and not label_blocked(control, blocklist)
+            ):
+                try:
+                    reply = field_text.write(
+                        source.goal, control.accessible_label
+                    )
+                except FieldTextError:
+                    return LoopResult(
+                        state="error", steps=steps, reason=HELPER_ERROR_REASON
+                    )
+                try:
+                    text = validate_reply(reply)
+                except FieldTextError as error:
+                    return LoopResult(
+                        state="error", steps=steps, reason=str(error)
+                    )
+                if text is None:
+                    return LoopResult(
+                        state="blocked", steps=steps, reason=EMPTY_TEXT_REASON
+                    )
+                decision = decision.model_copy(update={"text": text})
         result = guarded_act(
             page,
             snapshot,

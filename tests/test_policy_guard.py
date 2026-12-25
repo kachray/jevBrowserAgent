@@ -226,3 +226,43 @@ def test_partial_label_does_not_match(monkeypatch):
 
     assert result is DONE
     assert len(act.calls) == 1
+
+
+def test_label_blocked_true_for_listed_label():
+    control = _control(label="Place order")
+
+    assert guard.label_blocked(control, ["Place order"]) is True
+
+
+def test_label_blocked_false_for_allowed_label():
+    control = _control(label="Search")
+
+    assert guard.label_blocked(control, ["Place order"]) is False
+
+
+def test_label_blocked_false_for_null_label():
+    control = _control(label=None)
+
+    assert guard.label_blocked(control, ["Place order"]) is False
+
+
+def test_label_blocked_false_for_missing_control():
+    assert guard.label_blocked(None, ["Place order"]) is False
+
+
+def test_label_blocked_ignores_case_and_extra_whitespace():
+    control = _control(label="  plACE   order ")
+
+    assert guard.label_blocked(control, ["Place Order"]) is True
+
+
+def test_label_blocked_normalizes_blocklist_entry():
+    control = _control(label="Checkout")
+
+    assert guard.label_blocked(control, ["  checkout "]) is True
+
+
+def test_label_blocked_false_for_partial_label():
+    control = _control(label="Place order and pay")
+
+    assert guard.label_blocked(control, ["Place order"]) is False

@@ -10,6 +10,7 @@ from typed_browse.agent.jev_source import OPERATION, JevDecisionSource
 from typed_browse.agent.loop import SOURCE_DONE_REASON, LoopResult, run
 from typed_browse.jev.contract import SystemOneRequest, SystemOneResponse
 from typed_browse.jev.fake import EXHAUSTED_REASON, FakeJev, FakeJevError
+from typed_browse.llm.fake import FakeFieldText
 from typed_browse.verify.hotel import NO_DETAILS, WRONG_URL, verify_hotel
 
 HOTEL_PAGE = "hotel_page.html"
@@ -70,7 +71,9 @@ class ScriptedJev:
 
 
 def run_script(
-    page: Page, script: Sequence[Mapping[str, str]]
+    page: Page,
+    script: Sequence[Mapping[str, str]],
+    field_text: FakeFieldText | None = None,
 ) -> tuple[ScriptedJev, LoopResult]:
     client = ScriptedJev(script)
     result = run(
@@ -79,6 +82,7 @@ def run_script(
         max_steps=len(script) + 2,
         blocklist=BLOCKLIST,
         max_inert_steps=MAX_INERT_STEPS,
+        field_text=field_text,
     )
     return client, result
 
@@ -124,3 +128,33 @@ def test_early_done_fails_the_hotel_verifier(page, fixture_url) -> None:
     verdict = verify_hotel(page, city=CITY, filters=FILTERS, property_name=PROPERTY)
     assert not verdict.passed
     assert verdict.failures == [WRONG_URL, NO_DETAILS]
+
+
+def test_scripted_run_types_the_city_and_meets_the_hotel_goal(
+    page, fixture_url
+) -> None:
+    page.goto(fixture_url(HOTEL_PAGE))
+    type_city = {
+        "operation": "type_text",
+        "type_text_target": "text_input: City",
+    }
+    script = [
+        type_city,
+        TICK_FREE_CANCELLATION,
+        TICK_BREAKFAST,
+        CLICK_SEARCH,
+        CLICK_HARBOUR_HOUSE,
+        DONE,
+    ]
+    helper = FakeFieldText(["Lisbon"])
+
+    client, result = run_script(page, script, field_text=helper)
+
+    assert result.state == "done"
+    assert result.reason == SOURCE_DONE_REASON
+    assert result.steps == len(script)
+    assert len(client.requests) == len(script)
+    assert helper.calls == [(GOAL, "City")]
+    verdict = verify_hotel(page, city=CITY, filters=FILTERS, property_name=PROPERTY)
+    assert verdict.passed
+    assert verdict.failures == []

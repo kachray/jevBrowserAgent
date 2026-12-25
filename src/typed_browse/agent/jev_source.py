@@ -12,13 +12,14 @@ from typed_browse.jev.validate import JevResponseError, validate_response
 from typed_browse.snapshot import Control, Snapshot
 
 MODEL = "jev-1.16.0"
-PROMPT_VERSION = "typedbrowse.jev-source.v1"
+PROMPT_VERSION = "typedbrowse.jev-source.v2"
 MAX_OPTIONS = 255
 
 OPERATION = "operation"
 CLICK_TARGET = "click_target"
 CHECK_TARGET = "check_target"
 UNCHECK_TARGET = "uncheck_target"
+TYPE_TEXT_TARGET = "type_text_target"
 
 OPERATION_INSTRUCTIONS = (
     "Pick the next step toward the goal. Pick done when the page shows the "
@@ -30,6 +31,9 @@ CHECK_TARGET_INSTRUCTIONS = (
 )
 UNCHECK_TARGET_INSTRUCTIONS = (
     "Pick the checked checkbox to clear next toward the goal."
+)
+TYPE_TEXT_INSTRUCTIONS = (
+    "Pick the text input to type into next toward the goal."
 )
 
 
@@ -88,6 +92,14 @@ def _build_request(snapshot: Snapshot, goal: str) -> SystemOneRequest:
             and control.current_value == "checked"
         ]
     )
+    type_text = _criteria(
+        [
+            control
+            for control in actionable
+            if control.control_type == "text_input"
+            and control.text_input_allowed
+        ]
+    )
 
     operation: dict[str, str] = {}
     if click:
@@ -96,6 +108,8 @@ def _build_request(snapshot: Snapshot, goal: str) -> SystemOneRequest:
         operation["check"] = "tick the chosen checkbox"
     if uncheck:
         operation["uncheck"] = "clear the chosen checkbox"
+    if type_text:
+        operation["type_text"] = "type the chosen text input"
     operation["done"] = "the goal is met"
     operation["blocked"] = "the goal cannot be reached here"
 
@@ -124,6 +138,12 @@ def _build_request(snapshot: Snapshot, goal: str) -> SystemOneRequest:
             instructions=UNCHECK_TARGET_INSTRUCTIONS,
             criteria=uncheck,
         )
+    if type_text:
+        questions[TYPE_TEXT_TARGET] = ChoiceQuestion(
+            type="choice",
+            instructions=TYPE_TEXT_INSTRUCTIONS,
+            criteria=type_text,
+        )
 
     return SystemOneRequest(
         model=MODEL, state=_state(snapshot, goal), questions=questions
@@ -147,6 +167,10 @@ def _decision(response: SystemOneResponse) -> Decision:
             index=int(answers[UNCHECK_TARGET].choice),
             wanted=False,
         )
+    if operation == "type_text":
+        return Decision(
+            kind="fill", index=int(answers[TYPE_TEXT_TARGET].choice)
+        )
     if operation == "done":
         return Decision(kind="done", index=0)
     return Decision(kind="blocked", index=0)
@@ -158,6 +182,10 @@ class JevDecisionSource:
     def __init__(self, client: JevClient, goal: str) -> None:
         self._client = client
         self._goal = goal
+
+    @property
+    def goal(self) -> str:
+        return self._goal
 
     def choose(self, snapshot: Snapshot) -> Decision:
         request = _build_request(snapshot, self._goal)
