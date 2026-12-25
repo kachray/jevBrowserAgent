@@ -7,6 +7,8 @@ from typed_browse.agent.jev_source import (
     CLICK_TARGET_INSTRUCTIONS,
     MODEL,
     OPERATION_INSTRUCTIONS,
+    TYPE_TEXT_INSTRUCTIONS,
+    TYPE_TEXT_TARGET,
     UNCHECK_TARGET_INSTRUCTIONS,
     JevDecisionSource,
 )
@@ -37,6 +39,7 @@ def _control(
     label: str | None = "Go",
     current_value: str | None = None,
     disabled: bool = False,
+    text_input_allowed: bool = False,
 ) -> Control:
     return Control(
         index=index,
@@ -49,7 +52,7 @@ def _control(
         disabled=disabled,
         visible=True,
         actionable=not disabled,
-        text_input_allowed=False,
+        text_input_allowed=text_input_allowed,
     )
 
 
@@ -490,3 +493,146 @@ def test_invalid_unused_target_is_rejected() -> None:
         source.choose(_snapshot(_page(), controls))
 
     _assert_decision_error(excinfo, SUM_REASON)
+
+
+def _typed_input(index: int = 0, label: str | None = "City") -> Control:
+    return _control(
+        index, "text_input", label, text_input_allowed=True
+    )
+
+
+def test_actionable_text_input_offers_type_text() -> None:
+    controls = [_control(0, "button", "Search"), _typed_input()]
+    client = RecordingClient(
+        FakeJev(
+            [
+                {
+                    "operation": "done",
+                    "click_target": "0",
+                    "type_text_target": "0",
+                }
+            ]
+        )
+    )
+    source = JevDecisionSource(client, "Find a room")
+    source.choose(_snapshot(_page(), controls))
+
+    questions = client.requests[0].questions
+    assert set(questions) == {"operation", "click_target", TYPE_TEXT_TARGET}
+    assert "type_text" in questions["operation"].criteria
+    assert questions[TYPE_TEXT_TARGET].criteria == {
+        "0": "text_input: City"
+    }
+    assert questions[TYPE_TEXT_TARGET].instructions == TYPE_TEXT_INSTRUCTIONS
+
+
+def test_filled_text_input_is_still_offered_for_typing() -> None:
+    controls = [
+        _control(
+            0,
+            "text_input",
+            "City",
+            current_value="Lisbon",
+            text_input_allowed=True,
+        )
+    ]
+    client = RecordingClient(
+        FakeJev([{"operation": "done", "type_text_target": "0"}])
+    )
+    source = JevDecisionSource(client, "Find a room")
+    source.choose(_snapshot(_page(), controls))
+
+    questions = client.requests[0].questions
+    assert questions[TYPE_TEXT_TARGET].criteria == {
+        "0": "text_input: City"
+    }
+
+
+def test_read_only_text_input_is_not_offered_for_typing() -> None:
+    client = RecordingClient(FakeJev([{"operation": "done"}]))
+    source = JevDecisionSource(client, "Find a room")
+    controls = [_control(0, "text_input", "City")]
+    source.choose(_snapshot(_page(), controls))
+
+    questions = client.requests[0].questions
+    assert set(questions) == {"operation"}
+    assert "type_text" not in questions["operation"].criteria
+
+
+def test_disabled_text_input_is_not_offered_for_typing() -> None:
+    client = RecordingClient(FakeJev([{"operation": "done"}]))
+    source = JevDecisionSource(client, "Find a room")
+    controls = [
+        _control(
+            0,
+            "text_input",
+            "City",
+            disabled=True,
+            text_input_allowed=True,
+        )
+    ]
+    source.choose(_snapshot(_page(), controls))
+
+    questions = client.requests[0].questions
+    assert set(questions) == {"operation"}
+    assert "type_text" not in questions["operation"].criteria
+
+
+def test_type_text_offered_alongside_other_targets() -> None:
+    controls = [
+        _control(0, "button", "Search"),
+        _control(1, "checkbox", "News", current_value="unchecked"),
+        _typed_input(2),
+    ]
+    client = RecordingClient(
+        FakeJev(
+            [
+                {
+                    "operation": "done",
+                    "click_target": "0",
+                    "check_target": "1",
+                    "type_text_target": "2",
+                }
+            ]
+        )
+    )
+    source = JevDecisionSource(client, "Find a room")
+    source.choose(_snapshot(_page(), controls))
+
+    questions = client.requests[0].questions
+    assert set(questions) == {
+        "operation",
+        "click_target",
+        "check_target",
+        TYPE_TEXT_TARGET,
+    }
+    assert "type_text" in questions["operation"].criteria
+    assert questions[TYPE_TEXT_TARGET].criteria == {
+        "2": "text_input: City"
+    }
+
+
+def test_type_text_decision_is_a_fill_without_text() -> None:
+    client = FakeJev(
+        [{"operation": "type_text", "type_text_target": "0"}]
+    )
+    source = JevDecisionSource(client, "Find a room")
+    decision = source.choose(_snapshot(_page(), [_typed_input()]))
+
+    assert decision == Decision(kind="fill", index=0, text=None, wanted=None)
+
+
+def test_type_text_target_options_capped_at_255() -> None:
+    controls = [
+        _typed_input(i, f"Field {i}") for i in range(255, -1, -1)
+    ]
+    client = RecordingClient(
+        FakeJev([{"operation": "done", "type_text_target": "0"}])
+    )
+    source = JevDecisionSource(client, "Find a room")
+    source.choose(_snapshot(_page(), controls))
+
+    criteria = client.requests[0].questions[TYPE_TEXT_TARGET].criteria
+    assert len(criteria) == 255
+    assert set(criteria) == {str(i) for i in range(255)}
+    assert "255" not in criteria

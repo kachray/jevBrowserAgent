@@ -6,6 +6,8 @@ from playwright.sync_api import Error as PlaywrightError
 from typed_browse.actions import ActionResult
 from typed_browse.agent import loop
 from typed_browse.agent.loop import (
+    EMPTY_TEXT_REASON,
+    HELPER_ERROR_REASON,
     OBSERVE_FAILED_REASON,
     SOURCE_BLOCKED_REASON,
     STEP_LIMIT_REASON,
@@ -13,6 +15,8 @@ from typed_browse.agent.loop import (
     DecisionError,
     LoopResult,
 )
+from typed_browse.llm.fake import FakeFieldText
+from typed_browse.llm.field_text import INVALID_REPLY_REASON, FieldTextError
 from typed_browse.policy import guard
 from typed_browse.policy.guard import BLOCKED_REASON
 from typed_browse.snapshot import Control, Page, Snapshot
@@ -46,6 +50,7 @@ def _control(
     index: int = 0,
     label: str | None = "Place order",
     control_type: str = "button",
+    text_input_allowed: bool = False,
 ) -> Control:
     return Control(
         index=index,
@@ -58,7 +63,7 @@ def _control(
         disabled=False,
         visible=True,
         actionable=True,
-        text_input_allowed=False,
+        text_input_allowed=text_input_allowed,
     )
 
 
@@ -84,6 +89,8 @@ class FakeObserve:
 
 
 class FakeDecisionSource:
+    goal = "book a hotel"
+
     def __init__(self, decisions, events=None):
         self._decisions = list(decisions)
         self.snapshots = []
@@ -764,3 +771,364 @@ def test_source_blocked_ends_run_as_blocked_without_act(monkeypatch):
     assert act.calls == []
     assert SOURCE_BLOCKED_REASON != BLOCKED_REASON
     assert SOURCE_BLOCKED_REASON != STEP_LIMIT_REASON
+
+
+def _text_input(index: int = 0, label: str | None = "City") -> Control:
+    return _control(
+        index=index,
+        label=label,
+        control_type="text_input",
+        text_input_allowed=True,
+    )
+
+
+def _fill(index: int = 0) -> Decision:
+    return Decision(kind="fill", index=index)
+
+
+def test_fill_without_text_asks_helper_and_acts_with_reply(monkeypatch):
+    page = object()
+    snapshot = _snapshot_with([_text_input()])
+    observe = FakeObserve([snapshot, snapshot])
+    source = FakeDecisionSource(
+        [_fill(), Decision(kind="done", index=0)]
+    )
+    act = FakeGuardedAct(
+        [ActionResult(status="done", reason="the text was filled")]
+    )
+    _patch(monkeypatch, observe, act)
+    helper = FakeFieldText(["Lisbon"])
+
+    result = run(
+        page,
+        source,
+        max_steps=5,
+        blocklist=(),
+        field_text=helper,
+    )
+
+    assert act.calls == [
+        (page, snapshot, 0, "fill", (), "Lisbon", None)
+    ]
+    assert helper.calls == [("book a hotel", "City")]
+    assert result == LoopResult(state="done", steps=2, reason=SOURCE_DONE)
+
+
+def test_helper_is_called_after_choose_and_before_act(monkeypatch):
+    events = []
+    page = object()
+    snapshot = _snapshot_with([_text_input()])
+    observe = FakeObserve([snapshot, snapshot], events=events)
+    source = FakeDecisionSource(
+        [_fill(), Decision(kind="done", index=0)], events=events
+    )
+    act = FakeGuardedAct(
+        [ActionResult(status="done", reason="the text was filled")],
+        events=events,
+    )
+    _patch(monkeypatch, observe, act)
+
+    class EventFieldText:
+        def write(self, goal, label):
+            events.append("helper")
+            return "Lisbon"
+
+    run(
+        page,
+        source,
+        max_steps=5,
+        blocklist=(),
+        field_text=EventFieldText(),
+    )
+
+    assert events == ["observe", "choose", "helper", "act", "observe", "choose"]
+
+
+def test_fill_without_text_on_blocklisted_label_blocks_without_helper(
+    monkeypatch,
+):
+    page = object()
+    snapshot = _snapshot_with(
+        [_text_input(label="Place order")]
+    )
+    observe = FakeObserve([snapshot])
+    source = FakeDecisionSource([_fill()])
+    real_act = FakeGuardAct()
+    monkeypatch.setattr(loop, "observe", observe)
+    monkeypatch.setattr(guard, "act", real_act)
+    helper = FakeFieldText(["Lisbon"])
+
+    result = run(
+        page,
+        source,
+        max_steps=5,
+        blocklist=["Place order"],
+        field_text=helper,
+    )
+
+    assert result == LoopResult(
+        state="blocked", steps=1, reason=BLOCKED_REASON
+    )
+    assert helper.calls == []
+    assert real_act.calls == []
+
+
+def test_helper_none_ends_blocked(monkeypatch):
+    page = object()
+    snapshot = _snapshot_with([_text_input()])
+    observe = FakeObserve([snapshot])
+    source = FakeDecisionSource([_fill()])
+    act = FakeGuardedAct([])
+    _patch(monkeypatch, observe, act)
+    helper = FakeFieldText([None])
+
+    result = run(
+        page, source, max_steps=5, blocklist=(), field_text=helper
+    )
+
+    assert result == LoopResult(
+        state="blocked", steps=1, reason=EMPTY_TEXT_REASON
+    )
+    assert act.calls == []
+
+
+def test_helper_empty_string_ends_blocked(monkeypatch):
+    page = object()
+    snapshot = _snapshot_with([_text_input()])
+    observe = FakeObserve([snapshot])
+    source = FakeDecisionSource([_fill()])
+    act = FakeGuardedAct([])
+    _patch(monkeypatch, observe, act)
+    helper = FakeFieldText([""])
+
+    result = run(
+        page, source, max_steps=5, blocklist=(), field_text=helper
+    )
+
+    assert result == LoopResult(
+        state="blocked", steps=1, reason=EMPTY_TEXT_REASON
+    )
+    assert act.calls == []
+
+
+@pytest.mark.parametrize("reply", [42, True, b"Lisbon"])
+def test_helper_invalid_type_ends_error(monkeypatch, reply):
+    page = object()
+    snapshot = _snapshot_with([_text_input()])
+    observe = FakeObserve([snapshot])
+    source = FakeDecisionSource([_fill()])
+    act = FakeGuardedAct([])
+    _patch(monkeypatch, observe, act)
+    helper = FakeFieldText([reply])
+
+    result = run(
+        page, source, max_steps=5, blocklist=(), field_text=helper
+    )
+
+    assert result == LoopResult(
+        state="error", steps=1, reason=INVALID_REPLY_REASON
+    )
+    assert act.calls == []
+
+
+def test_helper_too_long_ends_error(monkeypatch):
+    page = object()
+    snapshot = _snapshot_with([_text_input()])
+    observe = FakeObserve([snapshot])
+    source = FakeDecisionSource([_fill()])
+    act = FakeGuardedAct([])
+    _patch(monkeypatch, observe, act)
+    reply = "Lisbon " * 400
+    helper = FakeFieldText([reply])
+
+    result = run(
+        page, source, max_steps=5, blocklist=(), field_text=helper
+    )
+
+    assert result == LoopResult(
+        state="error", steps=1, reason=INVALID_REPLY_REASON
+    )
+    assert reply not in result.reason
+    assert act.calls == []
+
+
+def test_helper_accepts_2000_characters(monkeypatch):
+    page = object()
+    snapshot = _snapshot_with([_text_input()])
+    observe = FakeObserve([snapshot, snapshot])
+    source = FakeDecisionSource(
+        [_fill(), Decision(kind="done", index=0)]
+    )
+    act = FakeGuardedAct(
+        [ActionResult(status="done", reason="the text was filled")]
+    )
+    _patch(monkeypatch, observe, act)
+    reply = "a" * 2000
+    helper = FakeFieldText([reply])
+
+    run(page, source, max_steps=5, blocklist=(), field_text=helper)
+
+    assert act.calls[0][5] == reply
+
+
+def test_helper_error_ends_error(monkeypatch):
+    page = object()
+    snapshot = _snapshot_with([_text_input()])
+    observe = FakeObserve([snapshot])
+    source = FakeDecisionSource([_fill()])
+    act = FakeGuardedAct([])
+    _patch(monkeypatch, observe, act)
+    helper = FakeFieldText([FieldTextError("boom")])
+
+    result = run(
+        page, source, max_steps=5, blocklist=(), field_text=helper
+    )
+
+    assert result == LoopResult(
+        state="error", steps=1, reason=HELPER_ERROR_REASON
+    )
+    assert "boom" not in result.reason
+    assert act.calls == []
+
+
+def test_fill_with_text_skips_helper(monkeypatch):
+    page = object()
+    snapshot = _snapshot_with([_text_input()])
+    observe = FakeObserve([snapshot, snapshot])
+    source = FakeDecisionSource(
+        [Decision(kind="fill", index=0, text="Lisbon"), Decision(kind="done", index=0)]
+    )
+    act = FakeGuardedAct(
+        [ActionResult(status="done", reason="the text was filled")]
+    )
+    _patch(monkeypatch, observe, act)
+    helper = FakeFieldText([])
+
+    run(page, source, max_steps=5, blocklist=(), field_text=helper)
+
+    assert helper.calls == []
+    assert act.calls[0][5] == "Lisbon"
+
+
+def test_fill_without_text_and_no_helper_keeps_current_behaviour(monkeypatch):
+    page = object()
+    snapshot = _snapshot_with([_text_input()])
+    observe = FakeObserve([snapshot, snapshot])
+    source = FakeDecisionSource(
+        [_fill(), Decision(kind="done", index=0)]
+    )
+    act = FakeGuardedAct(
+        [ActionResult(status="done", reason="the text was filled")]
+    )
+    _patch(monkeypatch, observe, act)
+
+    run(page, source, max_steps=5, blocklist=())
+
+    assert act.calls == [
+        (page, snapshot, 0, "fill", (), None, None)
+    ]
+
+
+def test_fill_without_text_on_non_text_control_skips_helper(monkeypatch):
+    page = object()
+    snapshot = _snapshot_with([_control(label="City")])
+    observe = FakeObserve([snapshot, snapshot])
+    source = FakeDecisionSource(
+        [_fill(), Decision(kind="done", index=0)]
+    )
+    act = FakeGuardedAct(
+        [ActionResult(status="error", reason="the control cannot be filled")]
+    )
+    _patch(monkeypatch, observe, act)
+    helper = FakeFieldText([])
+
+    run(page, source, max_steps=5, blocklist=(), field_text=helper)
+
+    assert helper.calls == []
+
+
+def test_fill_without_text_on_read_only_text_input_skips_helper(monkeypatch):
+    page = object()
+    snapshot = _snapshot_with([_control(label="City", control_type="text_input")])
+    observe = FakeObserve([snapshot, snapshot])
+    source = FakeDecisionSource(
+        [_fill(), Decision(kind="done", index=0)]
+    )
+    act = FakeGuardedAct(
+        [ActionResult(status="error", reason="the control cannot be filled")]
+    )
+    _patch(monkeypatch, observe, act)
+    helper = FakeFieldText([])
+
+    run(page, source, max_steps=5, blocklist=(), field_text=helper)
+
+    assert helper.calls == []
+
+
+def test_fill_without_text_on_disabled_text_input_skips_helper(monkeypatch):
+    page = object()
+    control = _control(
+        label="City", control_type="text_input", text_input_allowed=False
+    ).model_copy(update={"actionable": False, "disabled": True})
+    snapshot = _snapshot_with([control])
+    observe = FakeObserve([snapshot, snapshot])
+    source = FakeDecisionSource(
+        [_fill(), Decision(kind="done", index=0)]
+    )
+    act = FakeGuardedAct(
+        [ActionResult(status="error", reason="the control cannot be filled")]
+    )
+    _patch(monkeypatch, observe, act)
+    helper = FakeFieldText([])
+
+    run(page, source, max_steps=5, blocklist=(), field_text=helper)
+
+    assert helper.calls == []
+
+
+def test_fill_without_text_on_missing_index_skips_helper(monkeypatch):
+    page = object()
+    snapshot = _snapshot_with([_text_input(index=1)])
+    observe = FakeObserve([snapshot, snapshot])
+    source = FakeDecisionSource(
+        [_fill(index=0), Decision(kind="done", index=0)]
+    )
+    act = FakeGuardedAct(
+        [ActionResult(status="error", reason="the index is not in the snapshot")]
+    )
+    _patch(monkeypatch, observe, act)
+    helper = FakeFieldText([])
+
+    run(page, source, max_steps=5, blocklist=(), field_text=helper)
+
+    assert helper.calls == []
+
+
+def test_helper_not_called_for_click_or_set_checked(monkeypatch):
+    page = object()
+    snapshot = _snapshot_with(
+        [
+            _control(index=0, label="Search"),
+            _control(index=1, label="Breakfast", control_type="checkbox"),
+        ]
+    )
+    observe = FakeObserve([snapshot, snapshot, snapshot])
+    source = FakeDecisionSource(
+        [
+            Decision(kind="click", index=0),
+            Decision(kind="set_checked", index=1, wanted=True),
+            Decision(kind="done", index=0),
+        ]
+    )
+    act = FakeGuardedAct(
+        [
+            ActionResult(status="done", reason="the click was dispatched"),
+            ActionResult(status="done", reason="the box was set"),
+        ]
+    )
+    _patch(monkeypatch, observe, act)
+    helper = FakeFieldText([])
+
+    run(page, source, max_steps=5, blocklist=(), field_text=helper)
+
+    assert helper.calls == []
