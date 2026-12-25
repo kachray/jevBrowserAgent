@@ -1093,3 +1093,23 @@
 - Not built: typing of text, confidence threshold, action history, retry,
   replay, trace, URL allowlist, blocklist contents, the Wikipedia and Flights
   verifiers, any Groq code.
+
+## 2026-12-26 - typing through a text helper
+
+- PR #99, merge 6845da3, commit e122778 "Type into text inputs through a text
+  helper".
+- Added src/typed_browse/llm/ with the helper interface, reply validation and
+  a fake, and tests/test_field_text.py.
+- Jev is now offered type_text for actionable text inputs that allow input.
+  The prompt version is typedbrowse.jev-source.v2.
+- The loop asks the helper only after the field passes the label check. A
+  decision source now exposes its goal for that call.
+- No text ends the run as blocked. A helper failure or invalid text ends it as
+  error. Neither acts.
+- A third hotel run starts with an empty city, types it and passes the
+  verifier.
+- 329 tests pass and ruff is clean, run on main after the PR #99 pull.
+- Fake helper and FakeJev only. No live API call has been made.
+- Not built: Groq client, helper call cap, confidence threshold, action
+  history, retry, replay, trace, URL allowlist, blocklist contents, the
+  Wikipedia and Flights verifiers.
