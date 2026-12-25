@@ -1,6 +1,7 @@
 """Jev decision source: snapshot to System One request, answer to Decision."""
 
 from typed_browse.agent.loop import Decision, DecisionError
+from typed_browse.jev.client import JevClientError
 from typed_browse.jev.contract import (
     ChoiceQuestion,
     JevClient,
@@ -160,7 +161,10 @@ class JevDecisionSource:
 
     def choose(self, snapshot: Snapshot) -> Decision:
         request = _build_request(snapshot, self._goal)
-        response = self._client.ask(request)
+        try:
+            response = self._client.ask(request)
+        except JevClientError as error:
+            raise DecisionError(str(error)) from error
         try:
             validate_response(request, response)
         except JevResponseError as error:

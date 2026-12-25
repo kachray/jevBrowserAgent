@@ -11,6 +11,7 @@ from typed_browse.agent.jev_source import (
     JevDecisionSource,
 )
 from typed_browse.agent.loop import Decision, DecisionError
+from typed_browse.jev.client import JevClientError
 from typed_browse.jev.contract import (
     ChoiceAnswer,
     JevClient,
@@ -460,6 +461,22 @@ def test_invalid_response_becomes_decision_error(
         source.choose(_snapshot(_page(), []))
 
     _assert_decision_error(excinfo, reason)
+
+
+class FailingClient:
+    """Raise one JevClientError for every request."""
+
+    def ask(self, request: SystemOneRequest) -> SystemOneResponse:
+        raise JevClientError("the request failed with status 429")
+
+
+def test_client_error_becomes_a_decision_error() -> None:
+    source = JevDecisionSource(FailingClient(), "Find a room")
+    with pytest.raises(DecisionError) as excinfo:
+        source.choose(_snapshot(_page(), []))
+
+    assert str(excinfo.value) == "the request failed with status 429"
+    assert isinstance(excinfo.value.__cause__, JevClientError)
 
 
 def test_invalid_unused_target_is_rejected() -> None:
