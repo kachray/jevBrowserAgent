@@ -1271,3 +1271,15 @@
 - The blocklist in the test is local to it. The real blocklist contents are
   still open.
 - Status: written on branch hotel-run-docs, not pushed, not merged.
+
+## 2026-12-25 (Jev HTTP client)
+- Six owner decisions, built in PR #97, taken as the recommended options.
+  1. The client uses httpx, which was already a dependency.
+  2. Tests stay offline by passing the client a mock transport.
+  3. The timeout is 30 seconds and can be changed by the caller.
+  4. A failed request ends the run as error with no action. The message gives
+     the status or cause, never the key or the response body.
+  5. Retry on 429, 529 and timeouts is left to a later change.
+  6. The caller passes the API key. The client reads no key from the
+     environment or .env.
+- Status: written on branch jev-client-docs, not pushed, not merged.
