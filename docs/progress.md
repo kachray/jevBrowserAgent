@@ -1076,3 +1076,20 @@
 - The test fills the city before the loop starts, so typing is not covered.
 - 265 tests pass and ruff is clean, run on main after the PR #95 pull.
 - No live API call has been made.
+
+## 2026-12-25 - Jev HTTP client
+
+- PR #97, merge 934ae89, commit c21a4bd "Add an HTTP client for Jev".
+- Added src/typed_browse/jev/client.py and tests/test_jev_client.py. HttpJev
+  sends one POST per ask with bearer auth, follows no redirects and does not
+  retry.
+- A client failure ends the run as error with no action. Its message carries
+  no key, response body or request content.
+- The 30 second default timeout is passed to httpx, which applies it to each
+  network phase, not to the whole request. httpx also reads proxy and
+  certificate settings from the environment by default. Neither was tested.
+- 281 tests pass and ruff is clean, run on main after the PR #97 pull.
+- Tested with a mock transport only. No live API call has been made.
+- Not built: typing of text, confidence threshold, action history, retry,
+  replay, trace, URL allowlist, blocklist contents, the Wikipedia and Flights
+  verifiers, any Groq code.
