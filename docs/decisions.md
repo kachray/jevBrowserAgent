@@ -1283,3 +1283,14 @@
   6. The caller passes the API key. The client reads no key from the
      environment or .env.
 - Status: written on branch jev-client-docs, not pushed, not merged.
+
+## 2026-12-26 (typing through a text helper)
+- Six owner decisions, built in PR #99, taken as the recommended options by
+  proceeding, not as explicit answers.
+  1. The loop asks the helper only after the field passes the label check.
+  2. No text ends the run as blocked, with no action.
+  3. Invalid text ends the run as error, with no action.
+  4. The helper receives only the goal and the field label.
+  5. Jev is offered every fillable text input, including ones that hold text.
+  6. A new hotel test types the city. The two earlier tests are unchanged.
+- Status: written on branch typed-text-docs, not pushed, not merged.
