@@ -16,11 +16,12 @@ from typed_browse.jev.contract import (
 
 KEY = "test-key"
 MARKER = "SECRET_BODY_MARKER"
+MODEL = "perplexity-ai/pplx-decider-v1.3"
 
 
 def _request() -> SystemOneRequest:
     return SystemOneRequest(
-        model="jev-1.16.0",
+        model=MODEL,
         state={"goal": "Find a room", "url": "https://example.test/"},
         questions={
             "operation": ChoiceQuestion(
@@ -34,7 +35,7 @@ def _request() -> SystemOneRequest:
 
 def _body() -> dict[str, object]:
     return {
-        "model": "jev-1.16.0",
+        "model": MODEL,
         "answers": {
             "operation": {
                 "type": "choice",
@@ -49,7 +50,7 @@ def _body() -> dict[str, object]:
 
 def _expected() -> SystemOneResponse:
     return SystemOneResponse(
-        model="jev-1.16.0",
+        model=MODEL,
         answers={
             "operation": ChoiceAnswer(
                 type="choice",
@@ -79,11 +80,17 @@ def test_ask_posts_the_request_with_bearer_auth() -> None:
     assert len(seen) == 1
     sent = seen[0]
     assert sent.method == "POST"
-    assert str(sent.url) == ENDPOINT == "https://api.typesafe.ai/v1/systemone"
+    assert str(sent.url) == ENDPOINT == "https://integrate.api.nvidia.com/v1/decisions"
     assert sent.headers["Authorization"] == f"Bearer {KEY}"
     assert sent.headers["Content-Type"] == "application/json"
     assert "TypeSafe-Danger-Zone-Long-Context" not in sent.headers
-    assert json.loads(sent.content) == request.model_dump(mode="json")
+    sent_body = json.loads(sent.content)
+    assert isinstance(sent_body["state"], str)
+    assert json.loads(sent_body["state"]) == request.state
+    assert sent_body == {
+        **_request().model_dump(mode="json"),
+        "state": sent_body["state"],
+    }
 
 
 def test_ask_returns_the_parsed_response() -> None:
@@ -95,7 +102,74 @@ def test_ask_returns_the_parsed_response() -> None:
     assert result == _expected()
 
 
-@pytest.mark.parametrize("status", [400, 401, 422, 429, 529])
+def test_state_is_sent_as_json_string_with_non_ascii_intact() -> None:
+    seen: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=_body())
+
+    state = {"goal": "Find São in 東京", "label": "Café"}
+    request = SystemOneRequest(
+        model=MODEL,
+        state=state,
+        questions={
+            "operation": ChoiceQuestion(
+                type="choice",
+                instructions="Pick the next step.",
+                criteria={"click": "click it", "done": "met"},
+            )
+        },
+    )
+    _client(httpx.MockTransport(handle)).ask(request)
+
+    sent_body = json.loads(seen[0].content)
+    assert isinstance(sent_body["state"], str)
+    assert json.loads(sent_body["state"]) == state
+    text = sent_body["state"]
+    assert "São" in text
+    assert "東京" in text
+    assert "Café" in text
+    assert "\\u" not in text
+
+
+def test_string_state_is_sent_unchanged() -> None:
+    seen: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=_body())
+
+    request = SystemOneRequest(
+        model=MODEL,
+        state="raw state",
+        questions={
+            "operation": ChoiceQuestion(
+                type="choice",
+                instructions="Pick the next step.",
+                criteria={"click": "click it", "done": "met"},
+            )
+        },
+    )
+    _client(httpx.MockTransport(handle)).ask(request)
+
+    assert json.loads(seen[0].content)["state"] == "raw state"
+
+
+def test_reply_with_unprefixed_model_is_accepted() -> None:
+    body = {**_body(), "model": "pplx-decider-v1.3"}
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=body)
+
+    result = _client(httpx.MockTransport(handle)).ask(_request())
+
+    assert result.model == "pplx-decider-v1.3"
+    assert result.answers == _expected().answers
+    assert result.usage == _expected().usage
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 422, 429, 500, 529])
 def test_error_status_raises_without_the_body_or_key(status: int) -> None:
     calls = 0
 
