@@ -83,7 +83,7 @@ Boundaries (a violation is a bug):
 - Each step starts from a fresh observation. Consume a decision before mutating so a retry cannot act twice.
 - Invalid provider output means no action. A stale page means re-observe and discard the decision.
 - Repeated inert actions (no page change) end in BLOCKED at the loop's `max_inert_steps` (original: 3).
-- Retry only transient failures (timeouts, 429, 5xx) with capped exponential backoff. Never retry `act`. Three consecutive provider failures end in BLOCKED (proposed).
+- Retry only transient decision call failures (timeouts, 429, 500, 502, 503, 504), at most twice, after 1 then 2 seconds. Never retry `act`. A call that still fails ends the run as error.
 - Explicit terminal states only: done, blocked, error. Never loop indefinitely.
 
 ## State and decision rules
