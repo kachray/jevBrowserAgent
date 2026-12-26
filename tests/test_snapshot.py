@@ -5,10 +5,10 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from typed_browse.snapshot import Control, Page, Snapshot
+from menu_browse.snapshot import Control, Page, Snapshot
 
 FINGERPRINT = "sha256:" + "0" * 64
-SCHEMA_VERSION = "typedbrowse.snapshot.v0.1-m1"
+SCHEMA_VERSION = "menubrowse.snapshot.v0.1-m1"
 NULLABLE = ("accessible_label", "visible_text", "role", "input_type", "current_value")
 DEFERRED = (
     ("snapshot", "timestamp"),
@@ -157,7 +157,7 @@ def test_schema_version_defaults_and_is_a_literal() -> None:
     del payload["schema_version"]
     assert Snapshot.model_validate(payload).schema_version == SCHEMA_VERSION
     with pytest.raises(ValidationError):
-        Snapshot.model_validate(_snapshot(schema_version="typedbrowse.snapshot.v0.1"))
+        Snapshot.model_validate(_snapshot(schema_version="menubrowse.snapshot.v0.1"))
 
 
 def test_control_count_must_equal_the_number_of_controls() -> None:

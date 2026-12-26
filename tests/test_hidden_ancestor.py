@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from typed_browse.browser.observe import observe
+from menu_browse.browser.observe import observe
 
 if TYPE_CHECKING:
     from collections.abc import Callable

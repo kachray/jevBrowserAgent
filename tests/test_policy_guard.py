@@ -2,9 +2,9 @@
 
 import pytest
 
-from typed_browse.actions import ActionResult
-from typed_browse.policy import guard
-from typed_browse.snapshot import Control, Page, Snapshot
+from menu_browse.actions import ActionResult
+from menu_browse.policy import guard
+from menu_browse.snapshot import Control, Page, Snapshot
 
 FINGERPRINT = "sha256:" + "0" * 64
 DONE = ActionResult(status="done", reason="the click was dispatched")

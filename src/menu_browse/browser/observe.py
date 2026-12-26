@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from typed_browse.browser.fingerprint import compute_fingerprint
-from typed_browse.browser.text import normalize_whitespace
-from typed_browse.snapshot import Control, Page, Snapshot
+from menu_browse.browser.fingerprint import compute_fingerprint
+from menu_browse.browser.text import normalize_whitespace
+from menu_browse.snapshot import Control, Page, Snapshot
 
 if TYPE_CHECKING:
     from playwright.sync_api import ElementHandle

@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ControlType = Literal["link", "button", "text_input", "checkbox", "unknown"]
-SCHEMA_VERSION = "typedbrowse.snapshot.v0.1-m1"
+SCHEMA_VERSION = "menubrowse.snapshot.v0.1-m1"
 FINGERPRINT_PATTERN = r"^sha256:[0-9a-f]{64}$"
 
 
@@ -42,7 +42,7 @@ class Snapshot(BaseModel):
 
     model_config = ConfigDict(extra="forbid", strict=True)
 
-    schema_version: Literal["typedbrowse.snapshot.v0.1-m1"] = SCHEMA_VERSION
+    schema_version: Literal["menubrowse.snapshot.v0.1-m1"] = SCHEMA_VERSION
     observation_id: str | None = None
     page: Page
     controls: list[Control]

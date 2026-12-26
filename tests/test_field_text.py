@@ -1,7 +1,7 @@
 import pytest
 
-from typed_browse.llm.fake import EXHAUSTED_REASON, FakeFieldText
-from typed_browse.llm.field_text import (
+from menu_browse.llm.fake import EXHAUSTED_REASON, FakeFieldText
+from menu_browse.llm.field_text import (
     INVALID_REPLY_REASON,
     MAX_TEXT_LENGTH,
     FieldTextError,

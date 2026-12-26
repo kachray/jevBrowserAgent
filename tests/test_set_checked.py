@@ -11,15 +11,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from typed_browse import actions
-from typed_browse.browser.observe import observe
+from menu_browse import actions
+from menu_browse.browser.observe import observe
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from playwright.sync_api import Page
 
-    from typed_browse.snapshot import Snapshot
+    from menu_browse.snapshot import Snapshot
 
 CHECKBOX_PAGE = "checkbox_rules_page.html"
 TEST_TIMEOUT_MS = 1_000

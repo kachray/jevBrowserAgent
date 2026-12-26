@@ -6,8 +6,8 @@ from collections.abc import Collection
 
 from playwright.sync_api import Page
 
-from typed_browse.actions import DEFAULT_ACTION_TIMEOUT_MS, ActionResult, act
-from typed_browse.snapshot import Control, Snapshot
+from menu_browse.actions import DEFAULT_ACTION_TIMEOUT_MS, ActionResult, act
+from menu_browse.snapshot import Control, Snapshot
 
 BLOCKED_REASON = "the label is on the blocklist"
 

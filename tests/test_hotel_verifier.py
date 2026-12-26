@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from typed_browse.agent.loop import Decision, run
-from typed_browse.verify.hotel import verify_hotel
+from menu_browse.agent.loop import Decision, run
+from menu_browse.verify.hotel import verify_hotel
 
 HOTEL_PAGE = "hotel_page.html"
 CITY = "Lisbon"

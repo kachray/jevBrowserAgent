@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from typed_browse.llm.field_text import FieldTextError
+from menu_browse.llm.field_text import FieldTextError
 
 EXHAUSTED_REASON = "the fake text helper has no scripted reply"
 

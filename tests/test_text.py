@@ -1,6 +1,6 @@
-"""Tests for normalize_whitespace in src/typed_browse/browser/text.py."""
+"""Tests for normalize_whitespace in src/menu_browse/browser/text.py."""
 
-from typed_browse.browser.text import normalize_whitespace
+from menu_browse.browser.text import normalize_whitespace
 
 TAB = chr(9)
 NEWLINE = chr(10)

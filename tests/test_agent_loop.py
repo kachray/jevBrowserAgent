@@ -3,9 +3,9 @@
 import pytest
 from playwright.sync_api import Error as PlaywrightError
 
-from typed_browse.actions import ActionResult
-from typed_browse.agent import loop
-from typed_browse.agent.loop import (
+from menu_browse.actions import ActionResult
+from menu_browse.agent import loop
+from menu_browse.agent.loop import (
     EMPTY_TEXT_REASON,
     HELPER_ERROR_REASON,
     OBSERVE_FAILED_REASON,
@@ -15,11 +15,11 @@ from typed_browse.agent.loop import (
     DecisionError,
     LoopResult,
 )
-from typed_browse.llm.fake import FakeFieldText
-from typed_browse.llm.field_text import INVALID_REPLY_REASON, FieldTextError
-from typed_browse.policy import guard
-from typed_browse.policy.guard import BLOCKED_REASON
-from typed_browse.snapshot import Control, Page, Snapshot
+from menu_browse.llm.fake import FakeFieldText
+from menu_browse.llm.field_text import INVALID_REPLY_REASON, FieldTextError
+from menu_browse.policy import guard
+from menu_browse.policy.guard import BLOCKED_REASON
+from menu_browse.snapshot import Control, Page, Snapshot
 
 STALE = ActionResult(
     status="stale", reason="the page changed since it was observed"

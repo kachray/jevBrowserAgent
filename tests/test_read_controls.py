@@ -1,6 +1,6 @@
 """Tests for read_controls: handle N is the live node of control N."""
 
-from typed_browse.browser.observe import read_controls
+from menu_browse.browser.observe import read_controls
 
 HIDDEN_INPUT_CASE = "hidden_input_page.html"
 
