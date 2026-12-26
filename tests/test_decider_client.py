@@ -256,3 +256,69 @@ def test_unreadable_reply_raises_client_error(content: bytes, match: str) -> Non
     assert MARKER not in str(excinfo.value)
     assert KEY not in str(excinfo.value)
     assert excinfo.value.__cause__ is None
+
+
+@pytest.mark.parametrize("status", [429, 500, 502, 503, 504])
+def test_transient_status_error_is_marked_retryable(status: int) -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(status, json={"detail": MARKER})
+
+    with pytest.raises(DeciderClientError) as excinfo:
+        _client(httpx.MockTransport(handle)).ask(_request())
+
+    assert excinfo.value.retryable is True
+    assert str(excinfo.value) == f"the request failed with status {status}"
+
+
+def test_timeout_error_is_marked_retryable() -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("slow", request=request)
+
+    with pytest.raises(DeciderClientError) as excinfo:
+        _client(httpx.MockTransport(handle)).ask(_request())
+
+    assert excinfo.value.retryable is True
+    assert str(excinfo.value) == "the request timed out"
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 422, 529, 302])
+def test_other_status_error_is_not_marked_retryable(status: int) -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            status,
+            json={"detail": MARKER},
+            headers={"Location": "https://elsewhere.test/"},
+        )
+
+    with pytest.raises(DeciderClientError) as excinfo:
+        _client(httpx.MockTransport(handle)).ask(_request())
+
+    assert excinfo.value.retryable is False
+
+
+def test_connection_failure_is_not_marked_retryable() -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused", request=request)
+
+    with pytest.raises(DeciderClientError) as excinfo:
+        _client(httpx.MockTransport(handle)).ask(_request())
+
+    assert excinfo.value.retryable is False
+
+
+@pytest.mark.parametrize(
+    "content",
+    [b"not json", json.dumps(_without("answers")).encode()],
+)
+def test_bad_reply_is_not_marked_retryable(content: bytes) -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=content)
+
+    with pytest.raises(DeciderClientError) as excinfo:
+        _client(httpx.MockTransport(handle)).ask(_request())
+
+    assert excinfo.value.retryable is False
+
+
+def test_default_client_error_is_not_retryable() -> None:
+    assert DeciderClientError("x").retryable is False

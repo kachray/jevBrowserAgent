@@ -139,11 +139,12 @@ def _scripted_factory(
     return factory, seen
 
 
-def _run(page, factory, *, stream=None):
+def _run(page, factory, *, stream=None, sleeps=None):
     output = stream if stream is not None else io.StringIO()
+    recorded = sleeps if sleeps is not None else []
     key = "test-key-123"
     code = live_hotel.run_live(
-        page, key, inner_factory=factory, stream=output
+        page, key, inner_factory=factory, stream=output, sleep=recorded.append
     )
     return code, output.getvalue() if hasattr(output, "getvalue") else None
 
@@ -169,17 +170,20 @@ def test_full_passing_run(page) -> None:
     assert "test-key-123" not in output
 
 
-@pytest.mark.parametrize("status", [401, 429, 529])
-def test_error_status_ends_run_after_one_call(page, status) -> None:
+@pytest.mark.parametrize(("status", "attempts"), [(401, 1), (429, 3), (529, 1)])
+def test_error_status_ends_run_after_attempts(page, status, attempts) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(status, json={"detail": "nope"})
 
     factory, seen = _mock_factory(handler)
+    sleeps: list[float] = []
 
-    code, output = _run(page, factory)
+    code, output = _run(page, factory, sleeps=sleeps)
 
     assert code == 1
-    assert len(seen) == 1
+    assert len(seen) == attempts
+    assert sleeps == ([1.0, 2.0] if attempts == 3 else [])
+    assert f"call {attempts}" in output
     assert "state=error steps=1" in output
     assert f"the request failed with status {status}" in output
     assert f"status: {status}" in output
@@ -264,27 +268,70 @@ def test_reply_without_usage_prints_unknown(page) -> None:
 
 
 @pytest.mark.parametrize(
-    ("error", "reason"),
+    ("error", "reason", "attempts"),
     [
-        (httpx.ReadTimeout("slow"), "the request timed out"),
-        (httpx.ConnectError("refused"), "the connection failed"),
+        (httpx.ReadTimeout("slow"), "the request timed out", 3),
+        (httpx.ConnectError("refused"), "the connection failed", 1),
     ],
 )
-def test_no_reply_is_reported(page, error, reason) -> None:
+def test_no_reply_is_reported(page, error, reason, attempts) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         error.request = request
         raise error
 
     factory, seen = _mock_factory(handler)
+    sleeps: list[float] = []
 
-    code, output = _run(page, factory)
+    code, output = _run(page, factory, sleeps=sleeps)
 
     assert code == 1
-    assert len(seen) == 1
+    assert len(seen) == attempts
+    assert sleeps == ([1.0, 2.0] if attempts == 3 else [])
     assert f"no reply ({type(error).__name__})" in output
     assert reason in output
     assert "input tokens: unknown" in output
     assert "price is unknown beyond NVIDIA's listed free endpoint" in output
+
+
+def test_transient_error_then_success_continues_run(page) -> None:
+    pending = list(FULL_SCRIPT)
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return httpx.Response(429, json={"detail": "busy"})
+        if calls == 2:
+            return httpx.Response(500, json={"detail": "oops"})
+        return httpx.Response(200, json=_reply(request, pending.pop(0)))
+
+    factory, seen = _mock_factory(handler)
+    sleeps: list[float] = []
+
+    code, output = _run(page, factory, sleeps=sleeps)
+
+    assert code == 0
+    assert len(seen) == 8
+    assert sleeps == [1.0, 2.0]
+    assert "call 1" in output
+    assert "call 2" in output
+    assert "call 3" in output
+    assert "status: 429" in output
+    assert "status: 500" in output
+    assert "status: 200" in output
+    assert "state=done steps=6" in output
+    assert "passed=True failures=[]" in output
+
+
+def test_report_states_at_most_30_calls(page) -> None:
+    assert live_hotel.MAX_CALLS == live_hotel.MAX_STEPS * 3 == 30
+    factory, _ = _scripted_factory(FULL_SCRIPT)
+
+    code, output = _run(page, factory)
+
+    assert code == 0
+    assert "calls: 6 of at most 30" in output
 
 
 def test_no_price_constants_or_getpass_left() -> None:
