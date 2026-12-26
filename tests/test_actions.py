@@ -7,15 +7,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from typed_browse.actions import _click_handle, click
-from typed_browse.browser.observe import observe, read_controls
+from menu_browse.actions import _click_handle, click
+from menu_browse.browser.observe import observe, read_controls
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from playwright.sync_api import Page
 
-    from typed_browse.snapshot import Snapshot
+    from menu_browse.snapshot import Snapshot
 
 BASIC_PAGE = "basic_page.html"
 CLICK_PAGE = "click_effects_page.html"

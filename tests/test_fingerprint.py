@@ -6,7 +6,7 @@ and the golden vectors in section 8.4.
 
 import re
 
-from typed_browse.browser.fingerprint import compute_fingerprint
+from menu_browse.browser.fingerprint import compute_fingerprint
 
 G1_URL = "https://example.test/"
 G1_CONTROLS = [("button", "Save", False), ("link", None, True)]

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from typed_browse import actions
+from menu_browse import actions
 
 if TYPE_CHECKING:
     from playwright.sync_api import Page

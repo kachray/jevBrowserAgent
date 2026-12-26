@@ -1,4 +1,4 @@
-"""Pydantic models for the System One request and response contract."""
+"""Pydantic models for the decision request and response contract."""
 
 from typing import Any, Literal, Protocol
 
@@ -15,8 +15,8 @@ class ChoiceQuestion(BaseModel):
     criteria: dict[str, str | None] = Field(min_length=1, max_length=255)
 
 
-class SystemOneRequest(BaseModel):
-    """One POST /v1/systemone request body."""
+class DecisionRequest(BaseModel):
+    """One POST /v1/decisions request body."""
 
     model_config = ConfigDict(extra="forbid", strict=True)
 
@@ -45,8 +45,8 @@ class Usage(BaseModel):
     output_tokens: int
 
 
-class SystemOneResponse(BaseModel):
-    """One POST /v1/systemone response body."""
+class DecisionResponse(BaseModel):
+    """One POST /v1/decisions response body."""
 
     model_config = ConfigDict(extra="forbid", strict=True)
 
@@ -55,7 +55,7 @@ class SystemOneResponse(BaseModel):
     usage: Usage
 
 
-class JevClient(Protocol):
-    """Anything that answers one System One request."""
+class DeciderClient(Protocol):
+    """Anything that answers one decision request."""
 
-    def ask(self, request: SystemOneRequest) -> SystemOneResponse: ...
+    def ask(self, request: DecisionRequest) -> DecisionResponse: ...

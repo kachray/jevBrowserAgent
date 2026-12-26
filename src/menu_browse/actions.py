@@ -11,13 +11,13 @@ from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from pydantic import BaseModel, ConfigDict
 
-from typed_browse.browser.observe import read_controls
+from menu_browse.browser.observe import read_controls
 
 if TYPE_CHECKING:
     from playwright.sync_api import ElementHandle
     from playwright.sync_api import Page as PlaywrightPage
 
-    from typed_browse.snapshot import Control
+    from menu_browse.snapshot import Control
 
 
 class ActionResult(BaseModel):

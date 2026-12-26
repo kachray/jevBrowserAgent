@@ -9,10 +9,10 @@ from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page
 from pydantic import BaseModel, ConfigDict
 
-from typed_browse.browser.observe import observe
-from typed_browse.llm.field_text import FieldText, FieldTextError, validate_reply
-from typed_browse.policy.guard import guarded_act, label_blocked
-from typed_browse.snapshot import Snapshot
+from menu_browse.browser.observe import observe
+from menu_browse.llm.field_text import FieldText, FieldTextError, validate_reply
+from menu_browse.policy.guard import guarded_act, label_blocked
+from menu_browse.snapshot import Snapshot
 
 TerminalState = Literal["done", "blocked", "error"]
 STEP_LIMIT_REASON = "the step limit was reached"
@@ -29,7 +29,7 @@ class DecisionError(Exception):
 
 
 class Decision(BaseModel):
-    """One fake decision. Not a Jev shape."""
+    """One fake decision. Not a decider shape."""
 
     model_config = ConfigDict(extra="forbid", strict=True)
 

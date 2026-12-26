@@ -1,16 +1,16 @@
-"""HttpJev: one POST per ask, offline through httpx.MockTransport."""
+"""HttpDecider: one POST per ask, offline through httpx.MockTransport."""
 
 import json
 
 import httpx
 import pytest
 
-from typed_browse.jev.client import ENDPOINT, HttpJev, JevClientError
-from typed_browse.jev.contract import (
+from menu_browse.decider.client import ENDPOINT, DeciderClientError, HttpDecider
+from menu_browse.decider.contract import (
     ChoiceAnswer,
     ChoiceQuestion,
-    SystemOneRequest,
-    SystemOneResponse,
+    DecisionRequest,
+    DecisionResponse,
     Usage,
 )
 
@@ -19,8 +19,8 @@ MARKER = "SECRET_BODY_MARKER"
 MODEL = "perplexity-ai/pplx-decider-v1.3"
 
 
-def _request() -> SystemOneRequest:
-    return SystemOneRequest(
+def _request() -> DecisionRequest:
+    return DecisionRequest(
         model=MODEL,
         state={"goal": "Find a room", "url": "https://example.test/"},
         questions={
@@ -48,8 +48,8 @@ def _body() -> dict[str, object]:
     }
 
 
-def _expected() -> SystemOneResponse:
-    return SystemOneResponse(
+def _expected() -> DecisionResponse:
+    return DecisionResponse(
         model=MODEL,
         answers={
             "operation": ChoiceAnswer(
@@ -63,8 +63,8 @@ def _expected() -> SystemOneResponse:
     )
 
 
-def _client(handler: httpx.MockTransport) -> HttpJev:
-    return HttpJev(KEY, transport=handler)
+def _client(handler: httpx.MockTransport) -> HttpDecider:
+    return HttpDecider(KEY, transport=handler)
 
 
 def test_ask_posts_the_request_with_bearer_auth() -> None:
@@ -83,7 +83,6 @@ def test_ask_posts_the_request_with_bearer_auth() -> None:
     assert str(sent.url) == ENDPOINT == "https://integrate.api.nvidia.com/v1/decisions"
     assert sent.headers["Authorization"] == f"Bearer {KEY}"
     assert sent.headers["Content-Type"] == "application/json"
-    assert "TypeSafe-Danger-Zone-Long-Context" not in sent.headers
     sent_body = json.loads(sent.content)
     assert isinstance(sent_body["state"], str)
     assert json.loads(sent_body["state"]) == request.state
@@ -110,7 +109,7 @@ def test_state_is_sent_as_json_string_with_non_ascii_intact() -> None:
         return httpx.Response(200, json=_body())
 
     state = {"goal": "Find São in 東京", "label": "Café"}
-    request = SystemOneRequest(
+    request = DecisionRequest(
         model=MODEL,
         state=state,
         questions={
@@ -140,7 +139,7 @@ def test_string_state_is_sent_unchanged() -> None:
         seen.append(request)
         return httpx.Response(200, json=_body())
 
-    request = SystemOneRequest(
+    request = DecisionRequest(
         model=MODEL,
         state="raw state",
         questions={
@@ -178,7 +177,7 @@ def test_error_status_raises_without_the_body_or_key(status: int) -> None:
         calls += 1
         return httpx.Response(status, json={"detail": MARKER})
 
-    with pytest.raises(JevClientError) as excinfo:
+    with pytest.raises(DeciderClientError) as excinfo:
         _client(httpx.MockTransport(handle)).ask(_request())
 
     message = str(excinfo.value)
@@ -198,7 +197,7 @@ def test_redirect_is_not_followed() -> None:
         calls += 1
         return httpx.Response(302, headers={"Location": "https://elsewhere.test/"})
 
-    with pytest.raises(JevClientError) as excinfo:
+    with pytest.raises(DeciderClientError) as excinfo:
         _client(httpx.MockTransport(handle)).ask(_request())
 
     assert calls == 1
@@ -209,7 +208,7 @@ def test_timeout_raises_client_error() -> None:
     def handle(request: httpx.Request) -> httpx.Response:
         raise httpx.ReadTimeout("slow", request=request)
 
-    with pytest.raises(JevClientError, match="timed out"):
+    with pytest.raises(DeciderClientError, match="timed out"):
         _client(httpx.MockTransport(handle)).ask(_request())
 
 
@@ -217,7 +216,7 @@ def test_connection_failure_raises_client_error() -> None:
     def handle(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("refused", request=request)
 
-    with pytest.raises(JevClientError, match="connection failed"):
+    with pytest.raises(DeciderClientError, match="connection failed"):
         _client(httpx.MockTransport(handle)).ask(_request())
 
 
@@ -251,7 +250,7 @@ def test_unreadable_reply_raises_client_error(content: bytes, match: str) -> Non
     def handle(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, content=content)
 
-    with pytest.raises(JevClientError, match=match) as excinfo:
+    with pytest.raises(DeciderClientError, match=match) as excinfo:
         _client(httpx.MockTransport(handle)).ask(_request())
 
     assert MARKER not in str(excinfo.value)

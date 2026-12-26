@@ -1,18 +1,18 @@
-"""Jev decision source: snapshot to System One request, answer to Decision."""
+"""Decider decision source: snapshot to decision request, answer to Decision."""
 
-from typed_browse.agent.loop import Decision, DecisionError
-from typed_browse.jev.client import JevClientError
-from typed_browse.jev.contract import (
+from menu_browse.agent.loop import Decision, DecisionError
+from menu_browse.decider.client import DeciderClientError
+from menu_browse.decider.contract import (
     ChoiceQuestion,
-    JevClient,
-    SystemOneRequest,
-    SystemOneResponse,
+    DeciderClient,
+    DecisionRequest,
+    DecisionResponse,
 )
-from typed_browse.jev.validate import JevResponseError, validate_response
-from typed_browse.snapshot import Control, Snapshot
+from menu_browse.decider.validate import DeciderResponseError, validate_response
+from menu_browse.snapshot import Control, Snapshot
 
 MODEL = "perplexity-ai/pplx-decider-v1.3"
-PROMPT_VERSION = "typedbrowse.jev-source.v3"
+PROMPT_VERSION = "menubrowse.decider-source.v3"
 MAX_OPTIONS = 255
 
 OPERATION = "operation"
@@ -67,7 +67,7 @@ def _state(snapshot: Snapshot, goal: str) -> dict[str, object]:
     }
 
 
-def _build_request(snapshot: Snapshot, goal: str) -> SystemOneRequest:
+def _build_request(snapshot: Snapshot, goal: str) -> DecisionRequest:
     actionable = [control for control in snapshot.controls if control.actionable]
     click = _criteria(
         [
@@ -145,12 +145,12 @@ def _build_request(snapshot: Snapshot, goal: str) -> SystemOneRequest:
             criteria=type_text,
         )
 
-    return SystemOneRequest(
+    return DecisionRequest(
         model=MODEL, state=_state(snapshot, goal), questions=questions
     )
 
 
-def _decision(response: SystemOneResponse) -> Decision:
+def _decision(response: DecisionResponse) -> Decision:
     answers = response.answers
     operation = answers[OPERATION].choice
     if operation == "click":
@@ -176,10 +176,10 @@ def _decision(response: SystemOneResponse) -> Decision:
     return Decision(kind="blocked", index=0)
 
 
-class JevDecisionSource:
-    """Decision source backed by one Jev System One request per step."""
+class DeciderDecisionSource:
+    """Decision source backed by one decider request per step."""
 
-    def __init__(self, client: JevClient, goal: str) -> None:
+    def __init__(self, client: DeciderClient, goal: str) -> None:
         self._client = client
         self._goal = goal
 
@@ -191,10 +191,10 @@ class JevDecisionSource:
         request = _build_request(snapshot, self._goal)
         try:
             response = self._client.ask(request)
-        except JevClientError as error:
+        except DeciderClientError as error:
             raise DecisionError(str(error)) from error
         try:
             validate_response(request, response)
-        except JevResponseError as error:
+        except DeciderResponseError as error:
             raise DecisionError(str(error)) from error
         return _decision(response)

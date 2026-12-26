@@ -1,4 +1,4 @@
-"""Whole agent loop over the hotel fixture with FakeJev, judged by the verifier."""
+"""Whole agent loop over the hotel fixture with FakeDecider, judged by the verifier."""
 
 from __future__ import annotations
 
@@ -6,12 +6,12 @@ from collections.abc import Mapping, Sequence
 
 from playwright.sync_api import Page
 
-from typed_browse.agent.jev_source import OPERATION, JevDecisionSource
-from typed_browse.agent.loop import SOURCE_DONE_REASON, LoopResult, run
-from typed_browse.jev.contract import SystemOneRequest, SystemOneResponse
-from typed_browse.jev.fake import EXHAUSTED_REASON, FakeJev, FakeJevError
-from typed_browse.llm.fake import FakeFieldText
-from typed_browse.verify.hotel import NO_DETAILS, WRONG_URL, verify_hotel
+from menu_browse.agent.decider_source import OPERATION, DeciderDecisionSource
+from menu_browse.agent.loop import SOURCE_DONE_REASON, LoopResult, run
+from menu_browse.decider.contract import DecisionRequest, DecisionResponse
+from menu_browse.decider.fake import EXHAUSTED_REASON, FakeDecider, FakeDeciderError
+from menu_browse.llm.fake import FakeFieldText
+from menu_browse.verify.hotel import NO_DETAILS, WRONG_URL, verify_hotel
 
 HOTEL_PAGE = "hotel_page.html"
 CITY = "Lisbon"
@@ -37,17 +37,17 @@ CLICK_HARBOUR_HOUSE = {"operation": "click", "click_target": "link: Harbour Hous
 DONE = {"operation": "done"}
 
 
-class ScriptedJev:
+class ScriptedDecider:
     """Turn description picks into offered option ids and record each request."""
 
     def __init__(self, script: Sequence[Mapping[str, str]]) -> None:
         self._script = list(script)
-        self.requests: list[SystemOneRequest] = []
+        self.requests: list[DecisionRequest] = []
 
-    def ask(self, request: SystemOneRequest) -> SystemOneResponse:
+    def ask(self, request: DecisionRequest) -> DecisionResponse:
         self.requests.append(request)
         if not self._script:
-            raise FakeJevError(EXHAUSTED_REASON)
+            raise FakeDeciderError(EXHAUSTED_REASON)
         entry = self._script.pop(0)
         picks: dict[str, str] = {}
         for name, question in request.questions.items():
@@ -67,18 +67,18 @@ class ScriptedJev:
                         f"{wanted!r} matched {len(matches)} options of {name}"
                     )
                 picks[name] = matches[0]
-        return FakeJev([picks]).ask(request)
+        return FakeDecider([picks]).ask(request)
 
 
 def run_script(
     page: Page,
     script: Sequence[Mapping[str, str]],
     field_text: FakeFieldText | None = None,
-) -> tuple[ScriptedJev, LoopResult]:
-    client = ScriptedJev(script)
+) -> tuple[ScriptedDecider, LoopResult]:
+    client = ScriptedDecider(script)
     result = run(
         page,
-        JevDecisionSource(client, GOAL),
+        DeciderDecisionSource(client, GOAL),
         max_steps=len(script) + 2,
         blocklist=BLOCKLIST,
         max_inert_steps=MAX_INERT_STEPS,

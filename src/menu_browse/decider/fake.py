@@ -1,11 +1,11 @@
-"""Scripted Jev client for offline tests. One pick mapping per call."""
+"""Scripted decider client for offline tests. One pick mapping per call."""
 
 from collections.abc import Mapping, Sequence
 
-from typed_browse.jev.contract import (
+from menu_browse.decider.contract import (
     ChoiceAnswer,
-    SystemOneRequest,
-    SystemOneResponse,
+    DecisionRequest,
+    DecisionResponse,
     Usage,
 )
 
@@ -14,28 +14,28 @@ PICK_NAMES_REASON = "pick names do not match question names"
 UNOFFERED_PICK_REASON = "a pick was not offered"
 
 
-class FakeJevError(Exception):
-    """FakeJev had no answer for a request."""
+class FakeDeciderError(Exception):
+    """FakeDecider had no answer for a request."""
 
 
-class FakeJev:
+class FakeDecider:
     """Answers each ask call from the next scripted pick mapping."""
 
     def __init__(self, picks: Sequence[Mapping[str, str]]) -> None:
         self._picks = list(picks)
 
-    def ask(self, request: SystemOneRequest) -> SystemOneResponse:
+    def ask(self, request: DecisionRequest) -> DecisionResponse:
         """Consume one mapping and answer every question with full certainty."""
         if not self._picks:
-            raise FakeJevError(EXHAUSTED_REASON)
+            raise FakeDeciderError(EXHAUSTED_REASON)
         picks = self._picks.pop(0)
         if set(picks) != set(request.questions):
-            raise FakeJevError(PICK_NAMES_REASON)
+            raise FakeDeciderError(PICK_NAMES_REASON)
         answers: dict[str, ChoiceAnswer] = {}
         for name, question in request.questions.items():
             pick = picks[name]
             if pick not in question.criteria:
-                raise FakeJevError(UNOFFERED_PICK_REASON)
+                raise FakeDeciderError(UNOFFERED_PICK_REASON)
             probabilities = {
                 option: (1.0 if option == pick else 0.0)
                 for option in question.criteria
@@ -46,7 +46,7 @@ class FakeJev:
                 confidence=1.0,
                 probabilities=probabilities,
             )
-        return SystemOneResponse(
+        return DecisionResponse(
             model=request.model,
             answers=answers,
             usage=Usage(input_tokens=0, output_tokens=0),
