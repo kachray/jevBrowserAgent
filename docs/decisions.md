@@ -1308,3 +1308,12 @@
 ## 2026-12-27 (first live run)
 - The owner ran one live run against NVIDIA on the local hotel page.
 - The full run has not passed. What to do about the timeout is not yet decided.
+
+## 2026-12-27 (decision call retry)
+- Owner decisions, built in PR #107.
+  1. Only the decision call is retried, never a browser action.
+  2. Timeouts and status 429, 500, 502, 503 and 504 are retried.
+  3. At most two retries, after 1 then 2 seconds.
+  4. A call that still fails ends the run as error.
+- 529 is not retried.
+- Status: written on branch retry-docs, not pushed, not merged.

@@ -1134,3 +1134,13 @@
   type the city, then tick a filter.
 - The third call timed out at 30 seconds. The run ended as error after 3 steps
   and the verifier failed, as expected for an unfinished run.
+
+## 2026-12-27 - decision call retry
+
+- PR #107, merge 7a3fcc3, commit 12a0bcc "Retry transient decision call
+  failures".
+- Added src/menu_browse/decider/retry.py and tests/test_decider_retry.py.
+- The live script now uses the wrapper and records every attempt. One run can
+  make up to 30 decision calls.
+- 393 tests pass and ruff is clean, run on main after the PR #107 pull.
+- The retry has not been exercised in a live run.
