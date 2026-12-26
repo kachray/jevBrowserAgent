@@ -1,0 +1,70 @@
+# Decision API contract (Perplexity Decider v1.3 on NVIDIA NIM)
+
+## 1. Sources and scope
+
+Read 2026-12-26:
+
+- [nvidia] https://build.nvidia.com/perplexity-ai/pplx-decider-v1-3
+- [nvidia-api]
+  https://build.nvidia.com/perplexity-ai/pplx-decider-v1-3/apireference
+- [pplx-api] https://docs.perplexity.ai/api-reference/decisions-post.md
+
+No live call has been made. [nvidia] and [nvidia-api] describe the host we
+call. [pplx-api] describes Perplexity's own host for the same model; what
+rests only on it is Inferred for NVIDIA until a live run. Scope: choice
+questions with text state.
+
+## 2. Endpoint and authentication
+
+- POST https://integrate.api.nvidia.com/v1/decisions [nvidia-api].
+- Model: perplexity-ai/pplx-decider-v1.3 [nvidia-api].
+- Header: Authorization: Bearer <key> [nvidia-api].
+- Content-Type: application/json [nvidia-api].
+- [nvidia] lists a free endpoint for this model.
+
+## 3. Request
+
+- Required: model (string), state, questions (object, at least one)
+  [nvidia-api].
+- state: [nvidia-api] documents a string only. [pplx-api] also accepts an
+  object or array.
+- Choice question: type "choice", optional instructions, criteria mapping
+  option names to a description or null, 1 to 255 options [pplx-api].
+  [nvidia-api] names the choice type but shows only a noul example.
+- An unknown top-level field returns 400 [pplx-api].
+
+## 4. Response
+
+- Required: model (string), answers (object keyed by question name), usage
+  with input_tokens and output_tokens, integers of 0 or more [nvidia-api].
+- The NVIDIA example returns model "pplx-decider-v1.3", without the
+  "perplexity-ai/" prefix [nvidia-api].
+- Choice answer: type, choice, confidence, probabilities [pplx-api].
+  - choice is the option with the highest probability.
+  - probabilities are keyed by option name, each 0 to 1, summing to about 1.
+  - confidence is (p_top - 1/n) / (1 - 1/n), and 1 with one option.
+
+## 5. Errors
+
+- Listed by [nvidia-api]: 400, 401, 403, 422 (not processed, or rejected by
+  content screening), 429 (rate or concurrency limit), 500.
+- The 400 example body is an "error" object with message, type, param and
+  code [nvidia-api].
+- Listed by [pplx-api] for its own host: also 413, 502, 503 and 504; a 504
+  body may not be JSON.
+
+## 6. Limits
+
+- [pplx-api], for its own host: state plus any one question under 256K input
+  tokens; body under 32 MiB; 255 options per choice.
+
+## 7. Unknown
+
+- Whether NVIDIA accepts an object or array as state.
+- The exact choice answer NVIDIA returns, including any extra field.
+- NVIDIA rate limits, quota and terms of the free endpoint, and price beyond
+  it.
+- NVIDIA context and body size limits, and request timeouts.
+- How NVIDIA treats and keeps request data.
+- Error body shapes other than the 400 example.
+- Redirect behaviour.
