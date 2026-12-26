@@ -78,3 +78,5 @@ Scope: choice questions with text state.
   confidence and probabilities. No extra field broke parsing.
 - usage reported 1416 and 1432 input tokens, and 4 output tokens each.
 - Section 7 still applies to everything not listed here.
+- In a second run, seven calls returned 200 in 0.6 to 13.2 seconds. The last
+  three replies were identical.
