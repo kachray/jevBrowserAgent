@@ -1294,3 +1294,13 @@
   5. Jev is offered every fillable text input, including ones that hold text.
   6. A new hotel test types the city. The two earlier tests are unchanged.
 - Status: written on branch typed-text-docs, not pushed, not merged.
+
+## 2026-12-26 (decision provider change and rename)
+- The owner replaced Jev with Perplexity Decider v1.3 on NVIDIA NIM and asked
+  for the old names to be removed.
+  1. The project is MenuBrowse, package menu_browse.
+  2. Git history and past log entries stay as they are.
+  3. The Browser Use credit stays and the TypeSafe credit is removed.
+  4. The live script reads NVIDIA_API_KEY, loaded by uv run --env-file .env.
+  5. state is sent to NVIDIA as a JSON string.
+- Status: written on branch menu-browse-docs, not pushed, not merged.

@@ -1113,3 +1113,15 @@
 - Not built: Groq client, helper call cap, confidence threshold, action
   history, retry, replay, trace, URL allowlist, blocklist contents, the
   Wikipedia and Flights verifiers.
+
+## 2026-12-26 - decision provider change and rename
+
+- The decision model is now Perplexity Decider v1.3 on NVIDIA NIM.
+- PR #101, merge bbcd2e0: added docs/decider-contract.md.
+- Merge d6be5e9, commit 114f635: the client posts to the NVIDIA endpoint and
+  sends state as a JSON string.
+- PR #103, merge fffdb60, commit d697186: renamed the project to MenuBrowse and
+  jev/ to decider/, and removed docs/jev-contract.md.
+- 336 tests pass and ruff is clean, run on main after the PR #103 pull.
+- The hand-run live script was never committed and is not in the repo.
+- No live API call has been made.

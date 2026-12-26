@@ -1,5 +1,9 @@
 # Snapshot Specification
 
+Note: written before the project was renamed to MenuBrowse and the decision
+model changed to Perplexity Decider v1.3 on NVIDIA NIM. Older names are kept as
+a record; CLAUDE.md and docs/decider-contract.md are current.
+
 `docs/snapshot-spec-milestone1.md` is the source of record for the snapshot.
 This v0.1 document is kept for reference. Where the two differ, the milestone
 document wins, and the status line below predates the implementation.

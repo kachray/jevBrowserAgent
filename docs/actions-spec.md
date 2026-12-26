@@ -1,5 +1,9 @@
 # Browser Actions Specification: First Slices
 
+Note: written before the project was renamed to MenuBrowse and the decision
+model changed to Perplexity Decider v1.3 on NVIDIA NIM. Older names are kept as
+a record; CLAUDE.md and docs/decider-contract.md are current.
+
 This document specifies browser actions for TypedBrowse. It is separate from
 `docs/snapshot-spec-milestone1.md`, which stays the source of record for the
 snapshot.
