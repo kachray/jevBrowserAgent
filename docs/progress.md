@@ -1125,3 +1125,12 @@
 - 336 tests pass and ruff is clean, run on main after the PR #103 pull.
 - The hand-run live script was never committed and is not in the repo.
 - No live API call has been made.
+
+## 2026-12-27 - first live run
+
+- PR #105, merge 4263ae2, commit 2077c8c: added scripts/live_hotel.py and
+  tests/test_live_hotel.py. 354 tests pass and ruff is clean on main.
+- One live run on the hotel page. Two calls succeeded and passed validation:
+  type the city, then tick a filter.
+- The third call timed out at 30 seconds. The run ended as error after 3 steps
+  and the verifier failed, as expected for an unfinished run.

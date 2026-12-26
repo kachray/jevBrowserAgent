@@ -1304,3 +1304,7 @@
   4. The live script reads NVIDIA_API_KEY, loaded by uv run --env-file .env.
   5. state is sent to NVIDIA as a JSON string.
 - Status: written on branch menu-browse-docs, not pushed, not merged.
+
+## 2026-12-27 (first live run)
+- The owner ran one live run against NVIDIA on the local hotel page.
+- The full run has not passed. What to do about the timeout is not yet decided.
