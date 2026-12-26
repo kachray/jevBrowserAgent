@@ -7,6 +7,7 @@ from typed_browse.agent.jev_source import (
     CLICK_TARGET_INSTRUCTIONS,
     MODEL,
     OPERATION_INSTRUCTIONS,
+    PROMPT_VERSION,
     TYPE_TEXT_INSTRUCTIONS,
     TYPE_TEXT_TARGET,
     UNCHECK_TARGET_INSTRUCTIONS,
@@ -119,6 +120,25 @@ def _assert_decision_error(
     assert isinstance(excinfo.value.__cause__, JevResponseError)
 
 
+def test_prompt_version_is_bumped() -> None:
+    assert PROMPT_VERSION == "typedbrowse.jev-source.v3"
+
+
+def test_non_ascii_goal_and_controls_survive_in_state() -> None:
+    controls = [_control(0, "button", "Café São")]
+    page = _page("https://example.test/東京", "東京", "São Paulo")
+    client = RecordingClient(FakeJev([{"operation": "done", "click_target": "0"}]))
+    source = JevDecisionSource(client, "Find São in 東京")
+    source.choose(_snapshot(page, controls))
+
+    state = client.requests[0].state
+    assert state["goal"] == "Find São in 東京"
+    assert state["url"] == "https://example.test/東京"
+    assert state["title"] == "東京"
+    assert state["text_summary"] == "São Paulo"
+    assert state["controls"][0]["accessible_label"] == "Café São"
+
+
 def test_request_model_and_state() -> None:
     controls = [
         _control(0, "link", "Home"),
@@ -133,7 +153,7 @@ def test_request_model_and_state() -> None:
 
     assert len(client.requests) == 1
     request = client.requests[0]
-    assert request.model == MODEL == "jev-1.16.0"
+    assert request.model == MODEL == "perplexity-ai/pplx-decider-v1.3"
     assert request.state == {
         "goal": "Find a room",
         "url": "https://example.test/rooms",

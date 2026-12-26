@@ -1,11 +1,13 @@
-"""HTTP client for one Jev System One request."""
+"""HTTP client for one decision request."""
+
+import json
 
 import httpx
 from pydantic import ValidationError
 
 from typed_browse.jev.contract import SystemOneRequest, SystemOneResponse
 
-ENDPOINT = "https://api.typesafe.ai/v1/systemone"
+ENDPOINT = "https://integrate.api.nvidia.com/v1/decisions"
 TIMEOUT_SECONDS = 30
 
 TIMEOUT_REASON = "the request timed out"
@@ -19,7 +21,7 @@ class JevClientError(Exception):
 
 
 class HttpJev:
-    """One POST /v1/systemone per ask. No retry, no redirects."""
+    """One POST /v1/decisions per ask. No retry, no redirects."""
 
     def __init__(
         self,
@@ -34,6 +36,10 @@ class HttpJev:
 
     def ask(self, request: SystemOneRequest) -> SystemOneResponse:
         """Send one request and parse the reply, or raise JevClientError."""
+        body = request.model_dump(mode="json")
+        if not isinstance(body["state"], str):
+            # NVIDIA documents state as a string only.
+            body["state"] = json.dumps(body["state"], ensure_ascii=False)
         with httpx.Client(
             timeout=self._timeout,
             transport=self._transport,
@@ -43,7 +49,7 @@ class HttpJev:
                 response = client.post(
                     ENDPOINT,
                     headers={"Authorization": f"Bearer {self._api_key}"},
-                    json=request.model_dump(mode="json"),
+                    json=body,
                 )
             except httpx.TimeoutException:
                 raise JevClientError(TIMEOUT_REASON) from None

@@ -11,8 +11,8 @@ from typed_browse.jev.contract import (
 from typed_browse.jev.validate import JevResponseError, validate_response
 from typed_browse.snapshot import Control, Snapshot
 
-MODEL = "jev-1.16.0"
-PROMPT_VERSION = "typedbrowse.jev-source.v2"
+MODEL = "perplexity-ai/pplx-decider-v1.3"
+PROMPT_VERSION = "typedbrowse.jev-source.v3"
 MAX_OPTIONS = 255
 
 OPERATION = "operation"
