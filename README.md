@@ -1,10 +1,10 @@
-# TypedBrowse
+# MenuBrowse
 
 A browser agent. Each page is read into an indexed table of its visible
 controls. A typed decision model picks one operation and one target from that
 table, plain code runs the choice on the matching DOM element, and a separate
-verifier, not the model, decides whether the goal was met. The planned decision
-model is Jev, from TypeSafe.
+verifier, not the model, decides whether the goal was met. The decision model is
+Perplexity Decider v1.3 on NVIDIA NIM.
 
 ## Status
 
@@ -20,9 +20,9 @@ Requires Python 3.12 or newer. Developed on 3.14.
 
 ## Attribution
 
-Inspired by Browser Use's MIT-licensed `jev-ultrafast`. TypedBrowse
+Inspired by Browser Use's MIT-licensed `jev-ultrafast`. MenuBrowse
 reimplements the pattern independently and uses none of its source, prompts,
-CSS or measurement data. It is not affiliated with Browser Use or TypeSafe.
+CSS or measurement data. It is not affiliated with Browser Use.
 See `NOTICE`.
 
 License: not yet chosen.

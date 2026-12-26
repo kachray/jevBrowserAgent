@@ -1,5 +1,9 @@
 # TypedBrowse Development Context
 
+Note: written before the project was renamed to MenuBrowse and the decision
+model changed to Perplexity Decider v1.3 on NVIDIA NIM. Older names are kept as
+a record; CLAUDE.md and docs/decider-contract.md are current.
+
 **Status:** Draft v0.1, 2026-09-24. Consolidated from six uploaded files plus a few spot checks made on 2026-09-24.
 **No repository, package, command, directory, or test is verified to exist.** Anything called "proposed" is a plan, not a fact.
 **Roles:** Claude (chat) mentors and reviews. Claude Code implements. The owner is a solo developer (personal details intentionally omitted).

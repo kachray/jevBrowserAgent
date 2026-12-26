@@ -1,5 +1,9 @@
 # Snapshot Specification: Milestone 1 Subset
 
+Note: written before the project was renamed to MenuBrowse and the decision
+model changed to Perplexity Decider v1.3 on NVIDIA NIM. Older names are kept as
+a record; CLAUDE.md and docs/decider-contract.md are current.
+
 This document narrows `docs/snapshot-spec.md` (v0.1, Proposed) for Milestone 1 only. It does not replace the full spec. Sections are added one at a time.
 
 ## Milestone 1 scope
