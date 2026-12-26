@@ -9,10 +9,10 @@ Read 2026-12-26:
   https://build.nvidia.com/perplexity-ai/pplx-decider-v1-3/apireference
 - [pplx-api] https://docs.perplexity.ai/api-reference/decisions-post.md
 
-No live call has been made. [nvidia] and [nvidia-api] describe the host we
-call. [pplx-api] describes Perplexity's own host for the same model; what
-rests only on it is Inferred for NVIDIA until a live run. Scope: choice
-questions with text state.
+One live run was made on 2026-12-27; see section 8. [nvidia] and [nvidia-api]
+describe the host we call. [pplx-api] describes Perplexity's own host for the
+same model; what rests only on it is Inferred for NVIDIA until a live run.
+Scope: choice questions with text state.
 
 ## 2. Endpoint and authentication
 
@@ -68,3 +68,13 @@ questions with text state.
 - How NVIDIA treats and keeps request data.
 - Error body shapes other than the 400 example.
 - Redirect behaviour.
+
+## 8. Observed in one live run (2026-12-27)
+
+- Two calls returned 200 in 1.4 and 0.8 seconds. A third got no reply within
+  30 seconds; the cause is unknown.
+- A string state was accepted.
+- The reply model was "pplx-decider-v1.3". Each choice answer had type, choice,
+  confidence and probabilities. No extra field broke parsing.
+- usage reported 1416 and 1432 input tokens, and 4 output tokens each.
+- Section 7 still applies to everything not listed here.

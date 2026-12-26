@@ -59,7 +59,7 @@ Boundaries (a violation is a bug):
 - One request per step carries the operation question plus speculative target questions. Unused target answers are discarded and never executed.
 - Probabilities and confidence are signals, not authorization. The decider can be confidently wrong. DONE and BLOCKED are suggestions.
 - Question wording is original MenuBrowse wording, versioned in source. Do not copy wording from any source.
-- Contract: recorded in `docs/decider-contract.md`; documented behaviour only, no live call has been made. What that file lists as unknown stays UNKNOWN. Model: `perplexity-ai/pplx-decider-v1.3`. Endpoint: `https://integrate.api.nvidia.com/v1/decisions` on NVIDIA NIM.
+- Contract: recorded in `docs/decider-contract.md`; documented behaviour, plus one live run recorded in its section 8. What that file lists as unknown stays UNKNOWN. Model: `perplexity-ai/pplx-decider-v1.3`. Endpoint: `https://integrate.api.nvidia.com/v1/decisions` on NVIDIA NIM.
 - `state` is sent as a JSON string. The key is `NVIDIA_API_KEY`; the client takes it from its caller.
 - Do not write or invent request/response JSON beyond what `docs/decider-contract.md` records.
 - OpenRouter stays out of the MVP unless its exact API contract is verified.
