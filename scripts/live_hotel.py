@@ -2,8 +2,10 @@
 
 The NVIDIA API key comes from the NVIDIA_API_KEY environment variable and is
 never printed or saved. The page is the local fixture served at a synthetic URL;
-every other browser request is aborted. One run, no retry, nothing written to
-disk.
+every other browser request is aborted. Timeouts and status 429, 500, 502, 503
+and 504 are retried, at most 2 retries after 1 then 2 seconds; no browser
+action is retried. One run can make up to 30 decider calls (10 steps times 3
+attempts), recorded one per attempt. Nothing is written to disk.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from playwright.sync_api import Page, Route, sync_playwright
 from menu_browse.agent.decider_source import DeciderDecisionSource
 from menu_browse.agent.loop import LoopResult, run
 from menu_browse.decider.client import HttpDecider
+from menu_browse.decider.retry import RetryingDecider
 from menu_browse.llm.fake import FakeFieldText
 from menu_browse.verify.hotel import Verdict, verify_hotel
 
@@ -37,6 +40,7 @@ BLOCKLIST = ("Pay", "Buy", "Place order", "Checkout")
 MAX_INERT_STEPS = 3
 
 MAX_STEPS = 10
+MAX_CALLS = MAX_STEPS * 3
 HOTEL_URL = "https://hotel.invalid/hotel_page.html"
 FIXTURE_PATH = (
     Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "hotel_page.html"
@@ -170,6 +174,7 @@ def print_report(
             lines.append(f"  confidence: {confidence}")
         _safe_write(stream, "\n".join(lines) + "\n")
     summary = (
+        f"calls: {len(calls)} of at most {MAX_CALLS}\n"
         f"loop result: state={result.state} steps={result.steps} "
         f"reason={result.reason}\n"
         "note: done is the decider's suggestion; the verifier decides pass or fail\n"
@@ -195,11 +200,13 @@ def run_live(
     *,
     inner_factory: Callable[[], httpx.BaseTransport] | None = None,
     stream: TextIO | None = None,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> int:
     transport = RecordingTransport(api_key, inner_factory)
     page.route("**/*", _serve_hotel)
     page.goto(HOTEL_URL)
-    source = DeciderDecisionSource(HttpDecider(api_key, transport=transport), GOAL)
+    decider = RetryingDecider(HttpDecider(api_key, transport=transport), sleep=sleep)
+    source = DeciderDecisionSource(decider, GOAL)
     result = run(
         page,
         source,

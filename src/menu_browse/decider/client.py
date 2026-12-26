@@ -15,9 +15,15 @@ CONNECTION_REASON = "the connection failed"
 NOT_JSON_REASON = "the reply was not valid JSON"
 SHAPE_REASON = "the reply did not match the expected shape"
 
+RETRYABLE_STATUSES = frozenset({429, 500, 502, 503, 504})
+
 
 class DeciderClientError(Exception):
     """The decider client could not obtain a response."""
+
+    def __init__(self, message: str, *, retryable: bool = False) -> None:
+        super().__init__(message)
+        self.retryable = retryable
 
 
 class HttpDecider:
@@ -52,13 +58,14 @@ class HttpDecider:
                     json=body,
                 )
             except httpx.TimeoutException:
-                raise DeciderClientError(TIMEOUT_REASON) from None
+                raise DeciderClientError(TIMEOUT_REASON, retryable=True) from None
             except httpx.HTTPError:
                 raise DeciderClientError(CONNECTION_REASON) from None
 
         if response.status_code != 200:
             raise DeciderClientError(
-                f"the request failed with status {response.status_code}"
+                f"the request failed with status {response.status_code}",
+                retryable=response.status_code in RETRYABLE_STATUSES,
             )
         try:
             data = response.json()
