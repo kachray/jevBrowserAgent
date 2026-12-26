@@ -1144,3 +1144,12 @@
   make up to 30 decision calls.
 - 393 tests pass and ruff is clean, run on main after the PR #107 pull.
 - The retry has not been exercised in a live run.
+
+## 2026-12-27 - second live run
+
+- Run on main at 6c1dcea. 7 decision calls, all 200, 0.6 to 13.2 seconds,
+  12903 input tokens and 33 output tokens. No retry was needed.
+- The city was typed, both filters were ticked and Search was clicked.
+- The decider then chose Search three more times. The page did not change and
+  the run ended as blocked after 8 steps.
+- The verifier failed on the URL and the property details only.
