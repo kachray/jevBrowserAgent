@@ -80,3 +80,5 @@ Scope: choice questions with text state.
 - Section 7 still applies to everything not listed here.
 - In a second run, seven calls returned 200 in 0.6 to 13.2 seconds. The last
   three replies were identical.
+- In a third run, with action history in state, six calls returned 200 in 0.5
+  to 6.1 seconds.
