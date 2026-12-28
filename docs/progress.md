@@ -1163,3 +1163,12 @@
 - 408 tests pass and ruff is clean, run on main after the PR #110 pull.
 - Not tested in a live run, so its effect on the repeated Search click is
   unknown.
+
+## 2026-12-28 - third live run
+
+- Run on main at a365083. 6 decision calls, all 200, 0.5 to 6.1 seconds, 12900
+  input tokens and 28 output tokens. No retry was needed.
+- The decider typed the city, ticked both filters, searched, opened Harbour
+  House and said done. The verifier passed with no failures.
+- This is the first full live pass. It is one run on a local page, and the city
+  text came from the fake helper.
