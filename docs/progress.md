@@ -1153,3 +1153,13 @@
 - The decider then chose Search three more times. The page did not change and
   the run ended as blocked after 8 steps.
 - The verifier failed on the URL and the property details only.
+
+## 2026-12-28 - action history
+
+- PR #110, merge 3a9ad8d, commit 2b99ff3 "Send recent actions to the decider".
+- The loop records each action that returned done and passes the history to the
+  decision source. The decider source sends the last 10 entries in state.
+- The prompt version is menubrowse.decider-source.v4.
+- 408 tests pass and ruff is clean, run on main after the PR #110 pull.
+- Not tested in a live run, so its effect on the repeated Search click is
+  unknown.

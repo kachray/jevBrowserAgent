@@ -1317,3 +1317,12 @@
   4. A call that still fails ends the run as error.
 - 529 is not retried.
 - Status: written on branch retry-docs, not pushed, not merged.
+
+## 2026-12-28 (action history)
+- Owner decisions, built in PR #110, taken as the recommended options by
+  proceeding, not as explicit answers.
+  1. Recent actions are sent to the decider with each request.
+  2. An entry holds the operation, control type, label and whether the page
+     changed. It never holds typed text.
+  3. The last 10 entries are sent, and the number can be changed.
+- Status: written on branch history-docs, not pushed, not merged.
