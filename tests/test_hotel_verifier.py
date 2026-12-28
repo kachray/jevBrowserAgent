@@ -107,7 +107,7 @@ def test_unreadable_page_fails(hotel) -> None:
 
 def test_early_done_from_the_source_does_not_pass(hotel) -> None:
     class SaysDone:
-        def choose(self, snapshot):
+        def choose(self, snapshot, history=()):
             return Decision(kind="done", index=0)
 
     result = run(hotel, SaysDone(), max_steps=1, blocklist=(), max_inert_steps=1)

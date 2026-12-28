@@ -158,3 +158,26 @@ def test_scripted_run_types_the_city_and_meets_the_hotel_goal(
     verdict = verify_hotel(page, city=CITY, filters=FILTERS, property_name=PROPERTY)
     assert verdict.passed
     assert verdict.failures == []
+
+
+def test_request_after_search_carries_search_click(page, fixture_url) -> None:
+    page.goto(fixture_url(HOTEL_PAGE))
+    page.get_by_label("City").fill(CITY)
+    script = [
+        TICK_FREE_CANCELLATION,
+        TICK_BREAKFAST,
+        CLICK_SEARCH,
+        CLICK_HARBOUR_HOUSE,
+        DONE,
+    ]
+
+    client, result = run_script(page, script)
+
+    assert result.state == "done"
+    assert client.requests[0].state["history"] == []
+    assert client.requests[3].state["history"][-1] == {
+        "operation": "click",
+        "control_type": "button",
+        "accessible_label": "Search",
+        "page_changed": True,
+    }

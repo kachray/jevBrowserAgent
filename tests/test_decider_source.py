@@ -1,5 +1,7 @@
 """DeciderDecisionSource: snapshot to request, validated answer to decision."""
 
+import json
+
 import pytest
 
 from menu_browse.agent.decider_source import (
@@ -13,7 +15,7 @@ from menu_browse.agent.decider_source import (
     UNCHECK_TARGET_INSTRUCTIONS,
     DeciderDecisionSource,
 )
-from menu_browse.agent.loop import Decision, DecisionError
+from menu_browse.agent.loop import ActionEntry, Decision, DecisionError
 from menu_browse.decider.client import DeciderClientError
 from menu_browse.decider.contract import (
     ChoiceAnswer,
@@ -121,7 +123,7 @@ def _assert_decision_error(
 
 
 def test_prompt_version_is_bumped() -> None:
-    assert PROMPT_VERSION == "menubrowse.decider-source.v3"
+    assert PROMPT_VERSION == "menubrowse.decider-source.v4"
 
 
 def test_non_ascii_goal_and_controls_survive_in_state() -> None:
@@ -189,6 +191,7 @@ def test_request_model_and_state() -> None:
                 "disabled": True,
             },
         ],
+        "history": [],
     }
 
 
@@ -656,3 +659,94 @@ def test_type_text_target_options_capped_at_255() -> None:
     assert len(criteria) == 255
     assert set(criteria) == {str(i) for i in range(255)}
     assert "255" not in criteria
+
+
+def _entry(label: str) -> ActionEntry:
+    return ActionEntry(
+        operation="click",
+        control_type="button",
+        accessible_label=label,
+        page_changed=True,
+    )
+
+
+def _choose_recording(history=(), *, window: int | None = None):
+    client = RecordingClient(
+        FakeDecider([{"operation": "done", "click_target": "0"}])
+    )
+    source = DeciderDecisionSource(
+        client, "Find a room", **({} if window is None else {"history_window": window})
+    )
+    source.choose(_snapshot(_page(), [_control(0, "button", "Go")]), history)
+    return client.requests[0]
+
+
+def test_history_is_sent_in_state_oldest_first() -> None:
+    request = _choose_recording([_entry("First"), _entry("Second")])
+
+    assert request.state["history"] == [
+        {
+            "operation": "click",
+            "control_type": "button",
+            "accessible_label": "First",
+            "page_changed": True,
+        },
+        {
+            "operation": "click",
+            "control_type": "button",
+            "accessible_label": "Second",
+            "page_changed": True,
+        },
+    ]
+
+
+def test_history_window_default_keeps_last_ten() -> None:
+    history = [_entry(f"Item {i}") for i in range(12)]
+
+    request = _choose_recording(history)
+
+    labels = [entry["accessible_label"] for entry in request.state["history"]]
+    assert labels == [f"Item {i}" for i in range(2, 12)]
+
+
+def test_history_window_is_a_constructor_argument() -> None:
+    history = [_entry(f"Item {i}") for i in range(5)]
+
+    request = _choose_recording(history, window=2)
+
+    labels = [entry["accessible_label"] for entry in request.state["history"]]
+    assert labels == ["Item 3", "Item 4"]
+
+
+def test_choose_without_history_sends_empty_history() -> None:
+    client = RecordingClient(
+        FakeDecider([{"operation": "done", "click_target": "0"}])
+    )
+    source = DeciderDecisionSource(client, "Find a room")
+    source.choose(_snapshot(_page(), [_control(0, "button", "Go")]))
+
+    assert client.requests[0].state["history"] == []
+
+
+def test_history_entries_are_plain_dicts() -> None:
+    request = _choose_recording(
+        [
+            ActionEntry(
+                operation="type_text",
+                control_type="text_input",
+                accessible_label="City",
+                page_changed=False,
+            )
+        ]
+    )
+
+    json.dumps(request.state)
+    entries = request.state["history"]
+    assert len(entries) == 1
+    assert type(entries[0]) is dict
+    assert set(entries[0]) == {
+        "operation",
+        "control_type",
+        "accessible_label",
+        "page_changed",
+    }

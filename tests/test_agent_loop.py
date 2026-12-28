@@ -94,11 +94,13 @@ class FakeDecisionSource:
     def __init__(self, decisions, events=None):
         self._decisions = list(decisions)
         self.snapshots = []
+        self.histories = []
         self.calls = 0
         self._events = events if events is not None else []
 
-    def choose(self, snapshot):
+    def choose(self, snapshot, history=()):
         self.snapshots.append(snapshot)
+        self.histories.append([entry.model_dump() for entry in history])
         self._events.append("choose")
         decision = self._decisions[self.calls]
         self.calls += 1
@@ -156,7 +158,7 @@ class RaisingDecisionSource:
         self._error = error
         self.calls = 0
 
-    def choose(self, snapshot):
+    def choose(self, snapshot, history=()):
         self.calls += 1
         raise self._error
 
@@ -735,7 +737,7 @@ def test_decision_error_after_done_act_counts_steps(monkeypatch):
             self._error = error
             self.calls = 0
 
-        def choose(self, snapshot):
+        def choose(self, snapshot, history=()):
             self.calls += 1
             if self.calls == 1:
                 return CLICK
@@ -1132,3 +1134,218 @@ def test_helper_not_called_for_click_or_set_checked(monkeypatch):
     run(page, source, max_steps=5, blocklist=(), field_text=helper)
 
     assert helper.calls == []
+
+
+def test_first_choose_gets_empty_history(monkeypatch):
+    observe = FakeObserve([_snapshot("1")])
+    source = FakeDecisionSource([FINISH])
+    act = FakeGuardedAct([])
+    _patch(monkeypatch, observe, act)
+
+    run(object(), source, max_steps=5, blocklist=())
+
+    assert source.histories == [[]]
+
+
+def test_done_click_adds_history_entry_before_next_choose(monkeypatch):
+    first = _snapshot_with([_control(index=0, label="Search")])
+    second = _snapshot("1")
+    observe = FakeObserve([first, second])
+    source = FakeDecisionSource([CLICK, FINISH])
+    act = FakeGuardedAct([ACTED])
+    _patch(monkeypatch, observe, act)
+
+    run(object(), source, max_steps=5, blocklist=())
+
+    assert source.histories == [
+        [],
+        [
+            {
+                "operation": "click",
+                "control_type": "button",
+                "accessible_label": "Search",
+                "page_changed": True,
+            }
+        ],
+    ]
+
+
+def test_check_and_uncheck_map_to_operations(monkeypatch):
+    snapshot = _snapshot_with(
+        [_control(index=0, label="News", control_type="checkbox")]
+    )
+    observe = FakeObserve([snapshot, snapshot, snapshot])
+    source = FakeDecisionSource(
+        [
+            Decision(kind="set_checked", index=0, wanted=True),
+            Decision(kind="set_checked", index=0, wanted=False),
+            FINISH,
+        ]
+    )
+    act = FakeGuardedAct(
+        [
+            ActionResult(status="done", reason="the box was set"),
+            ActionResult(status="done", reason="the box was set"),
+        ]
+    )
+    _patch(monkeypatch, observe, act)
+
+    run(object(), source, max_steps=5, blocklist=())
+
+    assert [entry["operation"] for entry in source.histories[2]] == [
+        "check",
+        "uncheck",
+    ]
+    assert [entry["control_type"] for entry in source.histories[2]] == [
+        "checkbox",
+        "checkbox",
+    ]
+
+
+def test_type_text_entry_never_holds_typed_text(monkeypatch):
+    snapshot = _snapshot_with([_text_input()])
+    observe = FakeObserve([snapshot, snapshot, snapshot])
+    source = FakeDecisionSource(
+        [
+            Decision(kind="fill", index=0, text="Lisbon"),
+            _fill(),
+            FINISH,
+        ]
+    )
+    done = ActionResult(status="done", reason="the text was filled")
+    act = FakeGuardedAct([done, done])
+    _patch(monkeypatch, observe, act)
+    helper = FakeFieldText(["Porto"])
+
+    run(object(), source, max_steps=5, blocklist=(), field_text=helper)
+
+    entries = source.histories[2]
+    assert [entry["operation"] for entry in entries] == ["type_text", "type_text"]
+    for entry in entries:
+        assert set(entry) == {
+            "operation",
+            "control_type",
+            "accessible_label",
+            "page_changed",
+        }
+        assert "Lisbon" not in str(entry)
+        assert "Porto" not in str(entry)
+
+
+def test_unchanged_page_marks_entry_page_changed_false(monkeypatch):
+    snapshot = _snapshot_with([_control(0, "Search", "button")])
+    observe = FakeObserve([snapshot, snapshot, snapshot])
+    source = FakeDecisionSource([CLICK, CLICK, FINISH])
+    act = FakeGuardedAct([ACTED, ACTED])
+    _patch(monkeypatch, observe, act)
+
+    result = run(
+        object(), source, max_steps=5, blocklist=(), max_inert_steps=2
+    )
+
+    assert result == LoopResult(state="blocked", steps=3, reason=INERT)
+    assert source.histories == [
+        [],
+        [
+            {
+                "operation": "click",
+                "control_type": "button",
+                "accessible_label": "Search",
+                "page_changed": False,
+            }
+        ],
+    ]
+
+
+def test_stale_blocked_and_error_add_no_entry(monkeypatch):
+    first = _snapshot("1")
+    second = _snapshot("2")
+    observe = FakeObserve([first, second, _snapshot("3")])
+    source = FakeDecisionSource([CLICK, CLICK, FINISH])
+    act = FakeGuardedAct([STALE, ACTED])
+    _patch(monkeypatch, observe, act)
+
+    run(object(), source, max_steps=5, blocklist=())
+
+    assert source.histories[1] == []
+    assert len(source.histories[2]) == 1
+
+    blocked_observe = FakeObserve([first])
+    blocked_source = FakeDecisionSource([CLICK])
+    blocked_act = FakeGuardedAct([BLOCKED])
+    _patch(monkeypatch, blocked_observe, blocked_act)
+    run(object(), blocked_source, max_steps=5, blocklist=())
+    assert blocked_source.histories == [[]]
+
+    error_observe = FakeObserve([first])
+    error_source = FakeDecisionSource([CLICK])
+    error_act = FakeGuardedAct(
+        [ActionResult(status="error", reason="the click failed")]
+    )
+    _patch(monkeypatch, error_observe, error_act)
+    run(object(), error_source, max_steps=5, blocklist=())
+    assert error_source.histories == [[]]
+
+
+def test_history_accumulates_oldest_first(monkeypatch):
+    controls = [
+        _control(index=0, label="First"),
+        _control(index=1, label="Second"),
+    ]
+    first = _snapshot_with(controls)
+    second = first.model_copy(update={"fingerprint": "sha256:" + "1" * 64})
+    third = first.model_copy(update={"fingerprint": "sha256:" + "2" * 64})
+    observe = FakeObserve([first, second, third])
+    source = FakeDecisionSource(
+        [
+            Decision(kind="click", index=0),
+            Decision(kind="click", index=1),
+            FINISH,
+        ]
+    )
+    act = FakeGuardedAct([ACTED, ACTED])
+    _patch(monkeypatch, observe, act)
+
+    run(object(), source, max_steps=5, blocklist=())
+
+    assert [entry["accessible_label"] for entry in source.histories[1]] == [
+        "First"
+    ]
+    assert [entry["accessible_label"] for entry in source.histories[2]] == [
+        "First",
+        "Second",
+    ]
+
+
+def test_missing_control_index_gives_none_type_and_label(monkeypatch):
+    observe = FakeObserve([_snapshot("1"), _snapshot("2")])
+    source = FakeDecisionSource([CLICK, FINISH])
+    act = FakeGuardedAct([ACTED])
+    _patch(monkeypatch, observe, act)
+
+    run(object(), source, max_steps=5, blocklist=())
+
+    assert source.histories[1] == [
+        {
+            "operation": "click",
+            "control_type": None,
+            "accessible_label": None,
+            "page_changed": True,
+        }
+    ]
+
+
+def test_inert_limit_still_returns_blocked_before_choose(monkeypatch):
+    events = []
+    observe = FakeObserve([_snapshot("0")] * 3, events)
+    source = FakeDecisionSource([CLICK], events)
+    act = FakeGuardedAct([ACTED], events)
+    _patch(monkeypatch, observe, act)
+
+    result = run(
+        object(), source, max_steps=5, blocklist=(), max_inert_steps=1
+    )
+
+    assert result == LoopResult(state="blocked", steps=2, reason=INERT)
+    assert source.calls == 1
+    assert events == ["observe", "choose", "act", "observe"]

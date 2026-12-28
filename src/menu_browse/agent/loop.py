@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from typing import Literal, Protocol
 
 from playwright.sync_api import Error as PlaywrightError
@@ -15,6 +15,7 @@ from menu_browse.policy.guard import guarded_act, label_blocked
 from menu_browse.snapshot import Snapshot
 
 TerminalState = Literal["done", "blocked", "error"]
+Operation = Literal["click", "check", "uncheck", "type_text"]
 STEP_LIMIT_REASON = "the step limit was reached"
 OBSERVE_FAILED_REASON = "the page could not be read"
 SOURCE_DONE_REASON = "the source suggested done"
@@ -39,12 +40,33 @@ class Decision(BaseModel):
     wanted: bool | None = None
 
 
+class ActionEntry(BaseModel):
+    """One completed action for the source. Never holds typed text."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    operation: Operation
+    control_type: str | None
+    accessible_label: str | None
+    page_changed: bool
+
+
 class DecisionSource(Protocol):
     """Interface for the code that picks one decision per step."""
 
     goal: str
 
-    def choose(self, snapshot: Snapshot) -> Decision: ...
+    def choose(
+        self, snapshot: Snapshot, history: Sequence[ActionEntry] = ()
+    ) -> Decision: ...
+
+
+def _operation(decision: Decision) -> Operation:
+    if decision.kind == "click":
+        return "click"
+    if decision.kind == "set_checked":
+        return "check" if decision.wanted else "uncheck"
+    return "type_text"
 
 
 class LoopResult(BaseModel):
@@ -98,6 +120,8 @@ def run(
     steps = 0
     inert_steps = 0
     acted_on = None
+    history: list[ActionEntry] = []
+    pending: tuple[Operation, str | None, str | None] | None = None
     for _ in range(max_steps):
         steps += 1
         try:
@@ -108,17 +132,29 @@ def run(
             )
         observed = snapshot.model_dump(exclude={"observation_id"})
         if acted_on is not None:
-            if observed == acted_on:
+            changed = observed != acted_on
+            if pending is not None:
+                operation, control_type, accessible_label = pending
+                history.append(
+                    ActionEntry(
+                        operation=operation,
+                        control_type=control_type,
+                        accessible_label=accessible_label,
+                        page_changed=changed,
+                    )
+                )
+                pending = None
+            if changed:
+                inert_steps = 0
+            else:
                 inert_steps += 1
                 if inert_steps >= max_inert_steps:
                     return LoopResult(
                         state="blocked", steps=steps, reason=INERT_REASON
                     )
-            else:
-                inert_steps = 0
             acted_on = None
         try:
-            decision = source.choose(snapshot)
+            decision = source.choose(snapshot, tuple(history))
         except DecisionError as error:
             return LoopResult(state="error", steps=steps, reason=str(error))
         if decision.kind == "done":
@@ -178,6 +214,15 @@ def run(
             continue
         if result.status == "done":
             acted_on = observed
+            control = next(
+                (c for c in snapshot.controls if c.index == decision.index),
+                None,
+            )
+            pending = (
+                _operation(decision),
+                control.control_type if control is not None else None,
+                control.accessible_label if control is not None else None,
+            )
             continue
         if result.status == "blocked":
             return LoopResult(
