@@ -1326,3 +1326,27 @@
      changed. It never holds typed text.
   3. The last 10 entries are sent, and the number can be changed.
 - Status: written on branch history-docs, not pushed, not merged.
+
+## 2026-12-29 (trace store and offline replay)
+- Owner decisions, taken as the recommended options. Built in PR #113. The
+  code was written before a spec or plan was reviewed, and was reviewed from
+  the diff.
+  1. SQLite through stdlib `sqlite3` in `src/menu_browse/store/`. `store/` is
+     the only database access and `agent/` has no SQL. No new dependency.
+  2. Requests, replies, latency, tokens, helper text, run result and verifier
+     verdict are stored. The key and request headers are not.
+  3. Every decider attempt is one row. Replay serves the successful reply or
+     the final failure, and never retries.
+  4. Replay matches calls in order on kind, model, prompt version, state and
+     questions, with no normalization.
+  5. Identical requests are served in recorded order. Only retryable failures
+     are grouped with the call that follows.
+  6. A mismatched, missing or unused call ends the replay as error with a
+     nonzero exit code, even if the verifier passes.
+  7. Only finished record runs can be replayed.
+  8. Scope is provider calls, run result and verdict, with no per-step events.
+  9. Database files live in gitignored `traces/`. Replay reads no key.
+  10. The decider and the text helper both have replay implementations. Retry
+      rules are unchanged and 529 is not retried.
+  11. The independent verifier decides pass or fail on replay.
+- Status: written on branch trace-replay-docs, not pushed, not merged.
