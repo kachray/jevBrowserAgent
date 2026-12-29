@@ -1172,3 +1172,18 @@
   House and said done. The verifier passed with no failures.
 - This is the first full live pass. It is one run on a local page, and the city
   text came from the fake helper.
+
+## 2026-12-29 - trace store and offline replay
+
+- PR #113, merge 89e87cc, commit e1ce132 "Record runs and replay them
+  offline".
+- Added `src/menu_browse/store/`, recording and replay wrappers in `decider/`
+  and `llm/`, `scripts/replay_hotel.py` and four test files.
+- `scripts/live_hotel.py` now records to `traces/live_hotel.sqlite`.
+- `scripts/replay_hotel.py` replays the latest finished record run with no key,
+  runs the verifier itself and exits 0 only on a clean replay that passes.
+- 440 tests pass and ruff is clean, run on main after the PR #113 pull.
+- Tested with a scripted transport only. No live run has been recorded, so
+  replay of a real trace is untested.
+- Helper traces record the fake helper only, with no model or prompt version.
+- Not built: per-step events, Groq client, inspector.
