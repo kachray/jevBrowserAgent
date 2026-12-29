@@ -1187,3 +1187,13 @@
   replay of a real trace is untested.
 - Helper traces record the fake helper only, with no model or prompt version.
 - Not built: per-step events, Groq client, inspector.
+
+## 2026-12-29 - fourth live run, first recorded trace
+
+- Run on main at e3b5a46. 6 decision calls, all 200, 0.7 to 2.8 seconds, 12900
+  input tokens and 28 output tokens. No retry was needed.
+- The verifier passed with no failures. This is the second full live pass in a
+  row, both on the local page with the fake helper.
+- The run was recorded to a trace with 7 calls. scripts/replay_hotel.py
+  replayed it without a key: done in 6 steps, verifier passed, exit 0.
+- The trace file is gitignored, so a fresh clone cannot replay it yet.
