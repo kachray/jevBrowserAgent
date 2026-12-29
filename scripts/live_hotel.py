@@ -5,7 +5,9 @@ never printed or saved. The page is the local fixture served at a synthetic URL;
 every other browser request is aborted. Timeouts and status 429, 500, 502, 503
 and 504 are retried, at most 2 retries after 1 then 2 seconds; no browser
 action is retried. One run can make up to 30 decider calls (10 steps times 3
-attempts), recorded one per attempt. Nothing is written to disk.
+attempts), recorded one per attempt. With a trace database path, the provider
+calls, run result and verifier verdict are stored in SQLite; the key and request
+headers are never stored. Without one, nothing is written to disk.
 """
 
 from __future__ import annotations
@@ -22,11 +24,14 @@ from typing import TextIO
 import httpx
 from playwright.sync_api import Page, Route, sync_playwright
 
-from menu_browse.agent.decider_source import DeciderDecisionSource
+from menu_browse.agent.decider_source import PROMPT_VERSION, DeciderDecisionSource
 from menu_browse.agent.loop import LoopResult, run
 from menu_browse.decider.client import HttpDecider
+from menu_browse.decider.record import RecordingDecider
 from menu_browse.decider.retry import RetryingDecider
 from menu_browse.llm.fake import FakeFieldText
+from menu_browse.llm.record import RecordingFieldText
+from menu_browse.store.trace import DEFAULT_TRACE_PATH, TraceStore
 from menu_browse.verify.hotel import Verdict, verify_hotel
 
 CITY = "Lisbon"
@@ -201,28 +206,61 @@ def run_live(
     inner_factory: Callable[[], httpx.BaseTransport] | None = None,
     stream: TextIO | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    db_path: Path | None = None,
 ) -> int:
     transport = RecordingTransport(api_key, inner_factory)
     page.route("**/*", _serve_hotel)
     page.goto(HOTEL_URL)
-    decider = RetryingDecider(HttpDecider(api_key, transport=transport), sleep=sleep)
-    source = DeciderDecisionSource(decider, GOAL)
-    result = run(
-        page,
-        source,
-        max_steps=MAX_STEPS,
-        blocklist=BLOCKLIST,
-        max_inert_steps=MAX_INERT_STEPS,
-        field_text=FakeFieldText([CITY] * MAX_STEPS),
-    )
-    verdict = verify_hotel(page, city=CITY, filters=FILTERS, property_name=PROPERTY)
-    print_report(
-        stream if stream is not None else sys.stdout,
-        transport.calls,
-        result,
-        verdict,
-    )
-    return 0 if verdict.passed else 1
+    store: TraceStore | None = None
+    run_id: int | None = None
+    if db_path is not None:
+        store = TraceStore(db_path)
+        run_id = store.start_run("record")
+    try:
+        client = HttpDecider(api_key, transport=transport)
+        if store is not None and run_id is not None:
+            client = RecordingDecider(
+                client, store, run_id, prompt_version=PROMPT_VERSION
+            )
+        decider = RetryingDecider(client, sleep=sleep)
+        source = DeciderDecisionSource(decider, GOAL)
+        field_text: FakeFieldText | RecordingFieldText = FakeFieldText(
+            [CITY] * MAX_STEPS
+        )
+        if store is not None and run_id is not None:
+            field_text = RecordingFieldText(
+                field_text, store, run_id, model=None, prompt_version=None
+            )
+        result = run(
+            page,
+            source,
+            max_steps=MAX_STEPS,
+            blocklist=BLOCKLIST,
+            max_inert_steps=MAX_INERT_STEPS,
+            field_text=field_text,
+        )
+        verdict = verify_hotel(
+            page, city=CITY, filters=FILTERS, property_name=PROPERTY
+        )
+        if store is not None and run_id is not None:
+            store.finish_run(
+                run_id,
+                state=result.state,
+                steps=result.steps,
+                reason=result.reason,
+                passed=verdict.passed,
+                failures=verdict.failures,
+            )
+        print_report(
+            stream if stream is not None else sys.stdout,
+            transport.calls,
+            result,
+            verdict,
+        )
+        return 0 if verdict.passed else 1
+    finally:
+        if store is not None:
+            store.close()
 
 
 def main() -> int:
@@ -235,7 +273,7 @@ def main() -> int:
         try:
             context = browser.new_context()
             page = context.new_page()
-            return run_live(page, api_key)
+            return run_live(page, api_key, db_path=DEFAULT_TRACE_PATH)
         finally:
             browser.close()
 

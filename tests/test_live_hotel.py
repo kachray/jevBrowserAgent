@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import sqlite3
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -13,6 +14,8 @@ from typing import Any
 import httpx
 import pytest
 
+from menu_browse.agent.decider_source import MODEL, PROMPT_VERSION
+from menu_browse.store.trace import TraceStore
 from tests import test_hotel_run
 
 SCRIPT_PATH = Path(__file__).resolve().parents[1] / "scripts" / "live_hotel.py"
@@ -446,3 +449,80 @@ def test_key_is_stripped_before_use(monkeypatch) -> None:
 
     assert code == 0
     assert recorded == ["test-key-123"]
+
+
+def test_live_run_with_db_path_writes_trace(page, tmp_path) -> None:
+    factory, _ = _scripted_factory(FULL_SCRIPT)
+    db_path = tmp_path / "trace.sqlite"
+    store = TraceStore(db_path)
+    try:
+        code = live_hotel.run_live(
+            page,
+            "test-key-123",
+            inner_factory=factory,
+            stream=io.StringIO(),
+            sleep=lambda _: None,
+            db_path=db_path,
+        )
+        run_id = store.latest_record_run()
+        run = store.run(run_id)
+        calls = store.calls(run_id)
+    finally:
+        store.close()
+
+    assert code == 0
+    assert run.mode == "record"
+    assert run.replay_of is None
+    assert run.result_state == "done"
+    assert run.result_steps == 6
+    assert run.verifier_passed is True
+    assert run.verifier_failures == []
+    assert [call.seq for call in calls] == [1, 2, 3, 4, 5, 6, 7]
+    helpers = [call for call in calls if call.kind == "field_text"]
+    deciders = [call for call in calls if call.kind == "decider"]
+    assert len(helpers) == 1
+    assert helpers[0].seq == 2
+    assert helpers[0].model is None
+    assert helpers[0].prompt_version is None
+    assert helpers[0].request == {"goal": live_hotel.GOAL, "label": "City"}
+    assert helpers[0].reply == {"text": live_hotel.CITY}
+    assert helpers[0].input_tokens is None
+    assert helpers[0].error is None
+    assert len(deciders) == 6
+    for call in deciders:
+        assert call.model == MODEL
+        assert call.prompt_version == PROMPT_VERSION
+        assert call.input_tokens == 100
+        assert call.output_tokens == 20
+        assert call.status is None
+        assert call.error is None
+        assert call.retryable is None
+
+
+def test_live_trace_contains_no_key(page, tmp_path) -> None:
+    factory, _ = _scripted_factory(FULL_SCRIPT)
+    db_path = tmp_path / "trace.sqlite"
+
+    code = live_hotel.run_live(
+        page,
+        "test-key-123",
+        inner_factory=factory,
+        stream=io.StringIO(),
+        sleep=lambda _: None,
+        db_path=db_path,
+    )
+
+    assert code == 0
+    connection = sqlite3.connect(db_path)
+    try:
+        dumped = " ".join(
+            str(value)
+            for table in ("runs", "calls")
+            for row in connection.execute(f"SELECT * FROM {table}")
+            for value in row
+        )
+    finally:
+        connection.close()
+    assert "test-key-123" not in dumped
+    assert "Authorization" not in dumped
+    assert "Bearer" not in dumped
