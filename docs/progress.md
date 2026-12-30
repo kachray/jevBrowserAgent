@@ -1211,3 +1211,15 @@
 - A local clone in another folder on the same machine replayed the committed
   file: verifier passed, exit 0.
 - Next slice: eval cases and safety fixtures.
+
+## 2026-12-30 - first offline eval cases
+
+- PR #116, merge 64a9e75, merged the synthetic demo recording into main.
+- Branch eval-cases, commit a94e8fc "Add the first eight offline eval cases",
+  on top of 64a9e75. Not merged when this entry was written.
+- Added tests/test_eval_cases.py: 8 offline cases E01 to E08 and 3 safety
+  tests, all with scripted choices and the fake text helper.
+- 457 tests pass and ruff check . --no-cache is clean.
+- The cases test the loop, guard and verifier, not model quality or injection
+  resistance. The blocklist is local to the tests.
+- Still to do: at least 20 cases and evals/report.md.
