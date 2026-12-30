@@ -101,6 +101,14 @@ def run(
     actions in a row the run ends as blocked, before the source is asked
     again. A changed page or a stale result resets the count.
 
+    A done action becomes an ActionEntry once the next snapshot is read. The
+    entry holds the operation, the control type, the accessible label and
+    page_changed, which is true when that snapshot differs from the one the
+    action was chosen from, ignoring observation_id. It never holds typed
+    text, and a stale result adds no entry. The loop keeps every entry from
+    the run in order and passes a tuple copy to source.choose with each
+    snapshot.
+
     A decision of kind "done" ends the run as done without calling
     guarded_act. It is a suggestion from the source, not a verified pass.
 

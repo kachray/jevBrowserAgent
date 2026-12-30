@@ -1350,3 +1350,12 @@
       rules are unchanged and 529 is not retried.
   11. The independent verifier decides pass or fail on replay.
 - Status: written on branch trace-replay-docs, not pushed, not merged.
+
+## 2026-12-30 (synthetic demo recording)
+- The committed demo, `demo/hotel.sqlite`, is a synthetic SQLite recording
+  made with the fake decider and the fake text helper. No live replies are
+  committed.
+- Reason: the NVIDIA API Trial Terms of Service (v. September 19, 2025)
+  section 4.2 restricts distributing Generated Content, while section 6.3
+  says the user owns it unless an accompanying license says otherwise.
+  Publishing is not clearly permitted. This is not legal advice.
