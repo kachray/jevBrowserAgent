@@ -168,8 +168,13 @@ Python: `.python-version` pins 3.14, and the venv runs 3.14.10. Ruff treats
 Unverified candidate, only if a JS snapshot file is ever added:
 `node --check <path>`.
 
-Still UNKNOWN: the dev server, type check, format, eval suite, replay demo,
-smoke test, build, production start.
+Still UNKNOWN: the dev server, type check, format, eval suite, smoke test,
+build, production start.
+
+## Scripts
+- `scripts/replay_hotel.py` replays a recorded run offline. `--db` picks the
+  database, and replay appends a run row to it.
+- `scripts/record_demo.py` rewrites `demo/hotel.sqlite` using fakes only.
 
 ## Maintaining this file
 Keep it at or under 200 lines. Add a rule only if it is broad, stable, and verifiable. Move procedures and long detail into docs and reference them by path.

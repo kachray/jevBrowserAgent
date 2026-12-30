@@ -18,6 +18,16 @@ Early. What is built and what is not is recorded in `docs/progress.md`.
 
 Requires Python 3.12 or newer. Developed on 3.14.
 
+Replay the committed synthetic demo offline with no API key:
+
+    New-Item -ItemType Directory -Force traces | Out-Null
+    Copy-Item demo\hotel.sqlite traces\demo.sqlite
+    uv run python scripts/replay_hotel.py --db traces/demo.sqlite
+
+The demo recording is made with a fake decider and a fake text helper, not
+model output. See `demo/README.md`. Without `--db`,
+`scripts/replay_hotel.py` replays the latest recorded live run.
+
 ## Attribution
 
 Inspired by Browser Use's MIT-licensed `jev-ultrafast`. MenuBrowse

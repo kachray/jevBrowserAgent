@@ -1197,3 +1197,17 @@
 - The run was recorded to a trace with 7 calls. scripts/replay_hotel.py
   replayed it without a key: done in 6 steps, verifier passed, exit 0.
 - The trace file is gitignored, so a fresh clone cannot replay it yet.
+
+## 2026-12-30 - committed synthetic demo recording
+
+- Branch demo-recording, commit d8fd8fe "Add synthetic hotel demo recording
+  with replay tests". Not merged when this entry was written, so no PR number
+  applies.
+- Added demo/hotel.sqlite, scripts/record_demo.py, demo/README.md and
+  tests/test_demo_replay.py with 6 tests. The recording is synthetic: made
+  with FakeDecider and FakeFieldText, not model output, 7 calls in one record
+  run. README.md gained a short offline replay part.
+- 446 tests pass and ruff check . --no-cache is clean.
+- A local clone in another folder on the same machine replayed the committed
+  file: verifier passed, exit 0.
+- Next slice: eval cases and safety fixtures.
