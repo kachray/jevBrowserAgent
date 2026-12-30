@@ -1359,3 +1359,18 @@
   section 4.2 restricts distributing Generated Content, while section 6.3
   says the user owns it unless an accompanying license says otherwise.
   Publishing is not clearly permitted. This is not legal advice.
+
+## 2026-12-31 (eval cases and offline report)
+- Accepted by the owner after reviewing the result.
+  1. The report covers all 20 cases, E01 to E20.
+  2. No timing or cost columns. It states provider calls 0 and cost none.
+     Fake milliseconds and fake tokens are not measurements.
+  3. Freshness is checked by rerunning the cases and comparing the full text,
+     not by a source hash alone.
+  4. The blocklist stays an exact match on the normalised label, so `Pay now`
+     is allowed. Known limitation, no source change.
+  5. No aggregate pass count in the report, to avoid a pass-rate reading.
+- E13 sets the chosen option to 0.1 and one other offered option to 0.9, so
+  the probabilities sum to 1 and the highest-probability check fires.
+- E08 makes 8 decider asks for 9 steps: the inert check runs before the
+  source is asked on the final step.

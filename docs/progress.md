@@ -1223,3 +1223,23 @@
 - The cases test the loop, guard and verifier, not model quality or injection
   resistance. The blocklist is local to the tests.
 - Still to do: at least 20 cases and evals/report.md.
+
+## 2026-12-31 - twenty eval cases and offline report
+
+- PR #117, merge 1cc80d9, merged the eval-cases branch into main.
+- Branch eval-report on top of 1cc80d9. Not merged when this entry was
+  written.
+- tests/test_eval_cases.py now has 20 cases E01 to E20 and 4 safety tests,
+  one parametrized over four labels.
+  New cases: E09 source blocked, E10 step limit, E11 timeout, E12 probabilities
+  not summing to 1, E13 chosen option not highest, E14 helper error, E15
+  helper empty, E16 helper non-string, E17 stale target then recovery, E18
+  blocklist case and spacing, E19 injected Pay text present, E20 password and
+  hidden controls absent.
+- scripts/write_eval_report.py runs all 20 cases offline on the hotel fixture
+  and writes evals/report.md. The report has no date, timing, totals or pass
+  rate. tests/test_eval_report.py reruns the cases and fails if the committed
+  report differs.
+- 474 tests pass and ruff check . --no-cache is clean.
+- Known, not changed under src/: the blocklist is an exact match on the
+  normalised label, so Pay now is not blocked.
