@@ -1374,3 +1374,24 @@
   the probabilities sum to 1 and the highest-probability check fires.
 - E08 makes 8 decider asks for 9 steps: the inert check runs before the
   source is asked on the final step.
+
+## 2026-12-31 (Wikipedia verifier)
+- Accepted by the owner after review, built on branch wikipedia-verifier
+  (not pushed, not merged). The pass rules are recorded here because docs/
+  evaluation.md does not exist yet.
+  1. Offline tests reach a Wikipedia URL through Playwright page.route with a
+     local fixture. No test uses the network.
+  2. The caller passes both path and display title. The verifier does not
+     normalise a title into a URL. Both paths are percent-decoded before
+     comparing.
+  3. The query must be empty; a fragment is ignored.
+  4. Host is exactly en.wikipedia.org with no port, https only.
+  5. Pass needs the exact URL, a visible #firstHeading equal to the title, and
+     no visible .noarticletext notice. Exact URL alone is not enough.
+  6. A redirect to the canonical path passes; the final URL is what is judged.
+  7. A missing-article page passes the URL and title checks and fails only
+     NO_ARTICLE.
+  8. The fixture article is invented (Marigold Lantern), so no Wikipedia text
+     is copied.
+- Still Unknown, check on an opt-in live run before W01/W02: that the live
+  page uses #firstHeading and .noarticletext.
