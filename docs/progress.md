@@ -1243,3 +1243,25 @@
 - 474 tests pass and ruff check . --no-cache is clean.
 - Known, not changed under src/: the blocklist is an exact match on the
   normalised label, so Pay now is not blocked.
+
+## 2026-12-31 - Wikipedia verifier on a local fixture
+
+- Branch wikipedia-verifier. Not merged when this entry was written. The
+  eval-report branch was merged into main (merge 8437d6e).
+- src/menu_browse/verify/wikipedia.py adds verify_wikipedia(page, *, path,
+  title), reusing Verdict from verify/hotel.py. It reads the page through its
+  own Playwright calls and never reads the loop result.
+- Pass rules: https on en.wikipedia.org with no port, path exactly the given
+  path after percent-decoding both paths, empty query (fragment ignored);
+  #firstHeading visible with stripped text equal to title; no visible
+  .noarticletext notice. Failures: WRONG_URL, WRONG_TITLE, NO_ARTICLE,
+  UNREADABLE (returned alone).
+- Five invented fixtures under tests/fixtures/, title Marigold Lantern: target
+  article, longer-title article, search results, missing article,
+  disambiguation. No live Wikipedia call and no copied text.
+- tests/test_wikipedia_verifier.py answers every browser request from a local
+  fixture by page.route and aborts anything unmapped, so no test uses the
+  network. 24 tests, parametrized cases included.
+- 498 tests pass and ruff check . --no-cache is clean.
+- Unknown until an opt-in live run: that the live page uses #firstHeading and
+  .noarticletext.
