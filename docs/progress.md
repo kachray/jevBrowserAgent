@@ -1283,3 +1283,12 @@
   fakes only. tests/test_demo_replay.py asserts the committed demo has
   events and that regeneration reproduces them.
 - 516 tests pass and ruff check . --no-cache is clean.
+
+## 2026-12-31 - offline trace inspector
+- PR #120, merge 1b37d28, merged the trace-events branch into main.
+- Branch inspector on top of 1b37d28, commit 463225a "Add the offline trace
+  inspector". Not merged when this entry was written.
+- scripts/inspect_run.py renders one recorded run as a static offline HTML
+  page from a read-only database.
+- 550 tests pass and ruff check . --no-cache is clean.
+- The page's visual layout has not been confirmed in a browser.

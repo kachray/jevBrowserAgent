@@ -1408,3 +1408,20 @@
   5. Exceptions raised by the event sink propagate and are not swallowed.
   6. Replay runs record no events.
   7. The synthetic demo was regenerated, and its database now holds events.
+
+## 2026-12-31 (offline trace inspector)
+- Accepted by the owner, built on branch inspector (commit 463225a, not
+  merged when this entry was written). This closes open decision D12
+  (inspector UI approach) in docs/development-context.md. It departs from
+  assumption A03 (FastAPI backend) and recommendation R05 (SSE live log):
+  the page has no server and no script.
+  1. The inspector is a static HTML file with no server and no script.
+     scripts/inspect_run.py renders one recorded run from a read-only
+     database.
+  2. It reads through `store/readonly.py` in SQLite read-only mode and
+     never uses TraceStore.
+  3. Output must end in .html, else the script exits 2 and writes nothing.
+     The default output is `traces/inspector.html`.
+  4. Emails and phone numbers in stored text are redacted. Numbers and
+     plain decimals are not.
+  5. The package is `inspector/`.

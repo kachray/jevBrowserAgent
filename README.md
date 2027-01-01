@@ -28,6 +28,13 @@ The demo recording is made with a fake decider and a fake text helper, not
 model output. See `demo/README.md`. Without `--db`,
 `scripts/replay_hotel.py` replays the latest recorded live run.
 
+Inspect the committed demo:
+
+    uv run python scripts/inspect_run.py --db demo/hotel.sqlite
+
+Then open `traces/inspector.html`. The page is offline and the run does not
+change the database.
+
 ## Attribution
 
 Inspired by Browser Use's MIT-licensed `jev-ultrafast`. MenuBrowse
