@@ -1265,3 +1265,21 @@
 - 498 tests pass and ruff check . --no-cache is clean.
 - Unknown until an opt-in live run: that the live page uses #firstHeading and
   .noarticletext.
+
+## 2026-12-31 - step events and text helper call cap
+
+- PR #119, merge e7bfcb4, merged the wikipedia-verifier branch into main.
+- Branch trace-events on top of e7bfcb4, commit 680d652 "Record step events
+  and cap text helper calls". Not merged when this entry was written.
+- src/menu_browse/store/trace.py adds an events table: one row per step
+  phase, with seq, step, kind and data. Kinds are observe, choose,
+  field_text and act. Old databases get an empty events table on open.
+- loop.run emits one event per phase through an optional event_sink. Events
+  hold no typed text and no confidence value. Sink exceptions propagate.
+- loop.run takes max_field_text_calls, default None for no cap. The live,
+  replay and demo scripts pass 3. A capped call blocks the run with "the
+  text helper call cap was reached".
+- demo/hotel.sqlite regenerated with uv run python scripts/record_demo.py,
+  fakes only. tests/test_demo_replay.py asserts the committed demo has
+  events and that regeneration reproduces them.
+- 516 tests pass and ruff check . --no-cache is clean.

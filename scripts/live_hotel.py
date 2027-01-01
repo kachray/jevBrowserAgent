@@ -6,8 +6,9 @@ every other browser request is aborted. Timeouts and status 429, 500, 502, 503
 and 504 are retried, at most 2 retries after 1 then 2 seconds; no browser
 action is retried. One run can make up to 30 decider calls (10 steps times 3
 attempts), recorded one per attempt. With a trace database path, the provider
-calls, run result and verifier verdict are stored in SQLite; the key and request
-headers are never stored. Without one, nothing is written to disk.
+calls, step events, run result and verifier verdict are stored in SQLite; the
+key and request headers are never stored. Without one, nothing is written to
+disk.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import TextIO
 
@@ -46,6 +48,7 @@ MAX_INERT_STEPS = 3
 
 MAX_STEPS = 10
 MAX_CALLS = MAX_STEPS * 3
+MAX_FIELD_TEXT_CALLS = 3
 HOTEL_URL = "https://hotel.invalid/hotel_page.html"
 FIXTURE_PATH = (
     Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "hotel_page.html"
@@ -231,6 +234,9 @@ def run_live(
             field_text = RecordingFieldText(
                 field_text, store, run_id, model=None, prompt_version=None
             )
+        event_sink = None
+        if store is not None and run_id is not None:
+            event_sink = partial(store.record_event, run_id)
         result = run(
             page,
             source,
@@ -238,6 +244,8 @@ def run_live(
             blocklist=BLOCKLIST,
             max_inert_steps=MAX_INERT_STEPS,
             field_text=field_text,
+            max_field_text_calls=MAX_FIELD_TEXT_CALLS,
+            event_sink=event_sink,
         )
         verdict = verify_hotel(
             page, city=CITY, filters=FILTERS, property_name=PROPERTY

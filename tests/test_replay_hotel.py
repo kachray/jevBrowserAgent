@@ -106,6 +106,24 @@ def test_replay_uses_own_verdict(page, tmp_path, monkeypatch) -> None:
     assert runs[-1][6] == 0
 
 
+def test_replay_passes_helper_cap(page, tmp_path, monkeypatch) -> None:
+    db_path = tmp_path / "trace.sqlite"
+    _record(page, db_path)
+    seen: dict[str, object] = {}
+    real_run = replay_hotel.run
+
+    def spy(*args, **kwargs):
+        seen.update(kwargs)
+        return real_run(*args, **kwargs)
+
+    monkeypatch.setattr(replay_hotel, "run", spy)
+
+    code, _, _ = _replay(page, db_path)
+
+    assert code == 0
+    assert seen["max_field_text_calls"] == live_hotel.MAX_FIELD_TEXT_CALLS
+
+
 def test_replay_mismatch_exits_nonzero(page, tmp_path) -> None:
     db_path = tmp_path / "trace.sqlite"
     record_run_id = _record(page, db_path)

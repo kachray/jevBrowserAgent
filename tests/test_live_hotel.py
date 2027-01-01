@@ -15,6 +15,7 @@ import httpx
 import pytest
 
 from menu_browse.agent.decider_source import MODEL, PROMPT_VERSION
+from menu_browse.agent.loop import FIELD_TEXT_CAP_REASON
 from menu_browse.store.trace import TraceStore
 from tests import test_hotel_run
 
@@ -467,6 +468,7 @@ def test_live_run_with_db_path_writes_trace(page, tmp_path) -> None:
         run_id = store.latest_record_run()
         run = store.run(run_id)
         calls = store.calls(run_id)
+        events = store.events(run_id)
     finally:
         store.close()
 
@@ -497,6 +499,28 @@ def test_live_run_with_db_path_writes_trace(page, tmp_path) -> None:
         assert call.status is None
         assert call.error is None
         assert call.retryable is None
+    assert [event.seq for event in events] == list(range(1, len(events) + 1))
+    assert [(event.step, event.kind) for event in events] == [
+        (1, "observe"),
+        (1, "choose"),
+        (1, "field_text"),
+        (1, "act"),
+        (2, "observe"),
+        (2, "choose"),
+        (2, "act"),
+        (3, "observe"),
+        (3, "choose"),
+        (3, "act"),
+        (4, "observe"),
+        (4, "choose"),
+        (4, "act"),
+        (5, "observe"),
+        (5, "choose"),
+        (5, "act"),
+        (6, "observe"),
+        (6, "choose"),
+    ]
+    assert "Lisbon" not in repr([event.data for event in events])
 
 
 def test_live_trace_contains_no_key(page, tmp_path) -> None:
@@ -517,12 +541,51 @@ def test_live_trace_contains_no_key(page, tmp_path) -> None:
     try:
         dumped = " ".join(
             str(value)
-            for table in ("runs", "calls")
+            for table in ("runs", "calls", "events")
             for row in connection.execute(f"SELECT * FROM {table}")
             for value in row
+        )
+        event_data = " ".join(
+            str(row[0]) for row in connection.execute("SELECT data FROM events")
         )
     finally:
         connection.close()
     assert "test-key-123" not in dumped
     assert "Authorization" not in dumped
     assert "Bearer" not in dumped
+    assert "Lisbon" not in event_data
+
+
+def test_live_run_respects_helper_cap(page, tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(live_hotel, "MAX_FIELD_TEXT_CALLS", 0)
+    factory, seen = _scripted_factory(FULL_SCRIPT)
+    db_path = tmp_path / "trace.sqlite"
+    store = TraceStore(db_path)
+    try:
+        code = live_hotel.run_live(
+            page,
+            "test-key-123",
+            inner_factory=factory,
+            stream=io.StringIO(),
+            sleep=lambda _: None,
+            db_path=db_path,
+        )
+        run_id = store.latest_record_run()
+        run = store.run(run_id)
+        events = store.events(run_id)
+    finally:
+        store.close()
+
+    assert code == 1
+    assert len(seen) == 1
+    assert run.result_state == "blocked"
+    assert run.result_steps == 1
+    assert run.result_reason == FIELD_TEXT_CAP_REASON
+    field_events = [event for event in events if event.kind == "field_text"]
+    assert [event.data for event in field_events] == [
+        {"index": 0, "outcome": "capped", "reason": FIELD_TEXT_CAP_REASON}
+    ]
+
+
+def test_helper_cap_constant() -> None:
+    assert live_hotel.MAX_FIELD_TEXT_CALLS == 3

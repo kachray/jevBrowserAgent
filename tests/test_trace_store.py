@@ -7,7 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from menu_browse.store.trace import RecordedCall, RunRecord, TraceStore
+from menu_browse.store.trace import (
+    RecordedCall,
+    RecordedEvent,
+    RunRecord,
+    TraceStore,
+)
 
 
 def _call(seq: int = 0, kind: str = "decider") -> RecordedCall:
@@ -27,7 +32,14 @@ def _call(seq: int = 0, kind: str = "decider") -> RecordedCall:
     )
 
 
-def test_schema_creates_runs_and_calls(tmp_path: Path) -> None:
+class _Event:
+    def __init__(self, step: int, kind: str, data: dict) -> None:
+        self.step = step
+        self.kind = kind
+        self.data = data
+
+
+def test_schema_creates_runs_calls_and_events(tmp_path: Path) -> None:
     path = tmp_path / "nested" / "trace.sqlite"
     TraceStore(path).close()
 
@@ -39,11 +51,18 @@ def test_schema_creates_runs_and_calls(tmp_path: Path) -> None:
                 "SELECT name FROM sqlite_master WHERE type = 'table'"
             )
         }
-        assert {"runs", "calls"} <= tables
+        assert {"runs", "calls", "events"} <= tables
         runs_cols = [row[1] for row in conn.execute("PRAGMA table_info(runs)")]
         calls_cols = [row[1] for row in conn.execute("PRAGMA table_info(calls)")]
+        events_cols = [row[1] for row in conn.execute("PRAGMA table_info(events)")]
+        events_fks = [
+            (row[2], row[3], row[4])
+            for row in conn.execute("PRAGMA foreign_key_list(events)")
+        ]
     finally:
         conn.close()
+    assert events_cols == ["event_id", "run_id", "seq", "step", "kind", "data"]
+    assert events_fks == [("runs", "run_id", "run_id")]
     assert runs_cols == [
         "run_id",
         "created_at",
@@ -153,6 +172,72 @@ def test_latest_record_run_ignores_unfinished_runs(tmp_path: Path) -> None:
     store.start_run("record")
 
     assert store.latest_record_run() == finished_id
+    store.close()
+
+
+def test_old_database_without_events_gets_empty_table(tmp_path: Path) -> None:
+    path = tmp_path / "old.sqlite"
+    store = TraceStore(path)
+    run_id = store.start_run("record")
+    store.finish_run(
+        run_id, state="done", steps=1, reason="done", passed=True, failures=[]
+    )
+    store.close()
+    conn = sqlite3.connect(path)
+    try:
+        conn.execute("DROP TABLE events")
+        conn.commit()
+    finally:
+        conn.close()
+
+    reopened = TraceStore(path)
+    try:
+        assert reopened.events(run_id) == []
+        assert reopened.run(run_id).result_state == "done"
+    finally:
+        reopened.close()
+
+
+def test_record_and_read_events_in_order(tmp_path: Path) -> None:
+    store = TraceStore(tmp_path / "trace.sqlite")
+    run_id = store.start_run("record")
+    store.record_event(
+        run_id, _Event(step=1, kind="observe", data={"control_count": 0})
+    )
+    store.record_event(
+        run_id,
+        _Event(step=1, kind="choose", data={"outcome": "chosen", "kind": "done"}),
+    )
+
+    events = store.events(run_id)
+
+    assert events == [
+        RecordedEvent(seq=1, step=1, kind="observe", data={"control_count": 0}),
+        RecordedEvent(
+            seq=2, step=1, kind="choose", data={"outcome": "chosen", "kind": "done"}
+        ),
+    ]
+    store.close()
+
+
+def test_events_are_numbered_per_run(tmp_path: Path) -> None:
+    store = TraceStore(tmp_path / "trace.sqlite")
+    first = store.start_run("record")
+    second = store.start_run("record")
+    store.record_event(first, _Event(step=1, kind="observe", data={}))
+    store.record_event(second, _Event(step=1, kind="observe", data={}))
+
+    assert [event.seq for event in store.events(first)] == [1]
+    assert [event.seq for event in store.events(second)] == [1]
+    store.close()
+
+
+def test_record_event_rejects_unknown_kind(tmp_path: Path) -> None:
+    store = TraceStore(tmp_path / "trace.sqlite")
+    run_id = store.start_run("record")
+    with pytest.raises(ValueError):
+        store.record_event(run_id, _Event(step=1, kind="terminal", data={}))
+    assert store.events(run_id) == []
     store.close()
 
 
