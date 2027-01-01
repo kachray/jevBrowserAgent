@@ -73,6 +73,7 @@ def run_replay(
         blocklist=live_hotel.BLOCKLIST,
         max_inert_steps=live_hotel.MAX_INERT_STEPS,
         field_text=field_text,
+        max_field_text_calls=live_hotel.MAX_FIELD_TEXT_CALLS,
     )
     verdict = verify_hotel(
         page,

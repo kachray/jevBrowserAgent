@@ -53,6 +53,18 @@ def _rows(db_path: Path):
         connection.close()
 
 
+def _event_rows(db_path: Path):
+    connection = sqlite3.connect(db_path)
+    try:
+        return list(
+            connection.execute(
+                "SELECT run_id, seq, step, kind, data FROM events ORDER BY seq"
+            )
+        )
+    finally:
+        connection.close()
+
+
 def _guard_env(monkeypatch) -> None:
     monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
     real_open = open
@@ -180,6 +192,25 @@ def test_committed_demo_is_synthetic_and_self_consistent() -> None:
         assert marker not in raw
 
 
+def test_committed_demo_has_events() -> None:
+    events = _event_rows(DEMO_DB)
+    run_id = _rows(DEMO_DB)[0][0][0]
+
+    assert events
+    assert {row[0] for row in events} == {run_id}
+    assert [row[1] for row in events] == list(range(1, len(events) + 1))
+    kinds = [row[3] for row in events]
+    assert kinds[0] == "observe"
+    assert "choose" in kinds
+    assert "field_text" in kinds
+    assert "act" in kinds
+    assert "terminal" not in kinds
+    for row in events:
+        data = json.loads(row[4])
+        assert "confidence" not in data
+        assert "Lisbon" not in row[4]
+
+
 def test_record_demo_regenerates_the_committed_recording(
     page, tmp_path, monkeypatch
 ) -> None:
@@ -195,6 +226,9 @@ def test_record_demo_regenerates_the_committed_recording(
     assert [row[1:] for row in new_runs] == [row[1:] for row in committed_runs]
     assert [row[1:6] + row[7:] for row in new_calls] == [
         row[1:6] + row[7:] for row in committed_calls
+    ]
+    assert [row[1:] for row in _event_rows(db_path)] == [
+        row[1:] for row in _event_rows(DEMO_DB)
     ]
 
 

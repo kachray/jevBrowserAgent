@@ -1349,3 +1349,309 @@ def test_inert_limit_still_returns_blocked_before_choose(monkeypatch):
     assert result == LoopResult(state="blocked", steps=2, reason=INERT)
     assert source.calls == 1
     assert events == ["observe", "choose", "act", "observe"]
+
+
+def test_helper_cap_blocks_before_extra_call(monkeypatch):
+    page = object()
+    first = _snapshot_with([_text_input()])
+    second = _snapshot_with([_text_input(), _text_input(index=1, label="Town")])
+    observe = FakeObserve([first, second, second])
+    source = FakeDecisionSource(
+        [_fill(), _fill(index=1), Decision(kind="done", index=0)]
+    )
+    act = FakeGuardedAct(
+        [
+            ActionResult(status="done", reason="the text was filled"),
+            ActionResult(status="done", reason="the text was filled"),
+        ]
+    )
+    _patch(monkeypatch, observe, act)
+    helper = FakeFieldText(["Lisbon", "Sintra"])
+
+    result = run(
+        page,
+        source,
+        max_steps=5,
+        blocklist=(),
+        field_text=helper,
+        max_field_text_calls=1,
+    )
+
+    assert result == LoopResult(
+        state="blocked", steps=2, reason=loop.FIELD_TEXT_CAP_REASON
+    )
+    assert helper.calls == [("book a hotel", "City")]
+    assert len(act.calls) == 1
+
+
+def test_helper_cap_none_allows_every_call(monkeypatch):
+    page = object()
+    first = _snapshot_with([_text_input()])
+    second = _snapshot_with([_text_input(), _text_input(index=1, label="Town")])
+    observe = FakeObserve([first, second, second])
+    source = FakeDecisionSource(
+        [_fill(), _fill(index=1), Decision(kind="done", index=0)]
+    )
+    act = FakeGuardedAct(
+        [
+            ActionResult(status="done", reason="the text was filled"),
+            ActionResult(status="done", reason="the text was filled"),
+        ]
+    )
+    _patch(monkeypatch, observe, act)
+    helper = FakeFieldText(["Lisbon", "Sintra"])
+
+    result = run(
+        page,
+        source,
+        max_steps=5,
+        blocklist=(),
+        field_text=helper,
+        max_field_text_calls=None,
+    )
+
+    assert result == LoopResult(state="done", steps=3, reason=SOURCE_DONE)
+    assert len(helper.calls) == 2
+
+
+def test_helper_cap_zero_blocks_first_call(monkeypatch):
+    page = object()
+    snapshot = _snapshot_with([_text_input()])
+    observe = FakeObserve([snapshot])
+    source = FakeDecisionSource([_fill()])
+    act = FakeGuardedAct([])
+    _patch(monkeypatch, observe, act)
+    helper = FakeFieldText(["Lisbon"])
+
+    result = run(
+        page,
+        source,
+        max_steps=5,
+        blocklist=(),
+        field_text=helper,
+        max_field_text_calls=0,
+    )
+
+    assert result == LoopResult(
+        state="blocked", steps=1, reason=loop.FIELD_TEXT_CAP_REASON
+    )
+    assert helper.calls == []
+    assert act.calls == []
+
+
+def test_helper_error_outcome_emits_field_text_event(monkeypatch):
+    page = object()
+    snapshot = _snapshot_with([_text_input()])
+    observe = FakeObserve([snapshot])
+    source = FakeDecisionSource([_fill()])
+    act = FakeGuardedAct([])
+    _patch(monkeypatch, observe, act)
+    records, sink = _event_records()
+
+    result = run(
+        page,
+        source,
+        max_steps=5,
+        blocklist=(),
+        field_text=FakeFieldText([FieldTextError("boom")]),
+        event_sink=sink,
+    )
+
+    assert result == LoopResult(
+        state="error", steps=1, reason=HELPER_ERROR_REASON
+    )
+    field_event = next(e for e in records if e.kind == "field_text")
+    assert field_event.data == {
+        "index": 0,
+        "outcome": "error",
+        "reason": HELPER_ERROR_REASON,
+    }
+
+
+def test_helper_cap_not_touched_by_click(monkeypatch):
+    page = object()
+    snapshot = _snapshot("0")
+    observe = FakeObserve([snapshot, _snapshot("1")])
+    source = FakeDecisionSource([CLICK, FINISH])
+    act = FakeGuardedAct([ACTED])
+    _patch(monkeypatch, observe, act)
+
+    result = run(
+        page,
+        source,
+        max_steps=5,
+        blocklist=(),
+        max_field_text_calls=0,
+    )
+
+    assert result == LoopResult(state="done", steps=2, reason=SOURCE_DONE)
+
+
+def _event_records():
+    records = []
+
+    class Sink:
+        def __call__(self, event):
+            records.append(event)
+
+    return records, Sink()
+
+
+def test_events_follow_step_phases_in_order(monkeypatch):
+    page = object()
+    tracker = []
+    snapshot = _snapshot_with([_text_input()])
+    observe = FakeObserve([snapshot, snapshot], tracker)
+    source = FakeDecisionSource([_fill(), FINISH], tracker)
+    act = FakeGuardedAct(
+        [ActionResult(status="done", reason="the text was filled")], tracker
+    )
+    _patch(monkeypatch, observe, act)
+    records, sink = _event_records()
+
+    result = run(
+        page,
+        source,
+        max_steps=5,
+        blocklist=(),
+        field_text=FakeFieldText(["Lisbon"]),
+        event_sink=sink,
+    )
+
+    assert result == LoopResult(state="done", steps=2, reason=SOURCE_DONE)
+    assert [(e.step, e.kind) for e in records] == [
+        (1, "observe"),
+        (1, "choose"),
+        (1, "field_text"),
+        (1, "act"),
+        (2, "observe"),
+        (2, "choose"),
+    ]
+    assert records[0].data == {
+        "fingerprint": snapshot.fingerprint,
+        "control_count": 1,
+        "page_changed": None,
+    }
+    assert records[1].data == {
+        "outcome": "chosen",
+        "kind": "fill",
+        "index": 0,
+        "reason": None,
+    }
+    assert records[2].data == {
+        "index": 0,
+        "outcome": "text",
+        "reason": None,
+    }
+    assert "Lisbon" not in repr(records[2].data)
+    assert records[3].data == {
+        "kind": "fill",
+        "index": 0,
+        "status": "done",
+        "reason": None,
+        "inert_count": 0,
+    }
+    assert records[4].data["page_changed"] is False
+    assert records[5].data == {
+        "outcome": "chosen",
+        "kind": "done",
+        "index": 0,
+        "reason": None,
+    }
+
+
+def test_event_sink_does_not_change_loop_result(monkeypatch):
+    page = object()
+    snapshot = _snapshot_with([_text_input()])
+    script = [_fill(), FINISH]
+
+    def execute(sink):
+        observe = FakeObserve([snapshot, _snapshot("1")])
+        source = FakeDecisionSource(script)
+        act = FakeGuardedAct(
+            [ActionResult(status="done", reason="the text was filled")]
+        )
+        _patch(monkeypatch, observe, act)
+        return run(
+            page,
+            source,
+            max_steps=5,
+            blocklist=(),
+            field_text=FakeFieldText(["Lisbon"]),
+            event_sink=sink,
+        )
+
+    records, sink = _event_records()
+    with_sink = execute(sink)
+    without_sink = execute(None)
+
+    assert with_sink == without_sink
+    assert records
+
+
+def test_event_sink_exception_propagates(monkeypatch):
+    page = object()
+    snapshot = _snapshot_with([_text_input()])
+    observe = FakeObserve([snapshot, _snapshot("1")])
+    source = FakeDecisionSource([_fill(), FINISH])
+    act = FakeGuardedAct(
+        [ActionResult(status="done", reason="the text was filled")]
+    )
+    _patch(monkeypatch, observe, act)
+
+    def sink(event):
+        raise RuntimeError("sink failed")
+
+    with pytest.raises(RuntimeError, match="sink failed"):
+        run(
+            page,
+            source,
+            max_steps=5,
+            blocklist=(),
+            field_text=FakeFieldText(["Lisbon"]),
+            event_sink=sink,
+        )
+
+
+def test_events_record_error_outcomes(monkeypatch):
+    observe = RaisingObserve()
+    act = FakeGuardedAct([])
+    _patch(monkeypatch, observe, act)
+    records, sink = _event_records()
+
+    result = run(
+        object(),
+        FakeDecisionSource([]),
+        max_steps=5,
+        blocklist=(),
+        event_sink=sink,
+    )
+
+    assert result == LoopResult(
+        state="error", steps=1, reason=OBSERVE_FAILED_REASON
+    )
+    assert [(e.step, e.kind) for e in records] == [(1, "observe")]
+    assert records[0].data["error"] == OBSERVE_FAILED_REASON
+
+
+def test_choose_event_records_decision_error(monkeypatch):
+    page = object()
+    snapshot = _snapshot("0")
+    observe = FakeObserve([snapshot])
+    source = RaisingDecisionSource(DecisionError("no decision"))
+    act = FakeGuardedAct([])
+    _patch(monkeypatch, observe, act)
+    records, sink = _event_records()
+
+    result = run(
+        page,
+        source,
+        max_steps=5,
+        blocklist=(),
+        event_sink=sink,
+    )
+
+    assert result.state == "error"
+    assert [e.kind for e in records] == ["observe", "choose"]
+    assert records[1].data["outcome"] == "error"
+    assert records[1].data["reason"] == result.reason

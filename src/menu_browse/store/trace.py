@@ -44,7 +44,18 @@ CREATE TABLE IF NOT EXISTS calls (
   retryable INTEGER,
   UNIQUE (run_id, seq)
 );
+CREATE TABLE IF NOT EXISTS events (
+  event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  run_id INTEGER NOT NULL REFERENCES runs(run_id),
+  seq INTEGER NOT NULL,
+  step INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  data TEXT NOT NULL,
+  UNIQUE (run_id, seq)
+);
 """
+
+EVENT_KINDS = ("observe", "choose", "field_text", "act")
 
 
 def _strict() -> ConfigDict:
@@ -66,6 +77,15 @@ class RecordedCall(BaseModel):
     output_tokens: int | None
     error: str | None
     retryable: bool | None
+
+
+class RecordedEvent(BaseModel):
+    model_config = _strict()
+
+    seq: int
+    step: int
+    kind: Literal["observe", "choose", "field_text", "act"]
+    data: dict[str, Any]
 
 
 class RunRecord(BaseModel):
@@ -143,6 +163,24 @@ class TraceStore:
         )
         self._conn.commit()
 
+    def record_event(self, run_id: int, event: Any) -> None:
+        # Any object with step, kind and data is accepted; kind is checked here.
+        if event.kind not in EVENT_KINDS:
+            raise ValueError(f"unknown event kind: {event.kind}")
+        next_seq = self._conn.execute(
+            "SELECT COALESCE(MAX(seq), 0) + 1 FROM events WHERE run_id = ?",
+            (run_id,),
+        ).fetchone()[0]
+        data_json = json.dumps(
+            event.data, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+        )
+        self._conn.execute(
+            "INSERT INTO events (run_id, seq, step, kind, data)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (run_id, next_seq, event.step, event.kind, data_json),
+        )
+        self._conn.commit()
+
     def finish_run(
         self,
         run_id: int,
@@ -200,6 +238,22 @@ class TraceStore:
                 )
             )
         return calls
+
+    def events(self, run_id: int) -> list[RecordedEvent]:
+        rows = self._conn.execute(
+            "SELECT seq, step, kind, data FROM events"
+            " WHERE run_id = ? ORDER BY seq",
+            (run_id,),
+        ).fetchall()
+        return [
+            RecordedEvent(
+                seq=row["seq"],
+                step=row["step"],
+                kind=row["kind"],
+                data=json.loads(row["data"]),
+            )
+            for row in rows
+        ]
 
     def run(self, run_id: int) -> RunRecord:
         row = self._conn.execute(
