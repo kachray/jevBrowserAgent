@@ -1395,3 +1395,16 @@
      is copied.
 - Still Unknown, check on an opt-in live run before W01/W02: that the live
   page uses #firstHeading and .noarticletext.
+
+## 2026-12-31 (step events and text helper call cap)
+- Accepted by the owner, built on branch trace-events (not merged when this
+  entry was written). This supersedes item 8 of the 2026-12-29 entry, which
+  said the trace scope had no per-step events.
+  1. The scripts pass a cap of 3 helper calls per run. `loop.run` takes
+     `max_field_text_calls`, default None for no cap.
+  2. Failed helper calls count toward the cap.
+  3. A call over the cap ends the run as blocked, and no helper call is made.
+  4. Events hold no labels, typed text or confidence.
+  5. Exceptions raised by the event sink propagate and are not swallowed.
+  6. Replay runs record no events.
+  7. The synthetic demo was regenerated, and its database now holds events.
