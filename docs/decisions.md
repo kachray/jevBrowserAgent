@@ -1425,3 +1425,33 @@
   4. Emails and phone numbers in stored text are redacted. Numbers and
      plain decimals are not.
   5. The package is `inspector/`.
+
+## 2027-01-02 (URL allowlist and shared label blocklist)
+- Accepted by the owner, built on branch url-allowlist (commit c763ac3,
+  not merged when this entry was written). This replaces item 4 of the
+  2026-12-31 (eval cases and offline report) entry, which kept the blocklist
+  as an exact match on the normalised label so `Pay now` was allowed.
+  1. URL rule in `policy/urls.py`: an allowlist entry is
+     `(scheme, host, port)`. The scheme must be http or https, and scripts
+     list https only. The host matches exactly and case-insensitively, with
+     no subdomains, suffixes or trailing dot. No port in an entry means the
+     scheme's default port (443 for https, 80 for http) only. Any userinfo
+     is rejected. `is_allowed` returns False for an empty or non-string URL.
+  2. The check runs in `guarded_act` before the label check, after each
+     observe and before the source is asked, and once more when the run ends
+     for any reason. A violation ends the run blocked with "the URL is not on
+     the allowlist" and no action runs.
+  3. New tabs are blocked, not adopted. Any new tab in the context is closed
+     and ends the run blocked with the same reason. A tab that existed when
+     the run started stays open and does not block it.
+  4. Blocklist in `policy/blocklist.py`: `BLOCKLIST` is one shared constant
+     used by all scripts. The words and phrases are: pay, payment, buy,
+     purchase, place order, place your order, order now, checkout,
+     add to cart, confirm booking, book now, reserve.
+  5. Matching rule: casefold, remove zero-width characters, and treat
+     punctuation and hyphens as separators. An entry matches whole words or
+     contiguous word sequences. Any label containing the word "pay" is
+     blocked, so "Pay now", "Payment" and "Pay-now" all block. Separately,
+     "check out" blocks only when the whole label is those two words with a
+     space, so "Check-out" and "Check out date" pass. "Display" and "Border"
+     pass because matching is on whole words, not substrings.

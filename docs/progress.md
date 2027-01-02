@@ -1292,3 +1292,17 @@
   page from a read-only database.
 - 550 tests pass and ruff check . --no-cache is clean.
 - The page's visual layout has not been confirmed in a browser.
+
+## 2027-01-02 - URL allowlist, label blocklist, new-tab blocking
+- PR #121, merge 3f02185, merged the inspector branch into main.
+- Branch url-allowlist on top of 3f02185, commit c763ac3 "Enforce a URL
+  allowlist and a shared label blocklist". Not merged when this entry was
+  written.
+- A URL allowlist in policy/urls.py and one shared label blocklist in
+  policy/blocklist.py are enforced by plain code. The run takes a required
+  allowlist argument.
+- Any new tab is closed and ends the run blocked.
+- 649 tests pass and ruff check . --no-cache is clean.
+- Limits: a tab that opens more than 300 ms after a click can escape;
+  intermediate redirect hops are not checked; the added waits slow the test
+  suite.
