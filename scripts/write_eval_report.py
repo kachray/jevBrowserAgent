@@ -12,8 +12,9 @@ import importlib.util
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from playwright.sync_api import Page, sync_playwright
+from playwright.sync_api import Page, Route, sync_playwright
 
 from menu_browse.agent.decider_source import MODEL, PROMPT_VERSION
 
@@ -21,6 +22,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 CASES_PATH = REPO_ROOT / "tests" / "test_eval_cases.py"
 FIXTURES_DIR = REPO_ROOT / "tests" / "fixtures"
 REPORT_PATH = REPO_ROOT / "evals" / "report.md"
+FIXTURE_ORIGIN = "https://hotel.test"
 
 HEADER = """# Offline eval report
 
@@ -59,7 +61,22 @@ def _fixture_url(name: str) -> str:
     path = (FIXTURES_DIR / name).resolve()
     if not path.is_file():
         raise FileNotFoundError(f"no such fixture: {path}")
-    return path.as_uri()
+    return f"{FIXTURE_ORIGIN}/{name}"
+
+
+def _serve_fixture(route: Route) -> None:
+    parts = urlsplit(route.request.url)
+    if parts.scheme == "https" and parts.hostname == "hotel.test":
+        root = FIXTURES_DIR.resolve()
+        path = (root / parts.path.lstrip("/")).resolve()
+        if path.is_relative_to(root) and path.is_file():
+            route.fulfill(
+                status=200,
+                content_type="text/html; charset=utf-8",
+                body=path.read_text(encoding="utf-8"),
+            )
+            return
+    route.abort()
 
 
 def _cell(text: str) -> str:
@@ -99,6 +116,7 @@ def main() -> int:
         browser = playwright.chromium.launch(headless=True)
         try:
             context = browser.new_context()
+            context.route("**/*", _serve_fixture)
             page = context.new_page()
             text = build_report(page, _fixture_url)
         finally:

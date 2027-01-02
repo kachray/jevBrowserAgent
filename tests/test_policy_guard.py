@@ -4,10 +4,12 @@ import pytest
 
 from menu_browse.actions import ActionResult
 from menu_browse.policy import guard
+from menu_browse.policy.urls import URL_BLOCKED_REASON
 from menu_browse.snapshot import Control, Page, Snapshot
 
 FINGERPRINT = "sha256:" + "0" * 64
 DONE = ActionResult(status="done", reason="the click was dispatched")
+ALLOWLIST = (("https", "example.test", None),)
 
 
 def _control(
@@ -30,10 +32,12 @@ def _control(
     )
 
 
-def _snapshot(controls: list[Control]) -> Snapshot:
+def _snapshot(
+    controls: list[Control], url: str = "https://example.test/"
+) -> Snapshot:
     return Snapshot(
         page=Page(
-            url="https://example.test/",
+            url=url,
             title="Example",
             text_summary="",
         ),
@@ -75,7 +79,12 @@ def test_blocklisted_label_is_blocked(monkeypatch):
     _patch(monkeypatch, act)
 
     result = guard.guarded_act(
-        page, snapshot, 0, "click", blocklist=["Place order"]
+        page,
+        snapshot,
+        0,
+        "click",
+        allowlist=ALLOWLIST,
+        blocklist=["Place order"],
     )
 
     assert result == ActionResult(
@@ -90,7 +99,9 @@ def test_allowed_label_delegates_to_act(monkeypatch):
     act = FakeAct()
     _patch(monkeypatch, act)
 
-    result = guard.guarded_act(page, snapshot, 0, "click", blocklist=[])
+    result = guard.guarded_act(
+        page, snapshot, 0, "click", allowlist=ALLOWLIST, blocklist=[]
+    )
 
     assert result is DONE
     assert len(act.calls) == 1
@@ -103,7 +114,12 @@ def test_match_ignores_case_and_extra_whitespace(monkeypatch):
     _patch(monkeypatch, act)
 
     result = guard.guarded_act(
-        page, snapshot, 0, "click", blocklist=["Place Order"]
+        page,
+        snapshot,
+        0,
+        "click",
+        allowlist=ALLOWLIST,
+        blocklist=["Place Order"],
     )
 
     assert result == ActionResult(
@@ -119,7 +135,12 @@ def test_blocklist_entry_case_and_whitespace_normalized(monkeypatch):
     _patch(monkeypatch, act)
 
     result = guard.guarded_act(
-        page, snapshot, 0, "click", blocklist=["  checkout "]
+        page,
+        snapshot,
+        0,
+        "click",
+        allowlist=ALLOWLIST,
+        blocklist=["  checkout "],
     )
 
     assert result == ActionResult(
@@ -135,7 +156,12 @@ def test_null_label_delegates_to_act(monkeypatch):
     _patch(monkeypatch, act)
 
     result = guard.guarded_act(
-        page, snapshot, 0, "click", blocklist=["Place order"]
+        page,
+        snapshot,
+        0,
+        "click",
+        allowlist=ALLOWLIST,
+        blocklist=["Place order"],
     )
 
     assert result is DONE
@@ -149,7 +175,12 @@ def test_index_absent_from_snapshot_delegates_to_act(monkeypatch):
     _patch(monkeypatch, act)
 
     result = guard.guarded_act(
-        page, snapshot, 0, "click", blocklist=["Place order"]
+        page,
+        snapshot,
+        0,
+        "click",
+        allowlist=ALLOWLIST,
+        blocklist=["Place order"],
     )
 
     assert result is DONE
@@ -167,6 +198,7 @@ def test_arguments_reach_act_unchanged(monkeypatch):
         snapshot,
         0,
         "fill",
+        allowlist=ALLOWLIST,
         blocklist=[],
         text="Lisbon",
         wanted=True,
@@ -192,7 +224,13 @@ def test_blocked_for_fill_and_set_checked_too(monkeypatch, kind, kwargs):
     _patch(monkeypatch, act)
 
     result = guard.guarded_act(
-        page, snapshot, 0, kind, blocklist=["Place order"], **kwargs
+        page,
+        snapshot,
+        0,
+        kind,
+        allowlist=ALLOWLIST,
+        blocklist=["Place order"],
+        **kwargs,
     )
 
     assert result == ActionResult(
@@ -208,24 +246,100 @@ def test_blocklist_is_required(monkeypatch):
     _patch(monkeypatch, act)
 
     with pytest.raises(TypeError):
-        guard.guarded_act(page, snapshot, 0, "click")
+        guard.guarded_act(page, snapshot, 0, "click", allowlist=ALLOWLIST)
     with pytest.raises(TypeError):
-        guard.guarded_act(page, snapshot, 0, "click", [])
+        guard.guarded_act(
+            page, snapshot, 0, "click", ALLOWLIST, allowlist=ALLOWLIST
+        )
     assert act.calls == []
 
 
-def test_partial_label_does_not_match(monkeypatch):
+def test_allowlist_is_required(monkeypatch):
+    page = object()
+    snapshot = _snapshot([_control(label="Search")])
+    act = FakeAct()
+    _patch(monkeypatch, act)
+
+    with pytest.raises(TypeError):
+        guard.guarded_act(page, snapshot, 0, "click", blocklist=[])
+    assert act.calls == []
+
+
+def test_url_off_the_allowlist_is_blocked_without_act(monkeypatch):
+    page = object()
+    snapshot = _snapshot([_control(label="Search")], url="https://evil.test/")
+    act = FakeAct()
+    _patch(monkeypatch, act)
+
+    result = guard.guarded_act(
+        page, snapshot, 0, "click", allowlist=ALLOWLIST, blocklist=[]
+    )
+
+    assert result == ActionResult(
+        status="blocked", reason=URL_BLOCKED_REASON
+    )
+    assert URL_BLOCKED_REASON == "the URL is not on the allowlist"
+    assert act.calls == []
+
+
+def test_url_is_checked_before_the_label(monkeypatch):
+    page = object()
+    snapshot = _snapshot(
+        [_control(label="Place order")], url="http://example.test/"
+    )
+    act = FakeAct()
+    _patch(monkeypatch, act)
+
+    result = guard.guarded_act(
+        page,
+        snapshot,
+        0,
+        "click",
+        allowlist=ALLOWLIST,
+        blocklist=["Place order"],
+    )
+
+    assert result == ActionResult(
+        status="blocked", reason=URL_BLOCKED_REASON
+    )
+    assert act.calls == []
+
+
+def test_url_matches_through_default_port(monkeypatch):
+    page = object()
+    snapshot = _snapshot(
+        [_control(label="Search")], url="https://example.test:443/rooms"
+    )
+    act = FakeAct()
+    _patch(monkeypatch, act)
+
+    result = guard.guarded_act(
+        page, snapshot, 0, "click", allowlist=ALLOWLIST, blocklist=[]
+    )
+
+    assert result is DONE
+    assert len(act.calls) == 1
+
+
+def test_partial_label_sequence_matches(monkeypatch):
     page = object()
     snapshot = _snapshot([_control(label="Place order and pay")])
     act = FakeAct()
     _patch(monkeypatch, act)
 
     result = guard.guarded_act(
-        page, snapshot, 0, "click", blocklist=["Place order"]
+        page,
+        snapshot,
+        0,
+        "click",
+        allowlist=ALLOWLIST,
+        blocklist=["Place order"],
     )
 
-    assert result is DONE
-    assert len(act.calls) == 1
+    assert result == ActionResult(
+        status="blocked", reason=guard.BLOCKED_REASON
+    )
+    assert act.calls == []
 
 
 def test_label_blocked_true_for_listed_label():
@@ -262,7 +376,7 @@ def test_label_blocked_normalizes_blocklist_entry():
     assert guard.label_blocked(control, ["  checkout "]) is True
 
 
-def test_label_blocked_false_for_partial_label():
+def test_label_blocked_true_for_contiguous_sequence_in_label():
     control = _control(label="Place order and pay")
 
-    assert guard.label_blocked(control, ["Place order"]) is False
+    assert guard.label_blocked(control, ["Place order"]) is True

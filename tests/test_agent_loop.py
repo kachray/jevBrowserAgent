@@ -19,8 +19,12 @@ from menu_browse.llm.fake import FakeFieldText
 from menu_browse.llm.field_text import INVALID_REPLY_REASON, FieldTextError
 from menu_browse.policy import guard
 from menu_browse.policy.guard import BLOCKED_REASON
+from menu_browse.policy.urls import URL_BLOCKED_REASON
 from menu_browse.snapshot import Control, Page, Snapshot
 
+ALLOWLIST = (("https", "example.test", None),)
+HOTEL_ALLOWLIST = (("https", "hotel.test", None),)
+OFF_LIST_URL = "https://off-list.test/"
 STALE = ActionResult(
     status="stale", reason="the page changed since it was observed"
 )
@@ -34,6 +38,7 @@ FINISH = Decision(kind="done", index=0)
 
 def run(*args, **kwargs):
     kwargs.setdefault("max_inert_steps", 100)
+    kwargs.setdefault("allowlist", ALLOWLIST)
     return loop.run(*args, **kwargs)
 
 
@@ -111,14 +116,25 @@ class FakeGuardedAct:
     def __init__(self, results, events=None):
         self._results = list(results)
         self.calls = []
+        self.allowlists = []
         self._events = events if events is not None else []
 
     def __call__(
-        self, page, snapshot, index, kind, *, blocklist, text=None, wanted=None
+        self,
+        page,
+        snapshot,
+        index,
+        kind,
+        *,
+        blocklist,
+        allowlist,
+        text=None,
+        wanted=None,
     ):
         self.calls.append(
             (page, snapshot, index, kind, tuple(blocklist), text, wanted)
         )
+        self.allowlists.append(tuple(allowlist))
         self._events.append("act")
         return self._results[len(self.calls) - 1]
 
@@ -414,6 +430,41 @@ def test_blocklist_reaches_wrapper_unchanged(monkeypatch):
     assert act.calls[0][4] == tuple(blocklist)
 
 
+def test_allowlist_reaches_wrapper_unchanged(monkeypatch):
+    page = object()
+    snapshot = _snapshot("0")
+    observe = FakeObserve([snapshot])
+    source = FakeDecisionSource([Decision(kind="click", index=0)])
+    act = FakeGuardedAct([BLOCKED])
+    _patch(monkeypatch, observe, act)
+    allowlist = [("https", "example.test", 8443)]
+
+    result = run(
+        page, source, max_steps=5, blocklist=(), allowlist=allowlist
+    )
+
+    assert result == LoopResult(
+        state="blocked", steps=1, reason=BLOCKED_REASON
+    )
+    assert act.allowlists == [(("https", "example.test", 8443),)]
+
+
+def test_allowlist_is_required(monkeypatch):
+    page = object()
+    observe = FakeObserve([])
+    source = FakeDecisionSource([])
+    act = FakeGuardedAct([])
+    _patch(monkeypatch, observe, act)
+
+    with pytest.raises(TypeError):
+        loop.run(page, source, max_steps=1, blocklist=(), max_inert_steps=1)
+    with pytest.raises(TypeError):
+        loop.run(page, source, 1, (), ())
+    assert observe.pages == []
+    assert source.calls == 0
+    assert act.calls == []
+
+
 def test_blocked_ends_run_before_step_bound(monkeypatch):
     page = object()
     observe = FakeObserve([_snapshot("0"), _snapshot("1")])
@@ -592,7 +643,11 @@ def test_max_inert_steps_is_required(monkeypatch):
 
     with pytest.raises(TypeError):
         loop.run(
-            object(), FakeDecisionSource([]), max_steps=0, blocklist=()
+            object(),
+            FakeDecisionSource([]),
+            max_steps=0,
+            blocklist=(),
+            allowlist=ALLOWLIST,
         )
 
 
@@ -1655,3 +1710,196 @@ def test_choose_event_records_decision_error(monkeypatch):
     assert [e.kind for e in records] == ["observe", "choose"]
     assert records[1].data["outcome"] == "error"
     assert records[1].data["reason"] == result.reason
+
+
+def _serve_html(page, url: str, html: str) -> None:
+    page.route(
+        url,
+        lambda route: route.fulfill(
+            status=200,
+            content_type="text/html; charset=utf-8",
+            body=html,
+        ),
+    )
+
+
+class NavigatingAct:
+    def __init__(self, page, url: str):
+        self._page = page
+        self._url = url
+        self.calls = 0
+
+    def __call__(
+        self,
+        page,
+        fingerprint,
+        index,
+        kind,
+        text=None,
+        wanted=None,
+        timeout_ms=None,
+    ):
+        self.calls += 1
+        self._page.goto(self._url)
+        return ActionResult(status="done", reason="the click was dispatched")
+
+
+class NavigatingDoneSource:
+    goal = "book a hotel"
+
+    def __init__(self, page, url: str):
+        self._page = page
+        self._url = url
+        self.calls = 0
+
+    def choose(self, snapshot, history=()):
+        self.calls += 1
+        self._page.goto(self._url)
+        return Decision(kind="done", index=0)
+
+
+def test_off_list_landing_is_blocked_before_source_is_asked(
+    page, fixture_url, monkeypatch
+):
+    page.goto(fixture_url("basic_page.html"))
+    source = FakeDecisionSource([CLICK])
+    real_act = FakeGuardAct()
+    monkeypatch.setattr(guard, "act", real_act)
+
+    result = loop.run(
+        page,
+        source,
+        max_steps=5,
+        blocklist=(),
+        allowlist=ALLOWLIST,
+        max_inert_steps=1,
+    )
+
+    assert result == LoopResult(
+        state="blocked", steps=1, reason=URL_BLOCKED_REASON
+    )
+    assert source.calls == 0
+    assert real_act.calls == []
+
+
+def test_landing_off_list_after_action_ends_blocked_before_choose(
+    page, fixture_url, monkeypatch
+):
+    _serve_html(page, "https://off-list.test/**", "<p>off list</p>")
+    page.goto(fixture_url("basic_page.html"))
+    source = FakeDecisionSource([CLICK, CLICK])
+    navigating = NavigatingAct(page, OFF_LIST_URL)
+    monkeypatch.setattr(guard, "act", navigating)
+    records, sink = _event_records()
+
+    result = loop.run(
+        page,
+        source,
+        max_steps=5,
+        blocklist=(),
+        allowlist=HOTEL_ALLOWLIST,
+        max_inert_steps=1,
+        event_sink=sink,
+    )
+
+    assert result == LoopResult(
+        state="blocked", steps=2, reason=URL_BLOCKED_REASON
+    )
+    assert source.calls == 1
+    assert navigating.calls == 1
+    assert [(e.step, e.kind) for e in records] == [
+        (1, "observe"),
+        (1, "choose"),
+        (1, "act"),
+        (2, "observe"),
+    ]
+
+
+def test_landing_off_list_on_last_step_ends_blocked(page, fixture_url, monkeypatch):
+    _serve_html(page, "https://off-list.test/**", "<p>off list</p>")
+    page.goto(fixture_url("basic_page.html"))
+    source = FakeDecisionSource([CLICK])
+    navigating = NavigatingAct(page, OFF_LIST_URL)
+    monkeypatch.setattr(guard, "act", navigating)
+
+    result = loop.run(
+        page,
+        source,
+        max_steps=1,
+        blocklist=(),
+        allowlist=HOTEL_ALLOWLIST,
+        max_inert_steps=1,
+    )
+
+    assert result == LoopResult(
+        state="blocked", steps=1, reason=URL_BLOCKED_REASON
+    )
+    assert source.calls == 1
+    assert navigating.calls == 1
+
+
+def test_source_done_after_landing_off_list_ends_blocked(page, fixture_url):
+    _serve_html(page, "https://off-list.test/**", "<p>off list</p>")
+    page.goto(fixture_url("basic_page.html"))
+    source = NavigatingDoneSource(page, OFF_LIST_URL)
+
+    result = loop.run(
+        page,
+        source,
+        max_steps=5,
+        blocklist=(),
+        allowlist=HOTEL_ALLOWLIST,
+        max_inert_steps=1,
+    )
+
+    assert result == LoopResult(
+        state="blocked", steps=1, reason=URL_BLOCKED_REASON
+    )
+    assert source.calls == 1
+
+
+def test_new_tab_is_closed_and_ends_blocked(page, monkeypatch):
+    _serve_html(
+        page,
+        "https://hotel.test/tab_page.html",
+        '<a href="https://hotel.test/basic_page.html" target="_blank">Open</a>',
+    )
+    page.goto("https://hotel.test/tab_page.html")
+    source = FakeDecisionSource([Decision(kind="click", index=0)])
+
+    result = loop.run(
+        page,
+        source,
+        max_steps=5,
+        blocklist=(),
+        allowlist=HOTEL_ALLOWLIST,
+        max_inert_steps=1,
+    )
+
+    assert result == LoopResult(
+        state="blocked", steps=1, reason=URL_BLOCKED_REASON
+    )
+    assert len(page.context.pages) == 1
+    assert page.url == "https://hotel.test/tab_page.html"
+
+
+def test_tab_opened_before_run_stays_open(page):
+    page.goto("https://hotel.test/basic_page.html")
+    other = page.context.new_page()
+    other.goto("https://hotel.test/basic_page.html")
+    source = FakeDecisionSource([FINISH])
+
+    result = loop.run(
+        page,
+        source,
+        max_steps=5,
+        blocklist=(),
+        allowlist=HOTEL_ALLOWLIST,
+        max_inert_steps=1,
+    )
+
+    assert result == LoopResult(
+        state="done", steps=1, reason="the source suggested done"
+    )
+    assert len(page.context.pages) == 2
+    assert not other.is_closed()

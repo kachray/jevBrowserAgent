@@ -71,6 +71,7 @@ def run_replay(
         source,
         max_steps=live_hotel.MAX_STEPS,
         blocklist=live_hotel.BLOCKLIST,
+        allowlist=live_hotel.ALLOWLIST,
         max_inert_steps=live_hotel.MAX_INERT_STEPS,
         field_text=field_text,
         max_field_text_calls=live_hotel.MAX_FIELD_TEXT_CALLS,

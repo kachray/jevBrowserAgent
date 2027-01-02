@@ -33,6 +33,7 @@ from menu_browse.decider.record import RecordingDecider
 from menu_browse.decider.retry import RetryingDecider
 from menu_browse.llm.fake import FakeFieldText
 from menu_browse.llm.record import RecordingFieldText
+from menu_browse.policy.blocklist import BLOCKLIST
 from menu_browse.store.trace import DEFAULT_TRACE_PATH, TraceStore
 from menu_browse.verify.hotel import Verdict, verify_hotel
 
@@ -43,13 +44,13 @@ GOAL = (
     "Search for a hotel in Lisbon with Free cancellation and Breakfast "
     "included, then open Harbour House."
 )
-BLOCKLIST = ("Pay", "Buy", "Place order", "Checkout")
 MAX_INERT_STEPS = 3
 
 MAX_STEPS = 10
 MAX_CALLS = MAX_STEPS * 3
 MAX_FIELD_TEXT_CALLS = 3
 HOTEL_URL = "https://hotel.invalid/hotel_page.html"
+ALLOWLIST = (("https", "hotel.invalid", None),)
 FIXTURE_PATH = (
     Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "hotel_page.html"
 )
@@ -242,6 +243,7 @@ def run_live(
             source,
             max_steps=MAX_STEPS,
             blocklist=BLOCKLIST,
+            allowlist=ALLOWLIST,
             max_inert_steps=MAX_INERT_STEPS,
             field_text=field_text,
             max_field_text_calls=MAX_FIELD_TEXT_CALLS,
