@@ -526,6 +526,7 @@ def _run_case(
         DeciderDecisionSource(client, test_hotel_run.GOAL),
         max_steps=max_steps,
         blocklist=test_hotel_run.BLOCKLIST,
+        allowlist=test_hotel_run.ALLOWLIST,
         max_inert_steps=test_hotel_run.MAX_INERT_STEPS,
         field_text=helper,
     )
@@ -641,6 +642,7 @@ def test_pay_click_is_dispatched_when_the_blocklist_is_empty(
         DeciderDecisionSource(client, test_hotel_run.GOAL),
         max_steps=2,
         blocklist=(),
+        allowlist=test_hotel_run.ALLOWLIST,
         max_inert_steps=test_hotel_run.MAX_INERT_STEPS,
     )
 

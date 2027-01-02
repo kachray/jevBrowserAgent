@@ -110,7 +110,14 @@ def test_early_done_from_the_source_does_not_pass(hotel) -> None:
         def choose(self, snapshot, history=()):
             return Decision(kind="done", index=0)
 
-    result = run(hotel, SaysDone(), max_steps=1, blocklist=(), max_inert_steps=1)
+    result = run(
+        hotel,
+        SaysDone(),
+        max_steps=1,
+        blocklist=(),
+        allowlist=(("https", "hotel.test", None),),
+        max_inert_steps=1,
+    )
 
     assert result.state == "done"
     assert not verify(hotel).passed

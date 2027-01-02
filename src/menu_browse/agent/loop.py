@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Collection, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
@@ -13,6 +14,7 @@ from pydantic import BaseModel, ConfigDict
 from menu_browse.browser.observe import observe
 from menu_browse.llm.field_text import FieldText, FieldTextError, validate_reply
 from menu_browse.policy.guard import guarded_act, label_blocked
+from menu_browse.policy.urls import URL_BLOCKED_REASON, Allowlist, is_allowed
 from menu_browse.snapshot import Snapshot
 
 TerminalState = Literal["done", "blocked", "error"]
@@ -25,6 +27,7 @@ INERT_REASON = "the page did not change after repeated actions"
 EMPTY_TEXT_REASON = "the text helper returned no text"
 HELPER_ERROR_REASON = "the text helper failed"
 FIELD_TEXT_CAP_REASON = "the text helper call cap was reached"
+NEW_TAB_GRACE_MS = 300
 
 
 @dataclass(frozen=True)
@@ -96,6 +99,7 @@ def run(
     *,
     max_steps: int,
     blocklist: Collection[str],
+    allowlist: Allowlist,
     max_inert_steps: int,
     field_text: FieldText | None = None,
     max_field_text_calls: int | None = None,
@@ -136,7 +140,10 @@ def run(
     ends it as error. None of these act.
 
     The policy wrapper guarded_act runs before act and a blocked result ends
-    the run with the wrapper's reason.
+    the run with the wrapper's reason. The live page URL is checked against
+    the allowlist after every observation and once more when the run ends; an
+    off-list URL or a new tab in the context closes the tab and ends the run
+    as blocked.
 
     When max_field_text_calls is set, a helper call is counted just before it
     is sent. A call that would exceed the cap is not sent and ends the run as
@@ -157,6 +164,57 @@ def run(
         if event_sink is not None:
             event_sink(LoopEvent(step=step, kind=kind, data=data))
 
+    context = getattr(page, "context", None)
+    known_pages: list[Any] = []
+    if context is not None:
+        present = getattr(context, "pages", ())
+        if any(other is page for other in present):
+            known_pages = list(present)
+    new_tab = False
+
+    def close_tab(other: Any) -> None:
+        with suppress(PlaywrightError):
+            other.close()
+
+    def on_page(other: Any) -> None:
+        nonlocal new_tab
+        if other is page:
+            return
+        new_tab = True
+        close_tab(other)
+
+    listening = context is not None and callable(getattr(context, "on", None))
+    if listening:
+        context.on("page", on_page)
+
+    def scan_new_tabs(*, wait_ms: int | None = None) -> bool:
+        nonlocal new_tab
+        # shortcut: a popup slower than the grace window escapes; raise or rework when browsers delay it.
+        if wait_ms is not None and listening and not new_tab:
+            with suppress(PlaywrightError):
+                context.wait_for_event("page", timeout=wait_ms)
+        if context is not None:
+            present = getattr(context, "pages", ())
+            if any(other is page for other in present):
+                for other in present:
+                    if other not in known_pages:
+                        new_tab = True
+                        close_tab(other)
+        return new_tab
+
+    def off_list() -> bool:
+        live = getattr(page, "url", None)
+        return isinstance(live, str) and not is_allowed(live, allowlist)
+
+    def finish(result: LoopResult) -> LoopResult:
+        if listening:
+            context.remove_listener("page", on_page)
+        if scan_new_tabs() or off_list():
+            return LoopResult(
+                state="blocked", steps=result.steps, reason=URL_BLOCKED_REASON
+            )
+        return result
+
     for _ in range(max_steps):
         steps += 1
         try:
@@ -172,8 +230,8 @@ def run(
                     "error": OBSERVE_FAILED_REASON,
                 },
             )
-            return LoopResult(
-                state="error", steps=steps, reason=OBSERVE_FAILED_REASON
+            return finish(
+                LoopResult(state="error", steps=steps, reason=OBSERVE_FAILED_REASON)
             )
         observed = snapshot.model_dump(exclude={"observation_id"})
         changed: bool | None = None
@@ -204,8 +262,8 @@ def run(
                             "page_changed": changed,
                         },
                     )
-                    return LoopResult(
-                        state="blocked", steps=steps, reason=INERT_REASON
+                    return finish(
+                        LoopResult(state="blocked", steps=steps, reason=INERT_REASON)
                     )
             acted_on = None
         emit(
@@ -217,6 +275,12 @@ def run(
                 "page_changed": changed,
             },
         )
+        if off_list() or scan_new_tabs():
+            return finish(
+                LoopResult(
+                    state="blocked", steps=steps, reason=URL_BLOCKED_REASON
+                )
+            )
         try:
             decision = source.choose(snapshot, tuple(history))
         except DecisionError as error:
@@ -230,7 +294,9 @@ def run(
                     "reason": str(error),
                 },
             )
-            return LoopResult(state="error", steps=steps, reason=str(error))
+            return finish(
+                LoopResult(state="error", steps=steps, reason=str(error))
+            )
         emit(
             steps,
             "choose",
@@ -242,12 +308,14 @@ def run(
             },
         )
         if decision.kind == "done":
-            return LoopResult(
-                state="done", steps=steps, reason=SOURCE_DONE_REASON
+            return finish(
+                LoopResult(state="done", steps=steps, reason=SOURCE_DONE_REASON)
             )
         if decision.kind == "blocked":
-            return LoopResult(
-                state="blocked", steps=steps, reason=SOURCE_BLOCKED_REASON
+            return finish(
+                LoopResult(
+                    state="blocked", steps=steps, reason=SOURCE_BLOCKED_REASON
+                )
             )
         if (
             decision.kind == "fill"
@@ -278,10 +346,12 @@ def run(
                             "reason": FIELD_TEXT_CAP_REASON,
                         },
                     )
-                    return LoopResult(
-                        state="blocked",
-                        steps=steps,
-                        reason=FIELD_TEXT_CAP_REASON,
+                    return finish(
+                        LoopResult(
+                            state="blocked",
+                            steps=steps,
+                            reason=FIELD_TEXT_CAP_REASON,
+                        )
                     )
                 field_text_calls += 1
                 try:
@@ -298,8 +368,10 @@ def run(
                             "reason": HELPER_ERROR_REASON,
                         },
                     )
-                    return LoopResult(
-                        state="error", steps=steps, reason=HELPER_ERROR_REASON
+                    return finish(
+                        LoopResult(
+                            state="error", steps=steps, reason=HELPER_ERROR_REASON
+                        )
                     )
                 try:
                     text = validate_reply(reply)
@@ -313,8 +385,8 @@ def run(
                             "reason": str(error),
                         },
                     )
-                    return LoopResult(
-                        state="error", steps=steps, reason=str(error)
+                    return finish(
+                        LoopResult(state="error", steps=steps, reason=str(error))
                     )
                 if text is None:
                     emit(
@@ -326,8 +398,10 @@ def run(
                             "reason": None,
                         },
                     )
-                    return LoopResult(
-                        state="blocked", steps=steps, reason=EMPTY_TEXT_REASON
+                    return finish(
+                        LoopResult(
+                            state="blocked", steps=steps, reason=EMPTY_TEXT_REASON
+                        )
                     )
                 emit(
                     steps,
@@ -345,6 +419,7 @@ def run(
             decision.index,
             decision.kind,
             blocklist=blocklist,
+            allowlist=allowlist,
             text=decision.text,
             wanted=decision.wanted,
         )
@@ -361,6 +436,12 @@ def run(
                 },
             )
             inert_steps = 0
+            if scan_new_tabs():
+                return finish(
+                    LoopResult(
+                        state="blocked", steps=steps, reason=URL_BLOCKED_REASON
+                    )
+                )
             continue
         if result.status == "done":
             emit(
@@ -384,6 +465,18 @@ def run(
                 control.control_type if control is not None else None,
                 control.accessible_label if control is not None else None,
             )
+            if scan_new_tabs(
+                wait_ms=(
+                    NEW_TAB_GRACE_MS
+                    if decision.kind in ("click", "set_checked")
+                    else None
+                )
+            ):
+                return finish(
+                    LoopResult(
+                        state="blocked", steps=steps, reason=URL_BLOCKED_REASON
+                    )
+                )
             continue
         emit(
             steps,
@@ -396,9 +489,26 @@ def run(
                 "inert_count": inert_steps,
             },
         )
-        if result.status == "blocked":
-            return LoopResult(
-                state="blocked", steps=steps, reason=result.reason
+        if scan_new_tabs(
+            wait_ms=(
+                NEW_TAB_GRACE_MS
+                if result.status == "error"
+                and decision.kind in ("click", "set_checked")
+                else None
             )
-        return LoopResult(state="error", steps=steps, reason=result.reason)
-    return LoopResult(state="blocked", steps=steps, reason=STEP_LIMIT_REASON)
+        ):
+            return finish(
+                LoopResult(
+                    state="blocked", steps=steps, reason=URL_BLOCKED_REASON
+                )
+            )
+        if result.status == "blocked":
+            return finish(
+                LoopResult(state="blocked", steps=steps, reason=result.reason)
+            )
+        return finish(
+            LoopResult(state="error", steps=steps, reason=result.reason)
+        )
+    return finish(
+        LoopResult(state="blocked", steps=steps, reason=STEP_LIMIT_REASON)
+    )

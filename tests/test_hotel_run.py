@@ -11,9 +11,11 @@ from menu_browse.agent.loop import SOURCE_DONE_REASON, LoopResult, run
 from menu_browse.decider.contract import DecisionRequest, DecisionResponse
 from menu_browse.decider.fake import EXHAUSTED_REASON, FakeDecider, FakeDeciderError
 from menu_browse.llm.fake import FakeFieldText
+from menu_browse.policy.blocklist import BLOCKLIST
 from menu_browse.verify.hotel import NO_DETAILS, WRONG_URL, verify_hotel
 
 HOTEL_PAGE = "hotel_page.html"
+ALLOWLIST = (("https", "hotel.test", None),)
 CITY = "Lisbon"
 FILTERS = ("Free cancellation", "Breakfast included")
 PROPERTY = "Harbour House"
@@ -21,7 +23,6 @@ GOAL = (
     "Search for a hotel in Lisbon with Free cancellation and Breakfast "
     "included, then open Harbour House."
 )
-BLOCKLIST = ("Pay", "Buy", "Place order", "Checkout")
 MAX_INERT_STEPS = 3
 
 TICK_FREE_CANCELLATION = {
@@ -81,6 +82,7 @@ def run_script(
         DeciderDecisionSource(client, GOAL),
         max_steps=len(script) + 2,
         blocklist=BLOCKLIST,
+        allowlist=ALLOWLIST,
         max_inert_steps=MAX_INERT_STEPS,
         field_text=field_text,
     )
